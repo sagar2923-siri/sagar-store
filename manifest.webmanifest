@@ -1,0 +1,18 @@
+{
+  "id": "./?app=store",
+  "name": "Sagar Garments & Footwear",
+  "short_name": "Sagar Garments",
+  "description": "Premium men's wear and footwear from Shahapur, Belagavi. Delivery across India, COD available.",
+  "start_url": "./?source=app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0b0c",
+  "theme_color": "#0b0b0c",
+  "categories": ["shopping", "lifestyle"],
+  "icons": [
+    { "src": "icons/store-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/store-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/store-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
