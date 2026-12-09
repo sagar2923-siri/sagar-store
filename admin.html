@@ -59,6 +59,19 @@
       </div>
       <button type="button" id="loginBtn" onclick="adminLogin()" class="w-full bg-[#ff5722] text-white font-extrabold py-3.5 rounded-2xl text-sm shadow">Login</button>
       <p id="loginMsg" role="status" class="text-xs text-center font-bold text-rose-600"></p>
+      <button type="button" id="forgotBtn" onclick="forgotPassword()" class="w-full text-xs font-bold text-[#1b1f4b] underline underline-offset-2">Forgot password?</button>
+    </div>
+  </div>
+
+  <!-- SET NEW PASSWORD (after the reset link from email) -->
+  <div id="resetBox" class="hidden fixed inset-0 z-[70] bg-slate-900/70 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-xl p-6 space-y-3">
+      <h2 class="text-lg font-extrabold text-[#1b1f4b] text-center">🔑 Set a new password</h2>
+      <p class="text-xs text-slate-500 text-center">At least 8 characters. Do not share it with anyone.</p>
+      <input id="resetPass1" type="password" autocomplete="new-password" placeholder="New password" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-base" />
+      <input id="resetPass2" type="password" autocomplete="new-password" placeholder="Type it again" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-base" />
+      <button type="button" id="resetSaveBtn" onclick="saveResetPassword()" class="w-full bg-[#ff5722] text-white font-extrabold py-3.5 rounded-2xl text-sm">Save new password</button>
+      <p id="resetMsg" class="text-xs text-center font-bold text-rose-600"></p>
     </div>
   </div>
 
@@ -3375,6 +3388,45 @@
       if (error) { msg.textContent = "Wrong email or password."; return; }
       await startAdmin();
     }
+
+    async function forgotPassword() {
+      const msg = document.getElementById("loginMsg"), btn = document.getElementById("forgotBtn");
+      if (!sb) { msg.textContent = "No internet connection. Please refresh the page."; return; }
+      const email = document.getElementById("loginEmail").value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(email)) { msg.textContent = "Type your email above first, then tap Forgot password."; return; }
+      btn.disabled = true; btn.textContent = "Sending…";
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      btn.disabled = false; btn.textContent = "Forgot password?";
+      msg.className = "text-xs text-center font-bold " + (error ? "text-rose-600" : "text-emerald-600");
+      msg.textContent = error ? ("Could not send: " + error.message) : "✅ Reset link sent. Open your email on this phone and tap the link (check Spam too).";
+    }
+    function showResetBox() { document.getElementById("resetBox").classList.remove("hidden"); }
+    async function saveResetPassword() {
+      const a = document.getElementById("resetPass1").value, b = document.getElementById("resetPass2").value, m = document.getElementById("resetMsg");
+      if (a.length < 8) { m.textContent = "Password must be at least 8 characters."; return; }
+      if (a !== b) { m.textContent = "Both passwords must be the same."; return; }
+      const btn = document.getElementById("resetSaveBtn"); btn.disabled = true; btn.textContent = "Saving…";
+      const { error } = await sb.auth.updateUser({ password: a });
+      btn.disabled = false; btn.textContent = "Save new password";
+      if (error) { m.textContent = "Error: " + error.message; return; }
+      document.getElementById("resetPass1").value = ""; document.getElementById("resetPass2").value = "";
+      document.getElementById("resetBox").classList.add("hidden");
+      try { history.replaceState(null, "", location.pathname); } catch (e) {}
+      alert("✅ New password saved. You are logged in.");
+      await startAdmin();
+    }
+    (function() {
+      const h = location.hash || "";
+      if (/type=recovery/.test(h)) showResetBox();
+      if (/error_code=|error=/.test(h)) {
+        const p = new URLSearchParams(h.slice(1));
+        document.addEventListener("DOMContentLoaded", function() {
+          document.getElementById("loginMsg").textContent = p.get("error_code") === "otp_expired" ? "The reset link expired or was already used. Tap Forgot password again." : ("Link problem: " + (p.get("error_description") || "try again").replace(/\+/g, " "));
+        });
+        try { history.replaceState(null, "", location.pathname); } catch (e) {}
+      }
+      if (sb && sb.auth) sb.auth.onAuthStateChange(function(ev) { if (ev === "PASSWORD_RECOVERY") showResetBox(); });
+    })();
 
     async function changeAdminPassword() {
       const a = document.getElementById("newPass1").value, b = document.getElementById("newPass2").value;
