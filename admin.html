@@ -363,6 +363,8 @@
         <button type="button" onclick="ipCheckConn(true)" id="ipConnPill" class="text-[11px] font-extrabold px-3 py-1.5 rounded-full bg-slate-100 text-slate-600">⏳ Checking…</button>
       </div>
 
+      <button type="button" onclick="ipStartDemo()" class="w-full bg-amber-50 border-2 border-dashed border-amber-300 text-amber-900 font-extrabold py-3 rounded-2xl text-sm">🧪 Try Demo (practice only)</button>
+
       <div id="ipSqlWarn" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3 text-xs text-rose-800 font-bold">
         One-time setup is needed on the database. Ask Claude for "indiapost.sql" and run it in Supabase → SQL Editor.
       </div>
@@ -1453,6 +1455,7 @@
     }
 
     async function ipCall(body) {
+      if (ipDemo) { await new Promise(function(r) { setTimeout(r, 600); }); return ipDemoAnswer(body); }
       const { data, error } = await sb.functions.invoke("sg-indiapost", { body: body });
       if (error) {
         let msg = error.message || "Error";
@@ -1494,16 +1497,44 @@
       return "S";
     }
     function ipOpenShip(id) {
-      const o = orders.find(function(x) { return String(x.id) === String(id); });
+      const o = ipFind(id);
       if (!o) return;
       const size = ipSizeFor(o);
       ipSh = { id: o.id, size: size, svc: ipCfg.default_service === "BP" ? "BP" : "SP", weight: Number(o.total_weight_g) > 0 ? Number(o.total_weight_g) + 100 : IP_SIZES[size].w, l: IP_SIZES[size].l, b: IP_SIZES[size].b, h: IP_SIZES[size].h };
-      document.getElementById("ipShTitle").textContent = "Ship order " + o.id;
+      document.getElementById("ipShTitle").textContent = o.__demo ? "🧪 Demo order" : "Ship order " + o.id;
       ipRenderSheet();
       document.getElementById("ipSheet").classList.remove("hidden");
       ipPrice();
     }
-    function ipCloseSheet() { document.getElementById("ipSheet").classList.add("hidden"); }
+    function ipCloseSheet() { document.getElementById("ipSheet").classList.add("hidden"); ipDemo = false; }
+
+    // ---------- DEMO MODE: practice only. No database, no stock, no India Post call. ----------
+    let ipDemo = false, ipDemoOrder = null;
+    function ipFind(id) {
+      if (ipDemoOrder && String(ipDemoOrder.id) === String(id)) return ipDemoOrder;
+      return orders.find(function(x) { return String(x.id) === String(id); });
+    }
+    function ipStartDemo() {
+      ipDemo = true;
+      ipDemoOrder = { __demo: true, id: "DEMO-ORDER", customer_name: "Demo Customer", phone: "9740403332",
+        address: "12, MG Road, Near Bus Stand, Hubballi, Karnataka", house_street: "12, MG Road", landmark: "Near Bus Stand",
+        city: "Hubballi", state: "Karnataka", pincode: "580020", payment_method: "COD", payment_verified: false,
+        total_amount: 1299, items: "1 x Cotton Shirt (L), 1 x Jeans (32)", status: "Confirmed", total_weight_g: 0 };
+      ipOpenShip(ipDemoOrder.id);
+    }
+    function ipDemoAnswer(body) {
+      if (body.action === "tariff") {
+        const g = Math.max(Number(body.weight) || 0, Math.round((body.l || 0) * (body.b || 0) * (body.h || 0) / 5));
+        const slabs = Math.max(1, Math.ceil(g / 500));
+        const base = body.service === "BP" ? 45 + (slabs - 1) * 20 : 59 + (slabs - 1) * 30;
+        return { ok: true, amount: Math.round(base * 1.18), demo: true };
+      }
+      if (body.action === "book") {
+        const n = String(10000000 + Math.floor(Math.random() * 89999999));
+        return { ok: true, barcode: "EB" + n + ipS10(n) + "IN", demo: true };
+      }
+      return { ok: false, error: "Demo" };
+    }
     function ipPickSize(s) { const p = IP_SIZES[s]; ipSh.size = s; ipSh.weight = p.w; ipSh.l = p.l; ipSh.b = p.b; ipSh.h = p.h; ipRenderSheet(); ipPrice(); }
     function ipPickSvc(s) { ipSh.svc = s; ipRenderSheet(); ipPrice(); }
     function ipWeightChanged(v) { ipDimChanged("weight", v); }
@@ -1531,10 +1562,10 @@
     }
 
     function ipRenderSheet(extra) {
-      const o = orders.find(function(x) { return String(x.id) === String(ipSh.id); });
+      const o = ipFind(ipSh.id);
       if (!o) return;
       const isCod = o.payment_method === "COD";
-      const connected = ipConn.state === "ok";
+      const connected = ipDemo || ipConn.state === "ok";
       const sizeBtns = Object.keys(IP_SIZES).map(function(k) {
         const s = IP_SIZES[k], on = ipSh.size === k;
         return `<button type="button" onclick="ipPickSize('${k}')" class="flex-1 rounded-2xl border-2 p-2.5 text-center ${on ? "border-[#ff5722] bg-orange-50" : "border-slate-200 bg-white"}">
@@ -1544,7 +1575,7 @@
         const on = ipSh.svc === k;
         return `<button type="button" onclick="ipPickSvc('${k}')" class="flex-1 rounded-2xl border-2 p-2.5 text-center ${on ? "border-[#1b1f4b] bg-indigo-50" : "border-slate-200 bg-white"}"><p class="font-extrabold text-sm">${t}</p><p class="text-[10px] text-slate-500">${sub}</p></button>`;
       };
-      document.getElementById("ipShBody").innerHTML = `
+      document.getElementById("ipShBody").innerHTML = (ipDemo ? ipDemoBanner() : "") + `
         <div class="bg-slate-50 rounded-2xl p-3 space-y-1">
           <p class="font-extrabold text-sm">${escHtml(o.customer_name || "-")} • 📞 ${escHtml(o.phone || "")}</p>
           <p class="text-slate-600">${escHtml(o.address || "")} - <b>${escHtml(o.pincode || "")}</b></p>
@@ -1577,8 +1608,13 @@
       ipDimHint();
     }
 
+    function ipDemoBanner() {
+      return `<div class="bg-amber-100 border-2 border-amber-400 rounded-2xl p-3 text-center"><p class="font-extrabold text-amber-900 text-sm">🧪 DEMO • practice only</p>
+        <p class="text-[11px] text-amber-900">Nothing is real: no booking, no stock change, no India Post charge. Price and barcode are samples.</p></div>`;
+    }
+
     async function ipPrice() {
-      if (ipConn.state !== "ok") return;
+      if (!ipDemo && ipConn.state !== "ok") return;
       if (ipDimError()) return;
       const want = JSON.stringify([ipSh.id, ipSh.svc, ipSh.weight, ipSh.l, ipSh.b, ipSh.h]);
       ipSh.priceKey = want;
@@ -1586,17 +1622,29 @@
       if (ipSh.priceKey !== want) return;
       const box = document.getElementById("ipPriceBox");
       if (!box) return;
-      box.textContent = r.ok && r.amount != null ? `India Post charge: ₹${r.amount} (from your contract wallet)` : "India Post charge: could not check (" + (r.error || "") + ")";
+      box.textContent = r.ok && r.amount != null ? (r.demo ? `Sample charge: ₹${r.amount} (demo, not the real price)` : `India Post charge: ₹${r.amount} (from your contract wallet)`) : "India Post charge: could not check (" + (r.error || "") + ")";
     }
 
     async function ipBook() {
-      const o = orders.find(function(x) { return String(x.id) === String(ipSh.id); });
+      const o = ipFind(ipSh.id);
       if (!o) return;
       if (isClosed(o)) return alert("This order is cancelled.");
       const dimErr = ipDimError();
       if (dimErr) return alert("⚠️ " + dimErr);
       const btn = document.getElementById("ipBookBtn");
       if (btn) { btn.disabled = true; btn.textContent = "⏳ Booking with India Post…"; }
+      if (o.__demo) {
+        const d = await ipCall({ action: "book", service: ipSh.svc, weight: ipSh.weight, l: ipSh.l, b: ipSh.b, h: ipSh.h });
+        Object.assign(o, { tracking_id: d.barcode, total_weight_g: ipSh.weight, dim_l: ipSh.l, dim_b: ipSh.b, dim_h: ipSh.h });
+        document.getElementById("ipShBody").innerHTML = ipDemoBanner() + `<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2 text-center">
+          <p class="text-4xl">✅</p><p class="text-sm font-extrabold text-emerald-900">Booked (demo)! Sample barcode:</p>
+          <p class="font-mono text-lg font-extrabold tracking-wider">${escHtml(d.barcode)}</p>
+          <button type="button" onclick="ipLabel('${escHtml(o.id)}')" class="w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-xl text-sm">🏷️ Print Label (sample)</button>
+          <button type="button" onclick="sendWaTracking('${escHtml(o.id)}')" class="w-full bg-emerald-600 text-white font-extrabold py-3 rounded-xl text-sm">💬 Send barcode on WhatsApp (goes to your own number)</button>
+          <button type="button" onclick="ipStartDemo()" class="w-full bg-amber-50 border border-amber-300 text-amber-900 font-extrabold py-2.5 rounded-xl text-sm">🔁 Try demo again</button>
+          <button type="button" onclick="ipCloseSheet()" class="w-full bg-slate-100 font-extrabold py-2.5 rounded-xl text-sm">Close demo</button></div>`;
+        return;
+      }
       if (!o.stock_deducted) {
         await deductOrderStock(o);
         await sb.from("sg_orders").update({ stock_deducted: true }).eq("id", o.id);
@@ -1627,8 +1675,9 @@
     }
 
     async function ipLabel(id) {
-      const o = orders.find(function(x) { return String(x.id) === String(id); });
+      const o = ipFind(id);
       if (!o) return;
+      if (o.__demo) return printIndiaPostA6(o.id);
       if (ipConn.state !== "ok" || !o.ip_booked_at) return printIndiaPostA6(o.id);
       const w = window.open("", "_blank");
       if (w) w.document.write("<p style='font:16px sans-serif;padding:20px'>⏳ Getting label from India Post…</p>");
@@ -3490,7 +3539,7 @@
     }
 
     function sendWaTracking(id) {
-      const o = orders.find(function(x) { return x.id === id; });
+      const o = ipFind(id);
       if (!o) return;
       const trkLine = o.tracking_id
         ? `%0A📮 *India Post Barcode:* ${o.tracking_id}%0A🔗 Track here: https://www.indiapost.gov.in`
@@ -3704,7 +3753,7 @@
     }
 
     function printIndiaPostA6(id) {
-      const o = orders.find(function(x) { return x.id === id; });
+      const o = ipFind(id);
       if (!o) return;
       const isCod = o.payment_method === "COD";
       const isVerifiedPrepaid = !isCod && Boolean(o.payment_verified);
@@ -3714,7 +3763,7 @@
         if (!proceed) return;
       }
 
-      const headerBadge = isCod
+      const headerBadge = o.__demo ? "DEMO LABEL - NOT REAL - DO NOT POST" : isCod
         ? "INDIA POST COD PARCEL"
         : (isVerifiedPrepaid ? "INDIA POST PREPAID (VERIFIED)" : "INDIA POST UPI (CHECK PAYMENT)");
       const paymentBanner = isCod
