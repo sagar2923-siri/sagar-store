@@ -2657,9 +2657,9 @@ var qrcode = function() {
             <p class="font-extrabold text-slate-700">Step 3 • Your India Post account numbers</p>
             <div class="grid grid-cols-2 gap-2">
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Customer ID (10 digits)</span><input id="ipCustId" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
-              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Office ID (8 digits)</span><input id="ipOfficeId" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Drop-off Post Office ID (8 digits, blank = auto)</span><input id="ipOfficeId" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Speed Post Contract ID</span><input id="ipContractSp" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
-              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Business Parcel Contract ID</span><input id="ipContractBp" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">India Post Parcel Contract ID (8 digits)</span><input id="ipContractBp" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Post office name</span><input id="ipOfficeName" placeholder="Belagavi HO" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Post office pincode</span><input id="ipOfficePin" inputmode="numeric" placeholder="590001" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
             </div>
@@ -2681,7 +2681,7 @@ var qrcode = function() {
             <input id="ipLiveBase" type="text" placeholder="Live address from India Post (https://…)" class="hidden w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" />
             <div class="flex gap-2 items-center"><span class="text-[11px] font-bold text-slate-500">Usual service:</span>
               <select id="ipDefSvc" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 font-bold">
-                <option value="SP">Speed Post</option><option value="BP">Business Parcel</option>
+                <option value="BP">India Post Parcel (contract)</option><option value="SP">Speed Post</option>
               </select></div>
           </div>
           <button type="button" onclick="ipSaveSetup()" class="w-full bg-[#ff5722] text-white font-extrabold py-3 rounded-xl text-sm">💾 Save & Test Connection</button>
@@ -3749,7 +3749,7 @@ var qrcode = function() {
       const o = ipFind(id);
       if (!o) return;
       const size = ipSizeFor(o);
-      ipSh = { id: o.id, size: size, svc: ipCfg.default_service === "BP" ? "BP" : "SP", weight: Number(o.total_weight_g) > 0 ? Number(o.total_weight_g) + 100 : IP_SIZES[size].w, l: IP_SIZES[size].l, b: IP_SIZES[size].b, h: IP_SIZES[size].h };
+      ipSh = { id: o.id, size: size, svc: ipCfg.default_service === "SP" ? "SP" : "BP", weight: Number(o.total_weight_g) > 0 ? Number(o.total_weight_g) + 100 : IP_SIZES[size].w, l: IP_SIZES[size].l, b: IP_SIZES[size].b, h: IP_SIZES[size].h };
       document.getElementById("ipShTitle").textContent = o.__demo ? "🧪 Demo order" : "Ship order " + o.id;
       ipRenderSheet();
       document.getElementById("ipSheet").classList.remove("hidden");
@@ -3839,7 +3839,7 @@ var qrcode = function() {
             }).join("")}
           </div>
           <p id="ipDimHint" class="text-[11px] font-bold text-slate-500"></p></div>
-        <div class="space-y-2"><p class="font-extrabold text-slate-700">2. Service</p><div class="flex gap-2">${svcBtn("SP", "⚡ Speed Post", "Fast • 2–5 days")}${svcBtn("BP", "📦 Business Parcel", "Cheaper • slower")}</div></div>
+        <div class="space-y-2"><p class="font-extrabold text-slate-700">2. Service</p><div class="flex gap-2">${svcBtn("BP", "📦 India Post Parcel", "Your contract • cheaper")}${svcBtn("SP", "⚡ Speed Post", "Faster • costs more")}</div></div>
         <div id="ipPriceBox" class="rounded-xl bg-slate-50 p-3 font-extrabold text-sm text-slate-700">${connected ? "India Post charge: checking…" : "India Post charge: shown after connecting"}</div>
         ${connected ? `
           <button type="button" id="ipBookBtn" onclick="ipBook()" class="w-full bg-emerald-600 text-white font-extrabold py-4 rounded-2xl text-base">✅ Book & Print Label</button>
@@ -4005,7 +4005,7 @@ var qrcode = function() {
       set("ipOfficeName", ipCfg.office_name || "");
       set("ipOfficePin", ipCfg.office_pin || "");
       set("ipLiveBase", ipCfg.live_base || "");
-      set("ipDefSvc", ipCfg.default_service || "SP");
+      set("ipDefSvc", ipCfg.default_service || "BP");
       if (ipCfg.series_prefix && ipCfg.series_from) {
         set("ipSerFrom", ipBarcodeOf(ipCfg.series_prefix, ipCfg.series_from));
         set("ipSerTo", ipCfg.series_to ? ipBarcodeOf(ipCfg.series_prefix, ipCfg.series_to) : "");
@@ -4033,7 +4033,7 @@ var qrcode = function() {
         office_name: v("ipOfficeName"),
         office_pin: v("ipOfficePin").replace(/\D/g, ""),
         live_base: v("ipLiveBase"),
-        default_service: v("ipDefSvc") || "SP",
+        default_service: v("ipDefSvc") || "BP",
         env: ipCfg.env === "live" ? "live" : "uat"
       });
       if (cfg.customer_id && cfg.customer_id.length !== 10) return alert("Customer ID must be 10 digits.");
