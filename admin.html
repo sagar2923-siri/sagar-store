@@ -1388,8 +1388,8 @@
     let ipSh = { id: "", size: "S", svc: "SP", weight: 400 };
     const IP_SIZES = {
       S: { label: "Small", sub: "1–2 shirts • up to 500 g", w: 400, l: 25, b: 20, h: 4 },
-      M: { label: "Medium", sub: "3–4 items • up to 1 kg", w: 900, l: 30, b: 25, h: 8 },
-      L: { label: "Big", sub: "Shoes / many items • up to 2 kg", w: 1800, l: 40, b: 30, h: 12 }
+      M: { label: "Medium", sub: "3–4 items • up to 1 kg", w: 900, l: 30, b: 25, h: 6 },
+      L: { label: "Big", sub: "Shoes / many items • up to 2 kg", w: 1800, l: 33, b: 22, h: 12 }
     };
 
     function ipToShip(o) { return !isClosed(o) && !isWaitingPay(o) && matchesFilter(o, "Confirmed") && (o.payment_method === "COD" || o.payment_verified); }
@@ -1497,16 +1497,38 @@
       const o = orders.find(function(x) { return String(x.id) === String(id); });
       if (!o) return;
       const size = ipSizeFor(o);
-      ipSh = { id: o.id, size: size, svc: ipCfg.default_service === "BP" ? "BP" : "SP", weight: Number(o.total_weight_g) > 0 ? Number(o.total_weight_g) + 100 : IP_SIZES[size].w };
+      ipSh = { id: o.id, size: size, svc: ipCfg.default_service === "BP" ? "BP" : "SP", weight: Number(o.total_weight_g) > 0 ? Number(o.total_weight_g) + 100 : IP_SIZES[size].w, l: IP_SIZES[size].l, b: IP_SIZES[size].b, h: IP_SIZES[size].h };
       document.getElementById("ipShTitle").textContent = "Ship order " + o.id;
       ipRenderSheet();
       document.getElementById("ipSheet").classList.remove("hidden");
       ipPrice();
     }
     function ipCloseSheet() { document.getElementById("ipSheet").classList.add("hidden"); }
-    function ipPickSize(s) { ipSh.size = s; ipSh.weight = IP_SIZES[s].w; ipRenderSheet(); ipPrice(); }
+    function ipPickSize(s) { const p = IP_SIZES[s]; ipSh.size = s; ipSh.weight = p.w; ipSh.l = p.l; ipSh.b = p.b; ipSh.h = p.h; ipRenderSheet(); ipPrice(); }
     function ipPickSvc(s) { ipSh.svc = s; ipRenderSheet(); ipPrice(); }
-    function ipWeightChanged(v) { ipSh.weight = Math.max(1, Math.round(Number(v) || 0)); clearTimeout(ipSh.t); ipSh.t = setTimeout(ipPrice, 700); }
+    function ipWeightChanged(v) { ipDimChanged("weight", v); }
+    function ipDimChanged(k, v) { ipSh[k] = Math.round(Number(v) || 0); ipDimHint(); clearTimeout(ipSh.t); if (!ipDimError()) ipSh.t = setTimeout(ipPrice, 700); }
+    // India Post limits (Speed Post parcel / Business Parcel): weight 1–35000 g, L 14–150, W 9–150, H 1–150 cm
+    function ipDimError() {
+      const w = ipSh.weight, l = ipSh.l, b = ipSh.b, h = ipSh.h;
+      if (!(w >= 1 && w <= 35000)) return "Weight must be 1 to 35000 grams";
+      if (!(l >= 14 && l <= 150)) return "Length must be 14 to 150 cm";
+      if (!(b >= 9 && b <= 150)) return "Width must be 9 to 150 cm";
+      if (!(h >= 1 && h <= 150)) return "Height must be 1 to 150 cm";
+      return "";
+    }
+    function ipVolW() { return Math.round((ipSh.l || 0) * (ipSh.b || 0) * (ipSh.h || 0) / 5); }
+    function ipDimHint() {
+      const el = document.getElementById("ipDimHint");
+      if (!el) return;
+      const err = ipDimError();
+      if (err) { el.className = "text-[11px] font-extrabold text-rose-600"; el.textContent = "⚠️ " + err; return; }
+      const v = ipVolW(), c = Math.max(ipSh.weight, v);
+      el.className = "text-[11px] font-bold text-slate-500";
+      el.textContent = v > ipSh.weight ? `Box size weight ${v} g is more than real weight, so India Post charges for ${c} g. A smaller box costs less.` : `India Post charges for ${c} g.`;
+      const box = document.getElementById("ipPriceBox");
+      if (box && ipConn.state === "ok") box.textContent = "India Post charge: checking…";
+    }
 
     function ipRenderSheet(extra) {
       const o = orders.find(function(x) { return String(x.id) === String(ipSh.id); });
@@ -1528,9 +1550,15 @@
           <p class="text-slate-600">${escHtml(o.address || "")} - <b>${escHtml(o.pincode || "")}</b></p>
           <p class="pt-1">${isCod ? `<span class="bg-amber-100 text-amber-900 font-extrabold px-2 py-1 rounded-lg">💵 COD: India Post collects ₹${o.total_amount}</span>` : `<span class="bg-emerald-100 text-emerald-900 font-extrabold px-2 py-1 rounded-lg">✅ Paid online • no cash to collect</span>`}</p>
         </div>
-        <div class="space-y-2"><p class="font-extrabold text-slate-700">1. Parcel size</p><div class="flex gap-2">${sizeBtns}</div>
-          <label class="flex items-center gap-2 text-[11px] text-slate-500 font-bold">Weight (grams)
-            <input type="number" inputmode="numeric" value="${ipSh.weight}" oninput="ipWeightChanged(this.value)" class="w-24 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-sm font-bold text-slate-800" /></label></div>
+        <div class="space-y-2"><p class="font-extrabold text-slate-700">1. Parcel size <span class="text-[10px] font-bold text-slate-400">(tap one, then fix numbers if needed)</span></p><div class="flex gap-2">${sizeBtns}</div>
+          <div class="grid grid-cols-4 gap-1.5">
+            ${[["weight", "Weight", "grams"], ["l", "Length", "cm"], ["b", "Width", "cm"], ["h", "Height", "cm"]].map(function(f) {
+              return `<label class="block text-center"><span class="block text-[11px] font-extrabold text-slate-600">${f[1]}</span>
+                <input id="ipDim_${f[0]}" type="number" inputmode="numeric" min="1" value="${ipSh[f[0]] || ""}" oninput="ipDimChanged('${f[0]}', this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-1 py-2 text-center text-sm font-extrabold text-slate-800" />
+                <span class="block text-[10px] text-slate-400">${f[2]}</span></label>`;
+            }).join("")}
+          </div>
+          <p id="ipDimHint" class="text-[11px] font-bold text-slate-500"></p></div>
         <div class="space-y-2"><p class="font-extrabold text-slate-700">2. Service</p><div class="flex gap-2">${svcBtn("SP", "⚡ Speed Post", "Fast • 2–5 days")}${svcBtn("BP", "📦 Business Parcel", "Cheaper • slower")}</div></div>
         <div id="ipPriceBox" class="rounded-xl bg-slate-50 p-3 font-extrabold text-sm text-slate-700">${connected ? "India Post charge: checking…" : "India Post charge: shown after connecting"}</div>
         ${connected ? `
@@ -1546,14 +1574,15 @@
             </div>
           </div>`}
         ${extra || ""}`;
+      ipDimHint();
     }
 
     async function ipPrice() {
       if (ipConn.state !== "ok") return;
-      const s = IP_SIZES[ipSh.size];
-      const want = JSON.stringify([ipSh.id, ipSh.size, ipSh.svc, ipSh.weight]);
+      if (ipDimError()) return;
+      const want = JSON.stringify([ipSh.id, ipSh.svc, ipSh.weight, ipSh.l, ipSh.b, ipSh.h]);
       ipSh.priceKey = want;
-      const r = await ipCall({ action: "tariff", order_id: ipSh.id, service: ipSh.svc, weight: ipSh.weight, l: s.l, b: s.b, h: s.h });
+      const r = await ipCall({ action: "tariff", order_id: ipSh.id, service: ipSh.svc, weight: ipSh.weight, l: ipSh.l, b: ipSh.b, h: ipSh.h });
       if (ipSh.priceKey !== want) return;
       const box = document.getElementById("ipPriceBox");
       if (!box) return;
@@ -1564,14 +1593,15 @@
       const o = orders.find(function(x) { return String(x.id) === String(ipSh.id); });
       if (!o) return;
       if (isClosed(o)) return alert("This order is cancelled.");
+      const dimErr = ipDimError();
+      if (dimErr) return alert("⚠️ " + dimErr);
       const btn = document.getElementById("ipBookBtn");
       if (btn) { btn.disabled = true; btn.textContent = "⏳ Booking with India Post…"; }
       if (!o.stock_deducted) {
         await deductOrderStock(o);
         await sb.from("sg_orders").update({ stock_deducted: true }).eq("id", o.id);
       }
-      const s = IP_SIZES[ipSh.size];
-      const r = await ipCall({ action: "book", order_id: o.id, service: ipSh.svc, weight: ipSh.weight, l: s.l, b: s.b, h: s.h });
+      const r = await ipCall({ action: "book", order_id: o.id, service: ipSh.svc, weight: ipSh.weight, l: ipSh.l, b: ipSh.b, h: ipSh.h });
       if (!r.ok) {
         if (btn) { btn.disabled = false; btn.textContent = "✅ Book & Print Label"; }
         return alert("❌ " + (r.error || "Booking failed"));
