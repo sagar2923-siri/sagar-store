@@ -348,12 +348,111 @@
         <button type="button" onclick="goTab('accounts')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">📒</span><span class="flex-1"><b class="block text-sm">Mini Accounts</b><span class="text-[11px] text-slate-500">Online, COD, QR money • day totals • Excel</span></span><span>›</span></button>
         <button type="button" onclick="goTab('design')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🎨</span><span class="flex-1"><b class="block text-sm">Website Design</b><span class="text-[11px] text-slate-500">Banners, categories, brands</span></span><span>›</span></button>
         <button type="button" onclick="goTab('profile')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">⚙️</span><span class="flex-1"><b class="block text-sm">Store Settings</b><span class="text-[11px] text-slate-500">COD fee, coupon, UPI, India Post, password</span></span><span>›</span></button>
-        <div class="owner-only flex items-center gap-3 p-4"><span class="text-xl">📮</span><span class="flex-1"><b class="block text-sm">India Post Export</b><span class="text-[11px] text-slate-500">Orders ready to ship</span></span>
-          <button type="button" onclick="downloadCeptCsv()" class="bg-emerald-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl">CSV</button>
-          <button type="button" onclick="downloadCeptJson()" class="bg-[#1b1f4b] text-white text-xs font-extrabold px-3 py-2 rounded-xl">JSON</button></div>
+        <button type="button" onclick="goTab('indiapost')" class="owner-only w-full flex items-center gap-3 p-4 text-left bg-orange-50/60"><span class="text-xl">📮</span><span class="flex-1"><b class="block text-sm">India Post</b><span class="text-[11px] text-slate-500">Book parcel • print label • track</span></span><span>›</span></button>
         <button type="button" onclick="adminLogout()" class="w-full flex items-center gap-3 p-4 text-left text-rose-600"><span class="text-xl">🚪</span><b class="flex-1 text-sm">Logout</b></button>
       </div>
     </section>
+
+    <!-- TAB: INDIA POST (simple ship page) -->
+    <section id="tabIndiapost" class="hidden p-4 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold text-[#1b1f4b]">📮 India Post</h2>
+          <p class="text-[11px] text-slate-500">Book parcel • Print label • Track</p>
+        </div>
+        <button type="button" onclick="ipCheckConn(true)" id="ipConnPill" class="text-[11px] font-extrabold px-3 py-1.5 rounded-full bg-slate-100 text-slate-600">⏳ Checking…</button>
+      </div>
+
+      <div id="ipSqlWarn" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3 text-xs text-rose-800 font-bold">
+        One-time setup is needed on the database. Ask Claude for "indiapost.sql" and run it in Supabase → SQL Editor.
+      </div>
+
+      <div id="ipNotConn" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2">
+        <p class="text-xs font-extrabold text-amber-900" id="ipNotConnMsg">Not connected to India Post yet.</p>
+        <p class="text-[11px] text-amber-800">You can still ship: print the label and type the barcode by hand.</p>
+        <button type="button" onclick="ipOpenSetup()" class="w-full bg-white border border-amber-300 text-amber-900 font-extrabold py-2.5 rounded-xl text-xs">⚙️ Open Setup</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" onclick="ipSetView('toship')" data-ipv="toship" class="ip-tile rounded-2xl p-3 text-center border-2">
+          <p class="text-2xl font-extrabold" id="ipCntToship">0</p><p class="text-[11px] font-bold">📦 To Ship</p>
+        </button>
+        <button type="button" onclick="ipSetView('onway')" data-ipv="onway" class="ip-tile rounded-2xl p-3 text-center border-2">
+          <p class="text-2xl font-extrabold" id="ipCntOnway">0</p><p class="text-[11px] font-bold">🚚 On the way</p>
+        </button>
+        <button type="button" onclick="ipSetView('done')" data-ipv="done" class="ip-tile rounded-2xl p-3 text-center border-2">
+          <p class="text-2xl font-extrabold" id="ipCntDone">0</p><p class="text-[11px] font-bold">✅ Delivered</p>
+        </button>
+      </div>
+
+      <button type="button" id="ipTrackAllBtn" onclick="ipTrackAll()" class="hidden w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-2xl text-sm">🔄 Update tracking of all parcels</button>
+
+      <div id="ipList" class="space-y-2.5"></div>
+
+      <details id="ipSetup" class="owner-only bg-white rounded-2xl border border-slate-100 shadow-sm">
+        <summary class="p-4 font-extrabold text-sm text-[#1b1f4b] cursor-pointer">⚙️ Setup (one time)</summary>
+        <div class="px-4 pb-4 space-y-4 text-xs">
+          <div class="space-y-2">
+            <p class="font-extrabold text-slate-700">Step 1 • India Post login (Developer Portal)</p>
+            <input id="ipUser" type="text" autocomplete="off" placeholder="Username" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" />
+            <input id="ipPass" type="password" autocomplete="new-password" placeholder="Password" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" />
+          </div>
+          <div class="space-y-2">
+            <p class="font-extrabold text-slate-700">Step 2 • Server line (from your server: PROXY=…)</p>
+            <input id="ipProxy" type="password" autocomplete="off" placeholder="Paste the PROXY=http://… line" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" />
+            <p class="text-[10px] text-slate-500" id="ipSecretState">Saved secrets are hidden. Leave a box empty to keep the old value.</p>
+          </div>
+          <div class="space-y-2">
+            <p class="font-extrabold text-slate-700">Step 3 • Your India Post account numbers</p>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Customer ID (10 digits)</span><input id="ipCustId" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Office ID (8 digits)</span><input id="ipOfficeId" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Speed Post Contract ID</span><input id="ipContractSp" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Business Parcel Contract ID</span><input id="ipContractBp" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Post office name</span><input id="ipOfficeName" placeholder="Belagavi HO" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Post office pincode</span><input id="ipOfficePin" inputmode="numeric" placeholder="590001" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <p class="font-extrabold text-slate-700">Step 4 • Barcode series (given by India Post)</p>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">First barcode</span><input id="ipSerFrom" placeholder="e.g. EB468827991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Last barcode</span><input id="ipSerTo" placeholder="e.g. EB468837991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
+            </div>
+            <p class="text-[11px] text-slate-600" id="ipSerInfo"></p>
+          </div>
+          <div class="space-y-2">
+            <p class="font-extrabold text-slate-700">Step 5 • Mode</p>
+            <div class="flex gap-2">
+              <button type="button" data-ipenv="uat" onclick="ipSetEnv('uat')" class="ip-env flex-1 py-2.5 rounded-xl border-2 font-extrabold">🧪 Test (Sandbox)</button>
+              <button type="button" data-ipenv="live" onclick="ipSetEnv('live')" class="ip-env flex-1 py-2.5 rounded-xl border-2 font-extrabold">🟢 Live</button>
+            </div>
+            <input id="ipLiveBase" type="text" placeholder="Live address from India Post (https://…)" class="hidden w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" />
+            <div class="flex gap-2 items-center"><span class="text-[11px] font-bold text-slate-500">Usual service:</span>
+              <select id="ipDefSvc" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 font-bold">
+                <option value="SP">Speed Post</option><option value="BP">Business Parcel</option>
+              </select></div>
+          </div>
+          <button type="button" onclick="ipSaveSetup()" class="w-full bg-[#ff5722] text-white font-extrabold py-3 rounded-xl text-sm">💾 Save & Test Connection</button>
+          <div id="ipTestOut" class="hidden rounded-xl p-3 text-xs font-bold"></div>
+          <div class="flex gap-2">
+            <button type="button" onclick="downloadCeptCsv()" class="flex-1 bg-slate-100 font-bold py-2 rounded-xl">⬇️ Bulk file (CSV)</button>
+            <button type="button" onclick="downloadCeptJson()" class="flex-1 bg-slate-100 font-bold py-2 rounded-xl">⬇️ Bulk file (JSON)</button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- India Post: ship sheet -->
+    <div id="ipSheet" class="hidden fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center">
+      <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-4 space-y-4 text-xs">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-[#1b1f4b]" id="ipShTitle">Ship</h3>
+          <button type="button" onclick="ipCloseSheet()" class="w-9 h-9 rounded-full bg-slate-100 text-lg font-bold">✕</button>
+        </div>
+        <div id="ipShBody" class="space-y-4"></div>
+      </div>
+    </div>
 
     <!-- TAB 3: CATALOG (SEPARATE CREATE FORM + SINGLE EDIT MODAL + MULTI-SELECT BULK EDIT) -->
     <section id="tabCatalog" class="hidden p-4 space-y-4">
@@ -785,6 +884,8 @@
         </div>
 
         <hr class="my-2" />
+        <button type="button" onclick="goTab('indiapost'); ipOpenSetup()" class="w-full bg-orange-50 border border-orange-200 text-[#1b1f4b] font-extrabold py-2.5 rounded-xl text-xs">📮 India Post settings are now in More → India Post → Setup</button>
+        <div class="hidden">
         <h2 class="text-sm font-extrabold text-emerald-800">📮 India Post CEPT Details</h2>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
@@ -807,6 +908,8 @@
             <label class="block text-[11px] font-bold text-slate-500 mb-1">Belagavi Office ID</label>
             <input id="sOfficeId" type="text" placeholder="8-digit Office ID" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
           </div>
+        </div>
+
         </div>
 
         <button type="button" onclick="saveProfileSettings()" class="w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-xl text-xs">
@@ -1254,14 +1357,14 @@
     }
 
     function goTab(t) {
-      if (isStaff() && ["home", "customers", "design", "profile", "accounts", "staff"].indexOf(t) !== -1) t = staffHomeTab();
+      if (isStaff() && ["home", "customers", "design", "profile", "accounts", "staff", "indiapost"].indexOf(t) !== -1) t = staffHomeTab();
       if (isStaff() && t === "orders" && myRole.orders === "off") t = staffHomeTab();
       if (isStaff() && t === "catalog" && myRole.products === "off") t = staffHomeTab();
-      ["home", "orders", "catalog", "customers", "more", "design", "profile", "accounts", "staff", "alerts"].forEach(function(x) {
+      ["home", "orders", "catalog", "customers", "more", "design", "profile", "accounts", "staff", "alerts", "indiapost"].forEach(function(x) {
         const sec = document.getElementById("tab" + x.charAt(0).toUpperCase() + x.slice(1));
         if (sec) sec.classList.toggle("hidden", x !== t);
       });
-      const navKey = (t === "design" || t === "profile" || t === "accounts" || t === "staff" || t === "alerts") ? "more" : t;
+      const navKey = (t === "design" || t === "profile" || t === "accounts" || t === "staff" || t === "alerts" || t === "indiapost") ? "more" : t;
       ["home", "orders", "catalog", "customers", "more"].forEach(function(x) {
         const btn = document.getElementById("b" + x.charAt(0).toUpperCase() + x.slice(1));
         if (btn) btn.className = "relative flex-1 flex flex-col items-center py-1 " + (x === navKey ? "text-[#ff5722]" : "text-slate-500");
@@ -1271,7 +1374,368 @@
       if (t === "accounts") renderAccounts();
       if (t === "staff") loadStaff();
       if (t === "alerts") loadAlerts();
+      if (t === "indiapost") { renderIndiaPost(); ipCheckConn(false); ipLoadSecretState(); }
       window.scrollTo({ top: 0 });
+    }
+
+    // =========================================================
+    // INDIA POST PAGE (book parcel, print label, track) – simple
+    // =========================================================
+    let ipCfg = {};
+    let ipHasCol = true;
+    let ipView = "toship";
+    let ipConn = { state: "unknown" };
+    let ipSh = { id: "", size: "S", svc: "SP", weight: 400 };
+    const IP_SIZES = {
+      S: { label: "Small", sub: "1–2 shirts • up to 500 g", w: 400, l: 25, b: 20, h: 4 },
+      M: { label: "Medium", sub: "3–4 items • up to 1 kg", w: 900, l: 30, b: 25, h: 8 },
+      L: { label: "Big", sub: "Shoes / many items • up to 2 kg", w: 1800, l: 40, b: 30, h: 12 }
+    };
+
+    function ipToShip(o) { return !isClosed(o) && !isWaitingPay(o) && matchesFilter(o, "Confirmed") && (o.payment_method === "COD" || o.payment_verified); }
+    function ipOnWay(o) { return o.status === "Shipped"; }
+    function ipDone(o) { return o.status === "Delivered"; }
+
+    function ipSetView(v) { ipView = v; renderIndiaPost(); }
+
+    function renderIndiaPost() {
+      const sec = document.getElementById("tabIndiapost");
+      if (!sec) return;
+      document.getElementById("ipSqlWarn").classList.toggle("hidden", ipHasCol);
+      const a = orders.filter(ipToShip), b = orders.filter(ipOnWay), c = orders.filter(ipDone);
+      document.getElementById("ipCntToship").textContent = a.length;
+      document.getElementById("ipCntOnway").textContent = b.length;
+      document.getElementById("ipCntDone").textContent = c.length;
+      document.querySelectorAll(".ip-tile").forEach(function(t) {
+        const on = t.getAttribute("data-ipv") === ipView;
+        t.className = "ip-tile rounded-2xl p-3 text-center border-2 " + (on ? "border-[#ff5722] bg-orange-50 text-[#1b1f4b]" : "border-slate-100 bg-white text-slate-600");
+      });
+      document.getElementById("ipTrackAllBtn").classList.toggle("hidden", !(ipView === "onway" && b.length && ipConn.state === "ok"));
+      const list = ipView === "toship" ? a : (ipView === "onway" ? b : c.slice(0, 50));
+      const box = document.getElementById("ipList");
+      if (!list.length) {
+        box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-100 p-6 text-center text-sm text-slate-500 font-bold">${ipView === "toship" ? "🎉 Nothing to ship right now" : (ipView === "onway" ? "No parcels on the way" : "No delivered parcels yet")}</div>`;
+        return;
+      }
+      box.innerHTML = list.map(function(o) {
+        const id = escHtml(o.id);
+        const isCod = o.payment_method === "COD";
+        const pay = isCod ? `<span class="bg-amber-100 text-amber-800 font-extrabold px-2 py-0.5 rounded-full text-[10px]">COD ₹${o.total_amount}</span>`
+                          : `<span class="bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-full text-[10px]">Paid</span>`;
+        const head = `<div class="flex items-start justify-between gap-2">
+            <div class="min-w-0"><p class="font-extrabold text-sm text-[#1b1f4b] truncate">${escHtml(o.customer_name || "-")}</p>
+            <p class="text-[11px] text-slate-500 truncate">${escHtml(o.city || "")} • ${escHtml(o.pincode || "")} • ${id}</p></div>
+            <div class="text-right flex-shrink-0">${pay}</div></div>`;
+        if (ipView === "toship") {
+          return `<div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm space-y-3 text-xs">${head}
+            <button type="button" onclick="ipOpenShip('${id}')" class="w-full bg-[#ff5722] text-white font-extrabold py-3.5 rounded-xl text-base">📦 Ship Now</button></div>`;
+        }
+        const ev = o.ip_last_event ? `${escHtml(o.ip_last_event)}${o.ip_last_event_at ? " • " + fmtDate(o.ip_last_event_at) : ""}` : "Barcode added";
+        const btn = "flex-1 flex flex-col items-center gap-0.5 py-2 rounded-xl bg-slate-50 active:bg-slate-100 text-[10px] font-bold text-slate-700";
+        return `<div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm space-y-2.5 text-xs">${head}
+          <div class="bg-indigo-50 rounded-xl p-2.5"><p class="font-mono font-extrabold text-sm text-indigo-900 tracking-wide">${escHtml(o.tracking_id || "-")}</p>
+          <p class="text-[11px] text-indigo-800 mt-0.5">${ev}</p></div>
+          <div class="flex gap-1.5">
+            <button type="button" onclick="ipLabel('${id}')" class="${btn}"><span class="text-base">🏷️</span>Label</button>
+            <button type="button" onclick="ipTrackOne('${id}')" class="${btn}"><span class="text-base">🔍</span>Track</button>
+            <button type="button" onclick="sendWaTracking('${id}')" class="${btn}"><span class="text-base">💬</span>WhatsApp</button>
+            ${ipView === "onway" && canShip() ? `<button type="button" onclick="chgStatus('${id}', 'Delivered')" class="${btn}"><span class="text-base">✅</span>Delivered</button>` : ""}
+          </div></div>`;
+      }).join("");
+    }
+
+    function ipPill(state, text) {
+      const el = document.getElementById("ipConnPill");
+      if (!el) return;
+      const cls = state === "ok" ? "bg-emerald-100 text-emerald-800" : (state === "checking" ? "bg-slate-100 text-slate-600" : "bg-amber-100 text-amber-800");
+      el.className = "text-[11px] font-extrabold px-3 py-1.5 rounded-full " + cls;
+      el.textContent = text;
+    }
+
+    async function ipCall(body) {
+      const { data, error } = await sb.functions.invoke("sg-indiapost", { body: body });
+      if (error) {
+        let msg = error.message || "Error";
+        try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (e) {}
+        return { ok: false, error: msg };
+      }
+      return data || { ok: false, error: "No answer" };
+    }
+
+    async function ipCheckConn(force) {
+      if (!sb || !isOwner()) return;
+      if (!force && ipConn.state !== "unknown") { ipShowConn(); return; }
+      ipConn = { state: "checking" };
+      ipShowConn();
+      const r = await ipCall({ action: "status" });
+      ipConn = r && r.login_ok ? { state: "ok", ip: r.server_ip } : { state: "no", msg: (r && (r.message || r.error)) || "Not connected", ip: r && r.server_ip };
+      ipShowConn();
+      renderIndiaPost();
+      const sh = document.getElementById("ipSheet");
+      if (sh && !sh.classList.contains("hidden") && document.getElementById("ipPriceBox")) { ipRenderSheet(); ipPrice(); }
+      return r;
+    }
+    function ipShowConn() {
+      if (ipConn.state === "checking") ipPill("checking", "⏳ Checking…");
+      else if (ipConn.state === "ok") ipPill("ok", (ipCfg.env === "live" ? "🟢 Connected" : "🧪 Connected (Test)"));
+      else ipPill("no", "⚠️ Not connected");
+      const nc = document.getElementById("ipNotConn");
+      if (nc) {
+        nc.classList.toggle("hidden", ipConn.state !== "no");
+        document.getElementById("ipNotConnMsg").textContent = "Not connected to India Post yet. " + (ipConn.msg || "");
+      }
+    }
+
+    // ---------- Ship sheet ----------
+    function ipSizeFor(o) {
+      const w = Number(o.total_weight_g || 0);
+      if (w > 1000) return "L";
+      if (w > 500) return "M";
+      return "S";
+    }
+    function ipOpenShip(id) {
+      const o = orders.find(function(x) { return String(x.id) === String(id); });
+      if (!o) return;
+      const size = ipSizeFor(o);
+      ipSh = { id: o.id, size: size, svc: ipCfg.default_service === "BP" ? "BP" : "SP", weight: Number(o.total_weight_g) > 0 ? Number(o.total_weight_g) + 100 : IP_SIZES[size].w };
+      document.getElementById("ipShTitle").textContent = "Ship order " + o.id;
+      ipRenderSheet();
+      document.getElementById("ipSheet").classList.remove("hidden");
+      ipPrice();
+    }
+    function ipCloseSheet() { document.getElementById("ipSheet").classList.add("hidden"); }
+    function ipPickSize(s) { ipSh.size = s; ipSh.weight = IP_SIZES[s].w; ipRenderSheet(); ipPrice(); }
+    function ipPickSvc(s) { ipSh.svc = s; ipRenderSheet(); ipPrice(); }
+    function ipWeightChanged(v) { ipSh.weight = Math.max(1, Math.round(Number(v) || 0)); clearTimeout(ipSh.t); ipSh.t = setTimeout(ipPrice, 700); }
+
+    function ipRenderSheet(extra) {
+      const o = orders.find(function(x) { return String(x.id) === String(ipSh.id); });
+      if (!o) return;
+      const isCod = o.payment_method === "COD";
+      const connected = ipConn.state === "ok";
+      const sizeBtns = Object.keys(IP_SIZES).map(function(k) {
+        const s = IP_SIZES[k], on = ipSh.size === k;
+        return `<button type="button" onclick="ipPickSize('${k}')" class="flex-1 rounded-2xl border-2 p-2.5 text-center ${on ? "border-[#ff5722] bg-orange-50" : "border-slate-200 bg-white"}">
+          <p class="text-xl">${k === "S" ? "👕" : (k === "M" ? "🛍️" : "👟")}</p><p class="font-extrabold text-sm">${s.label}</p><p class="text-[10px] text-slate-500 leading-tight">${s.sub}</p></button>`;
+      }).join("");
+      const svcBtn = function(k, t, sub) {
+        const on = ipSh.svc === k;
+        return `<button type="button" onclick="ipPickSvc('${k}')" class="flex-1 rounded-2xl border-2 p-2.5 text-center ${on ? "border-[#1b1f4b] bg-indigo-50" : "border-slate-200 bg-white"}"><p class="font-extrabold text-sm">${t}</p><p class="text-[10px] text-slate-500">${sub}</p></button>`;
+      };
+      document.getElementById("ipShBody").innerHTML = `
+        <div class="bg-slate-50 rounded-2xl p-3 space-y-1">
+          <p class="font-extrabold text-sm">${escHtml(o.customer_name || "-")} • 📞 ${escHtml(o.phone || "")}</p>
+          <p class="text-slate-600">${escHtml(o.address || "")} - <b>${escHtml(o.pincode || "")}</b></p>
+          <p class="pt-1">${isCod ? `<span class="bg-amber-100 text-amber-900 font-extrabold px-2 py-1 rounded-lg">💵 COD: India Post collects ₹${o.total_amount}</span>` : `<span class="bg-emerald-100 text-emerald-900 font-extrabold px-2 py-1 rounded-lg">✅ Paid online • no cash to collect</span>`}</p>
+        </div>
+        <div class="space-y-2"><p class="font-extrabold text-slate-700">1. Parcel size</p><div class="flex gap-2">${sizeBtns}</div>
+          <label class="flex items-center gap-2 text-[11px] text-slate-500 font-bold">Weight (grams)
+            <input type="number" inputmode="numeric" value="${ipSh.weight}" oninput="ipWeightChanged(this.value)" class="w-24 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-sm font-bold text-slate-800" /></label></div>
+        <div class="space-y-2"><p class="font-extrabold text-slate-700">2. Service</p><div class="flex gap-2">${svcBtn("SP", "⚡ Speed Post", "Fast • 2–5 days")}${svcBtn("BP", "📦 Business Parcel", "Cheaper • slower")}</div></div>
+        <div id="ipPriceBox" class="rounded-xl bg-slate-50 p-3 font-extrabold text-sm text-slate-700">${connected ? "India Post charge: checking…" : "India Post charge: shown after connecting"}</div>
+        ${connected ? `
+          <button type="button" id="ipBookBtn" onclick="ipBook()" class="w-full bg-emerald-600 text-white font-extrabold py-4 rounded-2xl text-base">✅ Book & Print Label</button>
+          <p class="text-[10px] text-slate-500 text-center">Barcode is made automatically. Stick the label and give the parcel at the post office.</p>`
+        : `
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2">
+            <p class="font-extrabold text-amber-900">Not connected yet • ship by hand</p>
+            <button type="button" onclick="printIndiaPostA6('${escHtml(o.id)}')" class="w-full bg-white border border-amber-300 text-amber-900 font-extrabold py-3 rounded-xl text-sm">🏷️ Print address label</button>
+            <div class="flex gap-1.5">
+              <input id="ipManBarcode" type="text" maxlength="13" placeholder="Barcode e.g. EB468827991IN" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-2.5 py-2.5 text-sm uppercase" />
+              <button type="button" onclick="ipManualShip()" class="bg-[#1b1f4b] text-white text-xs font-extrabold px-4 rounded-xl">🚚 Save</button>
+            </div>
+          </div>`}
+        ${extra || ""}`;
+    }
+
+    async function ipPrice() {
+      if (ipConn.state !== "ok") return;
+      const s = IP_SIZES[ipSh.size];
+      const want = JSON.stringify([ipSh.id, ipSh.size, ipSh.svc, ipSh.weight]);
+      ipSh.priceKey = want;
+      const r = await ipCall({ action: "tariff", order_id: ipSh.id, service: ipSh.svc, weight: ipSh.weight, l: s.l, b: s.b, h: s.h });
+      if (ipSh.priceKey !== want) return;
+      const box = document.getElementById("ipPriceBox");
+      if (!box) return;
+      box.textContent = r.ok && r.amount != null ? `India Post charge: ₹${r.amount} (from your contract wallet)` : "India Post charge: could not check (" + (r.error || "") + ")";
+    }
+
+    async function ipBook() {
+      const o = orders.find(function(x) { return String(x.id) === String(ipSh.id); });
+      if (!o) return;
+      if (isClosed(o)) return alert("This order is cancelled.");
+      const btn = document.getElementById("ipBookBtn");
+      if (btn) { btn.disabled = true; btn.textContent = "⏳ Booking with India Post…"; }
+      if (!o.stock_deducted) {
+        await deductOrderStock(o);
+        await sb.from("sg_orders").update({ stock_deducted: true }).eq("id", o.id);
+      }
+      const s = IP_SIZES[ipSh.size];
+      const r = await ipCall({ action: "book", order_id: o.id, service: ipSh.svc, weight: ipSh.weight, l: s.l, b: s.b, h: s.h });
+      if (!r.ok) {
+        if (btn) { btn.disabled = false; btn.textContent = "✅ Book & Print Label"; }
+        return alert("❌ " + (r.error || "Booking failed"));
+      }
+      await refreshAll();
+      document.getElementById("ipShBody").innerHTML = (`<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2 text-center">
+        <p class="text-4xl">✅</p><p class="text-sm font-extrabold text-emerald-900">Booked with India Post! Barcode:</p>
+        <p class="font-mono text-lg font-extrabold tracking-wider">${escHtml(r.barcode)}</p>
+        <button type="button" onclick="ipLabel('${escHtml(o.id)}')" class="w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-xl text-sm">🏷️ Print Label</button>
+        <button type="button" onclick="sendWaTracking('${escHtml(o.id)}')" class="w-full bg-emerald-600 text-white font-extrabold py-3 rounded-xl text-sm">💬 Send barcode to customer</button>
+        <button type="button" onclick="ipCloseSheet()" class="w-full bg-slate-100 font-extrabold py-2.5 rounded-xl text-sm">Done</button></div>`);
+      ipLabel(o.id);
+    }
+
+    async function ipManualShip() {
+      const v = (document.getElementById("ipManBarcode").value || "").trim().toUpperCase();
+      if (!/^[A-Z]{2}\d{9}IN$/.test(v)) return alert("⚠️ Barcode looks wrong. Example: EB468827991IN");
+      const tmp = document.createElement("input"); tmp.id = "trk-" + ipSh.id; tmp.value = v; tmp.style.display = "none";
+      document.body.appendChild(tmp);
+      try { await saveTracking(ipSh.id); } finally { tmp.remove(); }
+      ipCloseSheet();
+      renderIndiaPost();
+    }
+
+    async function ipLabel(id) {
+      const o = orders.find(function(x) { return String(x.id) === String(id); });
+      if (!o) return;
+      if (ipConn.state !== "ok" || !o.ip_booked_at) return printIndiaPostA6(o.id);
+      const w = window.open("", "_blank");
+      if (w) w.document.write("<p style='font:16px sans-serif;padding:20px'>⏳ Getting label from India Post…</p>");
+      const r = await ipCall({ action: "label", order_id: o.id });
+      if (!r.ok || !r.pdf_b64) {
+        if (w) w.close();
+        if (confirm("India Post label not ready (" + (r.error || "") + ").\nPrint our own label instead?")) printIndiaPostA6(o.id);
+        return;
+      }
+      const bin = atob(r.pdf_b64), arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([arr], { type: "application/pdf" }));
+      if (w) w.location.href = url;
+      else { const a = document.createElement("a"); a.href = url; a.download = "Label_" + (o.tracking_id || o.id) + ".pdf"; a.click(); }
+    }
+
+    async function ipTrackOne(id) {
+      const o = orders.find(function(x) { return String(x.id) === String(id); });
+      if (!o) return;
+      if (ipConn.state !== "ok") { window.open("https://www.indiapost.gov.in", "_blank"); return; }
+      ipSh.id = o.id;
+      document.getElementById("ipShTitle").textContent = "Track " + (o.tracking_id || o.id);
+      document.getElementById("ipShBody").innerHTML = `<p class="text-center py-6 font-bold text-slate-500">⏳ Checking with India Post…</p>`;
+      document.getElementById("ipSheet").classList.remove("hidden");
+      const r = await ipCall({ action: "track", order_id: o.id });
+      const ev = (r && r.events) || [];
+      ev.sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
+      document.getElementById("ipShBody").innerHTML = !r.ok ? `<p class="text-rose-700 font-bold">${escHtml(r.error || "Tracking failed")}</p>`
+        : (!ev.length ? `<p class="text-center py-6 font-bold text-slate-500">No scans yet. India Post shows updates after the parcel is given at the post office.</p>`
+        : `<ol class="space-y-2">${ev.map(function(e, i) {
+            return `<li class="flex gap-2"><span class="mt-1 w-2.5 h-2.5 rounded-full ${i === 0 ? "bg-emerald-500" : "bg-slate-300"} flex-shrink-0"></span>
+              <div><p class="font-extrabold ${i === 0 ? "text-emerald-800" : "text-slate-700"}">${escHtml(e.event || "")}</p>
+              <p class="text-[11px] text-slate-500">${escHtml(e.office || "")} • ${fmtDate(e.date)}</p></div></li>`;
+          }).join("")}</ol>`);
+      await refreshAll();
+    }
+
+    async function ipTrackAll() {
+      const btn = document.getElementById("ipTrackAllBtn");
+      btn.disabled = true; btn.textContent = "⏳ Updating…";
+      const r = await ipCall({ action: "track" });
+      btn.disabled = false; btn.textContent = "🔄 Update tracking of all parcels";
+      if (!r.ok) return alert("❌ " + (r.error || "Tracking failed"));
+      await refreshAll();
+      alert(`✅ Updated ${r.updated} parcel(s)` + (r.delivered ? ` • ${r.delivered} delivered` : ""));
+    }
+
+    // ---------- Setup ----------
+    function ipOpenSetup() { const d = document.getElementById("ipSetup"); d.open = true; d.scrollIntoView({ behavior: "smooth" }); }
+    function ipSetEnv(e) {
+      ipCfg.env = e;
+      document.querySelectorAll(".ip-env").forEach(function(b) {
+        const on = b.getAttribute("data-ipenv") === e;
+        b.className = "ip-env flex-1 py-2.5 rounded-xl border-2 font-extrabold " + (on ? "border-[#1b1f4b] bg-indigo-50 text-[#1b1f4b]" : "border-slate-200 text-slate-500");
+      });
+      document.getElementById("ipLiveBase").classList.toggle("hidden", e !== "live");
+    }
+    function ipS10(serial8) {
+      const w = [8, 6, 4, 2, 3, 5, 9, 7]; let s = 0;
+      for (let i = 0; i < 8; i++) s += Number(serial8[i]) * w[i];
+      let c = 11 - (s % 11); if (c === 10) c = 0; if (c === 11) c = 5; return c;
+    }
+    function ipBarcodeOf(prefix, serial) { const s = String(serial).padStart(8, "0"); return prefix + s + ipS10(s) + "IN"; }
+    function ipParseBarcode(v) {
+      const m = String(v || "").trim().toUpperCase().match(/^([A-Z]{2})(\d{8})(\d|X)?(IN)?$/);
+      return m ? { prefix: m[1], serial: Number(m[2]) } : null;
+    }
+    function ipFillSetup(adminSet) {
+      ipHasCol = Object.prototype.hasOwnProperty.call(adminSet || {}, "ip_cfg");
+      ipCfg = Object.assign({}, (adminSet && adminSet.ip_cfg) || {});
+      const set = function(id, v) { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v == null ? "" : v; };
+      set("ipCustId", ipCfg.customer_id || adminSet.bulk_customer_id || "");
+      set("ipOfficeId", ipCfg.office_id || adminSet.pickup_office_id || "");
+      set("ipContractSp", ipCfg.contract_sp || "");
+      set("ipContractBp", ipCfg.contract_bp || "");
+      set("ipOfficeName", ipCfg.office_name || "");
+      set("ipOfficePin", ipCfg.office_pin || "");
+      set("ipLiveBase", ipCfg.live_base || "");
+      set("ipDefSvc", ipCfg.default_service || "SP");
+      if (ipCfg.series_prefix && ipCfg.series_from) {
+        set("ipSerFrom", ipBarcodeOf(ipCfg.series_prefix, ipCfg.series_from));
+        set("ipSerTo", ipCfg.series_to ? ipBarcodeOf(ipCfg.series_prefix, ipCfg.series_to) : "");
+        const next = Number(ipCfg.series_next || ipCfg.series_from);
+        const left = ipCfg.series_to ? Math.max(0, Number(ipCfg.series_to) - next + 1) : null;
+        document.getElementById("ipSerInfo").textContent = "Next barcode: " + ipBarcodeOf(ipCfg.series_prefix, next) + (left != null ? " • " + left + " left" : "");
+      }
+      ipSetEnv(ipCfg.env === "live" ? "live" : "uat");
+    }
+    async function ipLoadSecretState() {
+      const { data } = await sb.rpc("sg_ip_status");
+      if (!data) return;
+      document.getElementById("ipSecretState").textContent =
+        "Saved: login " + (data.has_user && data.has_pass ? "✅" : "❌") + " • server line " + (data.has_proxy ? "✅" : "❌") + ". Leave a box empty to keep the old value.";
+    }
+    async function ipSaveSetup() {
+      if (!sb) return;
+      if (!ipHasCol) return alert("Run indiapost.sql in Supabase first.");
+      const v = function(id) { return (document.getElementById(id).value || "").trim(); };
+      const cfg = Object.assign({}, ipCfg, {
+        customer_id: v("ipCustId").replace(/\D/g, ""),
+        office_id: v("ipOfficeId").replace(/\D/g, ""),
+        contract_sp: v("ipContractSp").replace(/\D/g, ""),
+        contract_bp: v("ipContractBp").replace(/\D/g, ""),
+        office_name: v("ipOfficeName"),
+        office_pin: v("ipOfficePin").replace(/\D/g, ""),
+        live_base: v("ipLiveBase"),
+        default_service: v("ipDefSvc") || "SP",
+        env: ipCfg.env === "live" ? "live" : "uat"
+      });
+      if (cfg.customer_id && cfg.customer_id.length !== 10) return alert("Customer ID must be 10 digits.");
+      const f = ipParseBarcode(v("ipSerFrom")), t = ipParseBarcode(v("ipSerTo"));
+      if (v("ipSerFrom") && !f) return alert("First barcode looks wrong. Example: EB46882799?IN");
+      if (v("ipSerTo") && !t) return alert("Last barcode looks wrong.");
+      if (f && t && (f.prefix !== t.prefix || t.serial < f.serial)) return alert("First and last barcode do not match.");
+      if (f) {
+        const changed = cfg.series_prefix !== f.prefix || Number(cfg.series_from) !== f.serial;
+        cfg.series_prefix = f.prefix; cfg.series_from = f.serial; cfg.series_to = t ? t.serial : null;
+        if (changed) cfg.series_next = f.serial;
+      }
+      const up = await sb.from("sg_admin_settings").update({ ip_cfg: cfg, updated_at: new Date().toISOString() }).eq("id", 1);
+      if (up.error) return alert("Error: " + up.error.message);
+      const u = v("ipUser"), p = document.getElementById("ipPass").value, px = v("ipProxy");
+      if (u || p || px) {
+        const r = await sb.rpc("set_sg_ip_secrets", { p_user: u, p_pass: p, p_proxy: px });
+        if (r.error) return alert("Error saving login: " + r.error.message);
+        ["ipUser", "ipPass", "ipProxy"].forEach(function(id) { document.getElementById(id).value = ""; });
+      }
+      ipCfg = cfg;
+      await ipLoadSecretState();
+      const out = document.getElementById("ipTestOut");
+      out.className = "rounded-xl p-3 text-xs font-bold bg-slate-100 text-slate-700";
+      out.textContent = "⏳ Saved. Testing connection…";
+      const r = await ipCheckConn(true);
+      out.className = "rounded-xl p-3 text-xs font-bold " + (r && r.login_ok ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900");
+      out.innerHTML = (r && r.login_ok ? "✅ Connected to India Post!" : "⚠️ " + escHtml((r && (r.message || r.error)) || "Not connected")) +
+        (r && r.server_ip ? `<br/><span class="font-normal">Your server IP: ${escHtml(r.server_ip)}</span>` : "");
+      await refreshAll();
     }
 
     async function refreshAll() {
@@ -1327,6 +1791,7 @@
           document.getElementById("sContractId").value = sRes.data.contract_id || "";
           document.getElementById("sArticleType").value = sRes.data.article_type || "BUSINESS_PARCEL";
           document.getElementById("sOfficeId").value = sRes.data.pickup_office_id || "";
+          ipFillSetup(adminSet);
 
           heroBanners = parseJsonArr(sRes.data.hero_banners_json, DEFAULT_BANNERS);
           homeCategories = parseJsonArr(sRes.data.home_categories_json, DEFAULT_CATEGORIES);
@@ -1340,6 +1805,7 @@
       renderCatalog();
       renderHomeCmsEditors();
       renderCustomers();
+      renderIndiaPost();
       refreshAiKeyStatus();
       refreshRzpStatus();
     }
@@ -2575,6 +3041,7 @@
           next = `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
             <p class="text-[11px] font-bold text-emerald-900">${isCod ? "Step 1: Confirm on WhatsApp • " : ""}Pack it, print label, enter India Post barcode</p>
             ${isCod ? `<button type="button" onclick="sendWaCodConfirm('${id}')" class="w-full bg-white border border-emerald-300 text-emerald-800 font-extrabold py-2 rounded-xl text-xs">💬 Ask customer to confirm COD</button>` : ""}
+            ${isOwner() ? `<button type="button" onclick="goTab('indiapost'); ipOpenShip('${id}')" class="w-full bg-[#ff5722] text-white font-extrabold py-2.5 rounded-xl text-sm">📮 Ship with India Post</button>` : ""}
             ${canShip() ? `<div class="flex gap-1.5">
               <input id="trk-${id}" type="text" maxlength="13" value="${escHtml(o.tracking_id || "")}" placeholder="Barcode e.g. EB468827991IN" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-sm uppercase" />
               <button type="button" onclick="saveTracking('${id}')" class="bg-[#1b1f4b] text-white text-xs font-extrabold px-3.5 rounded-xl">🚚 Ship</button>
