@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="dns-prefetch" href="//gfvyasgyceysfprvxysj.supabase.co">
   <link rel="preconnect" href="https://gfvyasgyceysfprvxysj.supabase.co" crossorigin>
-  <script defer src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="store.css?v=3" />
   <!-- Device fonts avoid blocking first paint on external font downloads. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2421,7 +2421,7 @@ var qrcode = function() {
           <div class="flex items-center justify-center gap-1 mt-1 whitespace-nowrap text-[8px] sm:text-[10px] tracking-[0.22em] text-neutral-300 font-semibold"><span class="h-px w-3 bg-[#d9a640]"></span><span id="storeTagline">PREMIUM MEN'S WEAR</span><span class="h-px w-3 bg-[#d9a640]"></span></div>
         </div>
       </div>
-      <button type="button" onclick="showView('me');showProfileWishlist()" aria-label="Wishlist" class="w-10 h-10 flex-shrink-0 flex items-center justify-center">
+      <button type="button" onclick="showProfileWishlist()" aria-label="Wishlist" class="w-10 h-10 flex-shrink-0 flex items-center justify-center">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>
       </button>
       <button type="button" onclick="openCartDrawer()" aria-label="Bag" class="relative w-10 h-10 flex-shrink-0 flex items-center justify-center">
@@ -2543,21 +2543,32 @@ var qrcode = function() {
       <button onclick="openContactUs()" class="w-full py-5 border-b text-left text-lg flex justify-between"><span>☏　Contact us</span><span>›</span></button>
       <button onclick="openFaq()" class="w-full py-5 border-b text-left text-lg flex justify-between"><span>ⓘ　FAQ</span><span>›</span></button>
       <button onclick="openStoreLocation()" class="w-full py-5 border-b text-left text-lg flex justify-between"><span>⌂　Our Stores</span><span>›</span></button>
+      <details class="border-b"><summary class="py-5 text-lg flex justify-between cursor-pointer list-none"><span>📄　Store Policies</span><span>›</span></summary>
+        <div class="pb-4 pl-8 flex flex-col gap-3 text-sm underline underline-offset-2 text-neutral-700"><a href="refund.html">Return, Exchange & Refund</a><a href="shipping.html">Shipping Policy</a><a href="terms.html">Terms & Conditions</a><a href="privacy.html">Privacy Policy</a></div></details>
       <button id="meInstallRow" onclick="installApp(true)" class="w-full py-5 border-b text-left text-lg flex justify-between"><span>📲　Install App</span><span>›</span></button>
       <button id="profileLoginBtn" onclick="openProfileLogin()" class="w-full mt-7 rounded-full gold-btn font-bold text-lg py-4 shadow">Login/Signup</button>
       <button id="profileLogoutBtn" onclick="logoutProfile()" class="hidden w-full mt-3 rounded-full border border-neutral-300 text-neutral-700 font-semibold py-3">Logout</button>
     </section>
-    <section id="profileOrdersSection" class="hidden px-5 pt-8 space-y-3">
-      <div class="flex justify-between items-center"><h3 class="font-bold text-xl">My Orders</h3><button onclick="hideProfileSections()" class="text-sm underline">Back</button></div>
+    <div id="meLegal" class="px-5 pt-6 text-xs text-neutral-500 whitespace-pre-line"></div>
+  </div>
+
+  <!-- MY PAGE SUB PAGES (orders / wishlist / address) -->
+  <div id="viewMeSub" class="hidden max-w-3xl mx-auto pb-28 bg-[#faf7f0] text-neutral-900 min-h-screen">
+    <div class="sticky top-0 z-20 bg-[#0b0b0c] text-white px-4 py-3 flex items-center gap-3 border-b gold-line">
+      <button type="button" onclick="showView('me')" class="w-9 h-9 rounded-full border border-[#5a4520] text-xl leading-none" aria-label="Back">‹</button>
+      <h2 id="meSubTitle" class="serif-brand gold-text font-bold text-lg">My Orders</h2>
+    </div>
+    <section id="profileOrdersSection" class="hidden px-4 pt-5 space-y-3">
+      <div class="flex justify-between items-center"><h3 class="hidden">My Orders</h3></div>
       <div id="myOrdersList" class="space-y-3"></div>
       <button type="button" onclick="openTrackModal()" class="text-sm underline">Track another order</button>
     </section>
-    <section id="profileWishlistSection" class="hidden px-5 pt-8 space-y-3">
-      <div class="flex justify-between items-center"><h3 class="font-bold text-xl">My Wishlist</h3><button onclick="hideProfileSections()" class="text-sm underline">Back</button></div>
+    <section id="profileWishlistSection" class="hidden px-4 pt-5 space-y-3">
+      <div class="flex justify-between items-center"><h3 class="hidden">My Wishlist</h3></div>
       <div id="wishGrid" class="grid grid-cols-2 gap-3"></div>
     </section>
-    <section id="profileAddressSection" class="hidden px-5 pt-8 space-y-3">
-      <div class="flex justify-between items-center"><h3 class="font-bold text-xl">My Address</h3><button onclick="hideProfileSections()" class="text-sm underline">Back</button></div>
+    <section id="profileAddressSection" class="hidden px-4 pt-5 space-y-3">
+      <div class="flex justify-between items-center"><h3 class="hidden">My Address</h3></div>
       <div class="space-y-2">
         <input id="pFirst" data-i18n-ph="first" autocomplete="given-name" class="w-full border rounded-xl px-3 py-3" />
         <input id="pMiddle" type="hidden" /><input id="pLast" type="hidden" />
@@ -2573,7 +2584,6 @@ var qrcode = function() {
         <div id="pFeedback" class="text-xs font-bold text-emerald-700" role="status"></div>
       </div>
     </section>
-    <div id="meLegal" class="px-5 pt-6 text-xs text-neutral-500 whitespace-pre-line"></div>
   </div>
 
   <!-- PROFILE OTP LOGIN -->
@@ -2611,7 +2621,7 @@ var qrcode = function() {
   </div>
 
     <!-- 5. FOOTER: PROMISE & POLICIES -->
-    <footer class="mt-14 bg-[#070707] text-white border-t gold-line">
+    <footer id="storeFooter" class="mt-14 bg-[#070707] text-white border-t gold-line">
       <div class="max-w-6xl mx-auto px-4 py-10 space-y-6 text-xs">
         <div class="grid grid-cols-3 gap-3 border-b border-neutral-800 pb-6">
           <div><div class="label">India Post</div><div class="text-neutral-400 mt-1">Pan-India Delivery</div></div>
@@ -2709,9 +2719,10 @@ var qrcode = function() {
         </a>
       </div>
 
-      <button type="button" id="mAddToCartBtn" onclick="modalAdded ? openCartDrawer() : addSelectedVariantToCart()" class="w-full bg-neutral-950 hover:bg-neutral-800 text-white font-bold py-3.5  text-sm shadow-lg transition">
-        <span data-i18n="addBag">Add to Bag</span>
-      </button>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" id="mAddToCartBtn" onclick="modalAdded ? openCartDrawer() : addSelectedVariantToCart()" class="w-full bg-white border-2 border-neutral-900 text-neutral-900 font-extrabold py-3.5 text-sm rounded-xl">🛒 Add to Cart</button>
+        <button type="button" id="mBuyNowBtn" onclick="buyNow()" class="w-full gold-btn font-extrabold py-3.5 text-sm rounded-xl shadow-lg">⚡ Buy Now</button>
+      </div>
 
       <details id="mDescBox" class="hidden border-t border-neutral-200 pt-3 group" open>
         <summary class="flex items-center justify-between cursor-pointer list-none text-sm font-bold text-neutral-900">Product Details <span class="text-neutral-400 group-open:rotate-180 transition">⌄</span></summary>
@@ -2881,6 +2892,9 @@ var qrcode = function() {
   </div>
 
   <!-- BOTTOM MENU -->
+  <div id="miniFooter" class="hidden max-w-6xl mx-auto px-4 pt-6 pb-28 text-[11px] text-neutral-400 flex flex-wrap justify-center gap-x-3 gap-y-1.5 underline underline-offset-2">
+    <a href="refund.html">Return & Refund</a><a href="shipping.html">Shipping</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="contact.html">Contact Us</a>
+  </div>
   <nav id="storeNav" class="fixed bottom-0 inset-x-0 z-40 bg-[#0b0b0c] border-t border-[#3a2f1a] grid grid-cols-5 text-neutral-200" style="padding-bottom:env(safe-area-inset-bottom)">
     <button type="button" id="nav-home" onclick="resetHomeFilters();showView('home');window.scrollTo(0,0)" class="relative py-2 flex flex-col items-center gap-0.5">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 7.5V21h-6v-6H9v6H3V10.5z"/></svg>
@@ -3085,11 +3099,13 @@ var qrcode = function() {
 
     function showView(view) {
       if (view !== "home") offersOnly = false;
-      [["home","viewHome"],["cats","viewCats"],["offers","viewOffers"],["me","viewMe"]].forEach(function(x) {
+      [["home","viewHome"],["cats","viewCats"],["offers","viewOffers"],["me","viewMe"],["sub","viewMeSub"]].forEach(function(x) {
         const on = x[0] === view;
         document.getElementById(x[1]).classList.toggle("hidden", !on);
       });
-      if (view !== "home" || !offersOnly) setNav(view);
+      if (view !== "home" || !offersOnly) setNav(view === "sub" ? "me" : view);
+      const ft = document.getElementById("storeFooter"); if (ft) ft.classList.toggle("hidden", view !== "home");
+      const mf = document.getElementById("miniFooter"); if (mf) mf.classList.toggle("hidden", view === "home");
       if (view === "cats") renderAllCats();
       if (view === "offers") renderOffersPage();
       if (view === "me") renderMyPage();
@@ -3259,11 +3275,16 @@ var qrcode = function() {
       hideProfileSections();
       const { data } = await sb?.auth.getSession() || { data: { session: null } };
       if (!data?.session?.user?.phone) { openProfileLogin(); return; }
-      document.getElementById("profileOrdersSection").classList.remove("hidden");
+      openMeSub("profileOrdersSection", "My Orders");
       await loadCustomerOrders();
     }
-    function showProfileWishlist() { hideProfileSections(); document.getElementById("profileWishlistSection").classList.remove("hidden"); }
-    function showProfileAddress() { hideProfileSections(); document.getElementById("profileAddressSection").classList.remove("hidden"); }
+    function openMeSub(id, title) {
+      hideProfileSections(); showView("sub");
+      document.getElementById("meSubTitle").textContent = title;
+      document.getElementById(id).classList.remove("hidden");
+    }
+    function showProfileWishlist() { openMeSub("profileWishlistSection", "My Wishlist"); }
+    function showProfileAddress() { openMeSub("profileAddressSection", "My Address"); }
     function hideProfileSections() { ["profileOrdersSection","profileWishlistSection","profileAddressSection"].forEach(id=>document.getElementById(id).classList.add("hidden")); }
     async function logoutProfile() {
       if (!sb) return;
@@ -4148,12 +4169,14 @@ var qrcode = function() {
 
       const btn = document.getElementById("mAddToCartBtn");
       modalAdded = false;
-      btn.innerHTML = stock <= 0 ? "Out of Stock" : "Add to Bag";
+      btn.innerHTML = stock <= 0 ? "Out of Stock" : "🛒 Add to Cart";
+      const bn = document.getElementById("mBuyNowBtn"); bn.classList.toggle("hidden", stock <= 0); bn.disabled = stock <= 0;
+      btn.parentElement.classList.toggle("grid-cols-2", stock > 0);
       if (modalSizesCache.length) renderModalSizes(modalSizesCache, true);
       btn.disabled = stock <= 0;
       btn.className = stock <= 0
-        ? "w-full bg-neutral-200 text-neutral-500 font-bold py-3.5 text-sm cursor-not-allowed"
-        : "w-full bg-neutral-950 hover:bg-neutral-800 text-white font-bold py-3.5 text-sm shadow-lg transition";
+        ? "w-full bg-neutral-200 text-neutral-500 font-bold py-3.5 text-sm rounded-xl cursor-not-allowed"
+        : "w-full bg-white border-2 border-neutral-900 text-neutral-900 font-extrabold py-3.5 text-sm rounded-xl";
 
       const imgs = [];
       if (v && Array.isArray(v.imgs) && v.imgs.length) {
@@ -4211,9 +4234,17 @@ var qrcode = function() {
       if (quiet) return true;
       modalAdded = true;
       const ab = document.getElementById("mAddToCartBtn");
-      ab.innerHTML = "✓ Added • Go To Bag";
-      ab.className = "w-full bg-orange-500 text-white font-bold py-3.5 text-sm shadow-lg";
+      ab.innerHTML = "✓ Go to Cart";
+      ab.className = "w-full bg-emerald-600 text-white font-extrabold py-3.5 text-sm rounded-xl";
       return true;
+    }
+    // Buy Now: put this item in the cart (once) and go straight to checkout.
+    function buyNow() {
+      if (!modalProduct) return;
+      if (!modalAdded && !addSelectedVariantToCart(true)) return;
+      modalAdded = true;
+      openCartDrawer();
+      setCartStep("checkout");
     }
 
     // ---- Quick add sheet: pick size & colour right from the product card ----
