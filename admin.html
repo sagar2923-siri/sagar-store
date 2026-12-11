@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=4" />
+  <link rel="stylesheet" href="admin.css?v=5" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -2996,7 +2996,7 @@ var qrcode = function() {
       <p id="dsNeedSql" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs text-amber-900">Tagline, address, trust row and promo card need <b>design.sql</b> run once in Supabase. Banners and categories save fine without it.</p>
       <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3 text-xs">
         <h2 class="text-sm font-extrabold text-[#1b1f4b]">✨ Top Strip & Header</h2>
-        <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Gold top strip text</label><input id="dsStrip" placeholder="Free Shipping Across India | COD Available (+₹99)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /></div>
+        <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Gold top strip text</label><input id="dsStrip" placeholder="Free Shipping Across India | Cash on Delivery Available" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /></div>
         <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Shop name (gold letters)</label><input id="dsName" placeholder="SAGAR GARMENTS & FOOTWEAR" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /></div>
         <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Small line under name</label><input id="dsTagline" placeholder="PREMIUM MEN'S WEAR" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /></div>
         <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Address line</label><input id="dsAddress" placeholder="Goaves Circle, Shahapur, Belagavi - 590003" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /></div>
@@ -3098,8 +3098,15 @@ var qrcode = function() {
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[11px] font-bold text-slate-500 mb-1">COD Fee ₹</label>
-            <input id="sCod" type="number" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <label class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+              <span>Cash on Delivery fee</span>
+              <span class="flex items-center gap-1 cursor-pointer"><input id="sCodOn" type="checkbox" class="w-4 h-4 accent-emerald-600" onchange="toggleCodFee()" /><span id="sCodOnTxt">On</span></span>
+            </label>
+            <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-3">
+              <span class="text-slate-500 font-bold">₹</span>
+              <input id="sCod" type="number" min="0" step="1" class="w-full bg-transparent px-2 py-2 outline-none disabled:text-slate-400" />
+            </div>
+            <p id="sCodHint" class="text-[10px] text-slate-500 mt-1">Extra amount the customer pays for Cash on Delivery.</p>
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-500 mb-1">WhatsApp No (91...)</label>
@@ -4102,7 +4109,7 @@ var qrcode = function() {
           });
           sRes.data = settingsData;
           document.getElementById("sName").value = sRes.data.store_name || "SAGAR GARMENTS";
-          document.getElementById("sCod").value = sRes.data.cod_fee ?? 99;
+          setCodFeeUi(Number(sRes.data.cod_fee ?? 99));
           document.getElementById("sWa").value = sRes.data.whatsapp_no || "919740403332";
           document.getElementById("sCouponCode").value = sRes.data.coupon_code || "WELCOME5";
           document.getElementById("sCouponPct").value = sRes.data.coupon_percent ?? 5;
@@ -6162,12 +6169,33 @@ var qrcode = function() {
       a.click();
     }
 
+    // Cash on Delivery fee: switch off = customers pay no extra fee (saved as 0; the server uses the same value).
+    function setCodFeeUi(fee) {
+      const on = fee > 0;
+      if (on) localStorage.setItem("sg_last_cod_fee", String(fee));
+      document.getElementById("sCodOn").checked = on;
+      document.getElementById("sCod").value = on ? fee : (localStorage.getItem("sg_last_cod_fee") || 99);
+      paintCodFee();
+    }
+    function toggleCodFee() {
+      const inp = document.getElementById("sCod");
+      if (!document.getElementById("sCodOn").checked && Number(inp.value) > 0) localStorage.setItem("sg_last_cod_fee", String(Math.round(Number(inp.value))));
+      if (document.getElementById("sCodOn").checked && !(Number(inp.value) > 0)) inp.value = localStorage.getItem("sg_last_cod_fee") || 99;
+      paintCodFee();
+    }
+    function paintCodFee() {
+      const on = document.getElementById("sCodOn").checked;
+      document.getElementById("sCod").disabled = !on;
+      document.getElementById("sCodOnTxt").textContent = on ? "On" : "Off";
+      document.getElementById("sCodHint").textContent = on ? "Extra amount the customer pays for Cash on Delivery. Press Save." : "Off: Cash on Delivery has no extra fee. Press Save.";
+    }
+
     async function saveProfileSettings() {
       if (!sb) return alert("Supabase connection unavailable!");
       const payload = {
         id: 1,
         store_name: document.getElementById("sName").value.trim(),
-        cod_fee: Number(document.getElementById("sCod").value),
+        cod_fee: document.getElementById("sCodOn").checked ? Math.max(0, Math.round(Number(document.getElementById("sCod").value) || 0)) : 0,
         whatsapp_no: document.getElementById("sWa").value.trim(),
         coupon_code: document.getElementById("sCouponCode").value.trim().toUpperCase(),
         coupon_percent: Number(document.getElementById("sCouponPct").value) || 0,

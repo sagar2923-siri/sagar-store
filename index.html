@@ -22,7 +22,7 @@
   <meta property="og:url" content="https://sagargarments.in/" />
   <meta property="og:locale" content="en_IN" />
   <meta property="og:title" content="Sagar Garments & Footwear Belagavi | Premium Men's Wear" />
-  <meta property="og:description" content="Shop T-shirts, shirts, jeans and footwear online. Delivery across India • COD available • Belagavi store." />
+  <meta property="og:description" content="Shop T-shirts, shirts, jeans and footwear online. Delivery across India • Cash on Delivery available • Belagavi store." />
   <meta name="twitter:card" content="summary_large_image" />
   <script type="application/ld+json" id="ldStore">{
     "@context": "https://schema.org",
@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="dns-prefetch" href="//gfvyasgyceysfprvxysj.supabase.co">
   <link rel="preconnect" href="https://gfvyasgyceysfprvxysj.supabase.co" crossorigin>
-  <link rel="stylesheet" href="store.css?v=4" />
+  <link rel="stylesheet" href="store.css?v=5" />
   <!-- Device fonts avoid blocking first paint on external font downloads. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2405,7 +2405,7 @@ var qrcode = function() {
   <!-- Announcement Bar -->
   <div id="topOfferStrip" class="gold-bg text-neutral-950 px-3 py-2 flex items-center justify-center gap-2 text-[11px] sm:text-xs font-extrabold uppercase tracking-wide text-center">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="flex-shrink-0"><path d="M1 6h13v10H1zM14 10h4l3 3v3h-7z"/><circle cx="5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg>
-    <span id="topOfferText">Free Shipping Across India &nbsp;|&nbsp; COD Available (+₹99)</span>
+    <span id="topOfferText">Free Shipping Across India &nbsp;|&nbsp; Cash on Delivery Available</span>
   </div>
 
   <!-- Brand Header -->
@@ -2836,7 +2836,7 @@ var qrcode = function() {
           </label>
           <label class="flex items-center gap-2 bg-neutral-50 border border-neutral-200  p-2.5 cursor-pointer font-bold">
             <input type="radio" name="payMethod" value="COD" onchange="toggleUpiBox()" />
-            <span>COD (+₹<span id="codFeeLabel">99</span>)</span>
+            <span>Cash on Delivery <span id="codFeeLabel" class="font-normal text-neutral-600 whitespace-nowrap">(+₹99)</span></span>
           </label>
         </div>
 
@@ -3088,7 +3088,7 @@ var qrcode = function() {
         copyUpi:"Copy UPI ID", copied:"Copied ✓", placeOrder:"Place Order", wait:"Please wait…", placed:"Order placed", sendWa:"Send order on WhatsApp", seeOrders:"See my orders",
         badPhone:"Enter a correct 10-digit mobile number.", badPin:"Enter a correct 6-digit pincode.", fill:"Please fill all boxes marked *",
         maxStock:"No more stock available.", status:"Status", tracking:"India Post Tracking ID", none:"Not assigned yet", notFound:"Could not get status. Please contact the store.",
-        sumSubtotal:"Items Subtotal:", sumDiscount:"Coupon Discount:", sumDelivery:"Shipping / COD Fee:", sumTotal:"Total Payable:", apply:"Apply", inStock:"In Stock", outOfStock:"Out of Stock", otpRequired:"Verify this mobile number by OTP before placing the order.", otpSent:"OTP sent. Enter the 6-digit code and tap Verify Mobile OTP.", otpVerified:"✓ Mobile number verified. You can now place your order.", otpFailed:"OTP verification failed.", otpSendFailed:"OTP could not be sent.", otpWait:"Please wait {s} seconds before asking for a new OTP.", otpLatest:"Use only the latest OTP SMS.", otpFirst:"First tap Send OTP for this mobile number.", otpSix:"Enter the 6-digit OTP.", otpExpired:"This OTP has expired or is wrong. Tap Send OTP again and use the newest code.", upiHold:"Your items are held for 30 minutes. Please pay within 30 minutes, or the order will be cancelled automatically." }
+        sumSubtotal:"Items Subtotal:", sumDiscount:"Coupon Discount:", sumDelivery:"Cash on Delivery fee:", sumTotal:"Total Payable:", apply:"Apply", inStock:"In Stock", outOfStock:"Out of Stock", otpRequired:"Verify this mobile number by OTP before placing the order.", otpSent:"OTP sent. Enter the 6-digit code and tap Verify Mobile OTP.", otpVerified:"✓ Mobile number verified. You can now place your order.", otpFailed:"OTP verification failed.", otpSendFailed:"OTP could not be sent.", otpWait:"Please wait {s} seconds before asking for a new OTP.", otpLatest:"Use only the latest OTP SMS.", otpFirst:"First tap Send OTP for this mobile number.", otpSix:"Enter the 6-digit OTP.", otpExpired:"This OTP has expired or is wrong. Tap Send OTP again and use the newest code.", upiHold:"Your items are held for 30 minutes. Please pay within 30 minutes, or the order will be cancelled automatically." }
     };
     const STATES = ["Karnataka","Andaman and Nicobar Islands","Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Kerala","Ladakh","Lakshadweep","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Puducherry","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal"];
     let lang = "en";
@@ -3457,7 +3457,7 @@ var qrcode = function() {
       document.getElementById("myOrdersList").innerHTML = orders.length ? orders.map(function(o) {
         return `<div class="border border-neutral-200 p-3 text-xs space-y-1">
           <div class="flex justify-between gap-2 font-bold"><span class="font-mono">${escHtml(o.id)}</span><span>₹${Number(o.total)}</span></div>
-          <div class="text-neutral-500">${escHtml(o.date)} • ${escHtml(o.pay)} • ${escHtml(o.status || "Order placed")}</div>
+          <div class="text-neutral-500">${escHtml(o.date)} • ${escHtml(payLabel(o.pay))} • ${escHtml(o.status || "Order placed")}</div>
           <div>${escHtml(o.items)}</div>
           <button type="button" onclick="checkMyOrder('${escHtml(o.id)}', this)" class="font-bold underline underline-offset-4 py-1">${t("checkStatus")}</button>
           <div></div>
@@ -3591,8 +3591,15 @@ var qrcode = function() {
     }
     window.addEventListener("popstate", hideLayers);
 
+    function codFeeNow() { return Math.max(0, Number(storeSettings.cod_fee ?? 99) || 0); }
+    function payLabel(m) { return m === "COD" ? "Cash on Delivery" : m === "ONLINE" ? "Paid Online" : m === "UPI" ? "UPI" : (m || ""); }
+    function codBannerText(txt) {
+      const fee = codFeeNow();
+      let t = String(txt || "Free Shipping Across India  |  Cash on Delivery Available (+₹99)").replace(/\bCOD\b/g, "Cash on Delivery");
+      return t.replace(/\s*\(\s*\+\s*₹\s*\d+\s*\)/g, fee > 0 ? " (+₹" + fee + ")" : "");
+    }
     function renderAllStoreSections() {
-      document.getElementById("topOfferText").textContent = storeSettings.banner_text_kn || ("Free Shipping Across India  |  COD Available (+₹" + (storeSettings.cod_fee ?? 99) + ")");
+      document.getElementById("topOfferText").textContent = codBannerText(storeSettings.banner_text_kn);
       document.getElementById("storeBrandTitle").textContent = storeSettings.store_name || "SAGAR GARMENTS & FOOTWEAR";
       const logoEl = document.getElementById("storeLogo");
       if (storeSettings.logo_url) {
@@ -3601,7 +3608,7 @@ var qrcode = function() {
         if (!fav) { fav = document.createElement("link"); fav.rel = "icon"; document.head.appendChild(fav); }
         fav.href = storeSettings.logo_url;
       } else logoEl.classList.add("hidden");
-      document.getElementById("codFeeLabel").textContent = storeSettings.cod_fee ?? 99;
+      document.getElementById("codFeeLabel").textContent = codFeeNow() > 0 ? "(+₹" + codFeeNow() + ")" : "(No extra fee)";
       syncOnlinePayOption();
       document.getElementById("displayUpiId").textContent = storeSettings.upi_id || "paytmqr6oqoeg@ptys";
       document.getElementById("storePoliciesText").textContent = storeSettings.store_policies || localStorage.getItem("sg_store_policies") || "India Post Dispatch (2–5 Days) • Size Exchange Support within 7 Days • WhatsApp Support: 9740403332";
@@ -4367,7 +4374,7 @@ var qrcode = function() {
 
     function setCartStep(step) {
       const co = step === "checkout";
-      if (co && !cart.length) return;
+      if (co && !coList().length) return;
       document.getElementById("cartBagPart").classList.toggle("hidden", co);
       document.getElementById("cartBagFoot").classList.toggle("hidden", co || !cart.length);
       document.getElementById("cartCheckoutPart").classList.toggle("hidden", !co);
@@ -4629,7 +4636,7 @@ var qrcode = function() {
       const subtotal = coList().reduce(function(s, item) { return s + Number(item.price) * Number(item.qty); }, 0);
       if (!cart.length && !buyNowItem) { appliedCouponPct = 0; const ci = document.getElementById("couponInput"); if (ci) ci.value = ""; }
       const discount = Math.round((subtotal * appliedCouponPct) / 100);
-      const codFee = getSelectedPaymentMethod() === "COD" ? Number(storeSettings.cod_fee ?? 99) : 0;
+      const codFee = getSelectedPaymentMethod() === "COD" ? codFeeNow() : 0;
       const total = Math.max(0, subtotal - discount + codFee);
 
       document.getElementById("sumSubtotal").textContent = "₹" + subtotal;
@@ -4705,7 +4712,7 @@ var qrcode = function() {
       const subtotal = coItemsList.reduce(function(s, item) { return s + Number(item.price) * Number(item.qty); }, 0);
       const discount = Math.round((subtotal * appliedCouponPct) / 100);
       const payMethod = getSelectedPaymentMethod();
-      const codFee = payMethod === "COD" ? Number(storeSettings.cod_fee ?? 99) : 0;
+      const codFee = payMethod === "COD" ? codFeeNow() : 0;
       const totalAmount = Math.max(0, subtotal - discount + codFee);
       const totalWeight = coItemsList.reduce(function(s, item) { return s + Number(item.weight_g || 300) * Number(item.qty || 1); }, 0);
       const itemsSummary = coItemsList.map(function(item) { return `${item.name} (${item.variant}) x${item.qty}`; }).join(", ");
@@ -4846,7 +4853,7 @@ var qrcode = function() {
         <div class="space-y-1">
           <div><b>Order ID:</b> ${escHtml(data.id)}</div>
           <div><b>Status:</b> <span class="font-bold">${escHtml(data.status)}</span></div>
-          <div><b>Amount:</b> ₹${data.total_amount} (${escHtml(data.payment_method)})</div>
+          <div><b>Amount:</b> ₹${data.total_amount} (${escHtml(payLabel(data.payment_method))})</div>
           <div><b>India Post Tracking ID:</b> ${data.tracking_id ? `<span class="font-mono font-bold">${escHtml(data.tracking_id)}</span>` : "Not assigned yet"}</div>
         </div>
       `;
