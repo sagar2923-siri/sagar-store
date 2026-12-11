@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="dns-prefetch" href="//gfvyasgyceysfprvxysj.supabase.co">
   <link rel="preconnect" href="https://gfvyasgyceysfprvxysj.supabase.co" crossorigin>
-  <link rel="stylesheet" href="store.css?v=3" />
+  <link rel="stylesheet" href="store.css?v=4" />
   <!-- Device fonts avoid blocking first paint on external font downloads. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2675,7 +2675,7 @@ var qrcode = function() {
   </div>
 
   <div id="productModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg  max-h-[92vh] overflow-y-auto p-5 space-y-3.5">
+    <div class="bg-white w-full sm:max-w-lg h-[100dvh] sm:h-auto max-h-[100dvh] sm:max-h-[92vh] overflow-y-auto p-5 space-y-3.5">
       <div class="flex items-start justify-between gap-2">
         <div>
           <span id="mBrandBadge" class="text-[10px] font-bold uppercase bg-neutral-100 text-neutral-800 px-2.5 py-0.5 "></span>
@@ -2750,7 +2750,7 @@ var qrcode = function() {
 
   <!-- CART & CHECKOUT MODAL -->
   <div id="cartModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg  max-h-[92vh] overflow-y-auto p-5 space-y-4">
+    <div class="bg-white w-full sm:max-w-lg h-[100dvh] sm:h-auto max-h-[100dvh] sm:max-h-[92vh] overflow-y-auto p-5 space-y-4">
       <div class="flex items-center justify-between border-b pb-2.5">
         <div class="flex items-center gap-2">
           <button type="button" id="cartBackBtn" onclick="setCartStep('bag')" class="hidden text-sm font-bold">‹</button>
@@ -2762,7 +2762,7 @@ var qrcode = function() {
       <div id="cartBagPart" class="space-y-4">
       <div id="cartItemsList" class="space-y-2 text-xs"></div>
 
-      <div class="bg-neutral-50 border border-neutral-200  p-3 space-y-2 text-xs">
+      <div id="couponBox" class="bg-neutral-50 border border-neutral-200  p-3 space-y-2 text-xs">
         <div class="flex gap-2">
           <input id="couponInput" type="text" data-i18n-ph="coupon" placeholder="Coupon code" class="flex-1 min-w-0 bg-white border border-neutral-200  px-3 py-2 uppercase font-bold" />
           <button type="button" onclick="applyCouponCode()" data-i18n="apply" class="bg-neutral-950 text-white font-bold px-3.5 py-2 ">Apply</button>
@@ -2771,10 +2771,11 @@ var qrcode = function() {
       </div>
       </div>
 
-      <div class="bg-neutral-50  p-3 space-y-1 text-xs border border-neutral-200">
+      <div id="sumBox" class="bg-neutral-50  p-3 space-y-1 text-xs border border-neutral-200">
         <div class="flex justify-between"><span data-i18n="sumSubtotal">Items Subtotal:</span><span id="sumSubtotal" class="font-bold">₹0</span></div>
         <div class="flex justify-between text-emerald-700"><span data-i18n="sumDiscount">Coupon Discount:</span><span id="sumDiscount" class="font-bold">-₹0</span></div>
-        <div class="flex justify-between"><span data-i18n="sumDelivery">Shipping / COD Fee:</span><span id="sumDelivery" class="font-bold">₹0</span></div>
+        <div class="flex justify-between"><span>Shipping:</span><span class="font-bold text-emerald-700">FREE</span></div>
+        <div id="sumCodRow" class="hidden flex justify-between"><span>Cash on Delivery fee:</span><span id="sumDelivery" class="font-bold">₹0</span></div>
         <div class="flex justify-between text-sm font-bold text-neutral-950 pt-1 border-t"><span data-i18n="sumTotal">Total Payable:</span><span id="sumTotal">₹0</span></div>
       </div>
 
@@ -2784,6 +2785,10 @@ var qrcode = function() {
       </div>
 
       <div id="cartCheckoutPart" class="hidden space-y-4">
+      <div class="border border-neutral-200 rounded-xl p-3 space-y-2 text-xs">
+        <div class="flex justify-between items-center"><h4 class="font-bold text-sm text-neutral-950">🛍️ Your Order</h4><span id="coItemsCount" class="text-neutral-500 font-bold"></span></div>
+        <div id="coItems" class="space-y-2"></div>
+      </div>
       <!-- STEP 1: MOBILE -->
       <div class="border border-neutral-200 rounded-xl p-3 space-y-2 text-xs">
         <h4 class="font-bold text-sm text-neutral-950"><span class="inline-flex w-5 h-5 rounded-full bg-neutral-950 text-white text-[11px] items-center justify-center mr-1">1</span> Mobile Number</h4>
@@ -2842,6 +2847,7 @@ var qrcode = function() {
         </div>
       </div>
 
+      <div id="coSumSlot"></div>
       <div class="sticky bottom-0 bg-white pt-2 pb-1">
         <button type="button" onclick="placeOrder()" class="w-full bg-neutral-950 hover:bg-neutral-800 text-white font-bold py-3.5 rounded-full text-sm shadow-lg">
           Place Order <span id="placeOrderAmt"></span>
@@ -4165,7 +4171,7 @@ var qrcode = function() {
       document.getElementById("mMrpPrice").textContent = mrp > price ? "₹" + mrp : "";
       document.getElementById("mSkuLabel").textContent = "SKU: " + sku;
       syncSizeMeas("mSizeMeas", "mChartLink");
-      document.getElementById("mStockInfo").textContent = stock > 0 ? `${t("inStock")} (${stock} available)` : t("outOfStock");
+      document.getElementById("mStockInfo").textContent = stock > 0 ? "✓ " + t("inStock") : t("outOfStock");
 
       const btn = document.getElementById("mAddToCartBtn");
       modalAdded = false;
@@ -4239,11 +4245,19 @@ var qrcode = function() {
       return true;
     }
     // Buy Now: put this item in the cart (once) and go straight to checkout.
+    // Buy Now (like Amazon / Flipkart): checkout only THIS item; the bag stays as it is.
+    let buyNowItem = null;
+    function coList() { return buyNowItem ? [buyNowItem] : cart; }
     function buyNow() {
       if (!modalProduct) return;
-      if (!modalAdded && !addSelectedVariantToCart(true)) return;
-      modalAdded = true;
+      const saved = cart; cart = [];
+      const ok = addSelectedVariantToCart(true);
+      const item = cart[0]; cart = saved; updateCartBadge();
+      if (!ok || !item) return;
+      buyNowItem = null;
       openCartDrawer();
+      buyNowItem = item;
+      renderCartDrawer();
       setCartStep("checkout");
     }
 
@@ -4298,7 +4312,7 @@ var qrcode = function() {
       document.getElementById("qaOff").textContent = mrp > price ? "(" + Math.round((mrp - price) / mrp * 100) + "% Off)" : "";
       const st = selectedSize ? variantStockFor(selectedColor, selectedSize) : 0;
       const stockEl = document.getElementById("qaStock");
-      stockEl.textContent = !selectedSize ? "Select a size" : (st <= 0 ? "Out of stock" : (st <= 3 ? "Only " + st + " left!" : "In stock"));
+      stockEl.textContent = !selectedSize ? "Select a size" : (st <= 0 ? "Out of stock" : "✓ In stock");
       stockEl.className = "text-[11px] mt-1 font-bold " + (!selectedSize || st <= 3 ? "text-orange-600" : "text-emerald-700");
       document.getElementById("qaSizeBlock").classList.toggle("hidden", !qaSizes.length);
       document.getElementById("qaSizeLbl").textContent = selectedSize || "-";
@@ -4359,6 +4373,13 @@ var qrcode = function() {
       document.getElementById("cartCheckoutPart").classList.toggle("hidden", !co);
       document.getElementById("cartBackBtn").classList.toggle("hidden", !co);
       document.getElementById("cartTitle").textContent = co ? "Checkout" : "My Bag";
+      const sb0 = document.getElementById("sumBox"), cb0 = document.getElementById("couponBox");
+      if (co) { document.getElementById("coSumSlot").append(cb0, sb0); }
+      else {
+        document.getElementById("cartItemsList").after(cb0); document.getElementById("cartBagFoot").before(sb0);
+        if (buyNowItem) { buyNowItem = null; renderCartDrawer(); }
+      }
+      document.getElementById("cartBackBtn").classList.toggle("hidden", !co || !!buyNowItem);
       const scroller = document.querySelector("#cartModal > div");
       if (scroller) scroller.scrollTop = 0;
       if (co) { syncCheckoutLogin(); try { syncCheckoutAddress(); } catch (e) {} }
@@ -4605,20 +4626,31 @@ var qrcode = function() {
         }).join("");
       }
 
-      const subtotal = cart.reduce(function(s, item) { return s + Number(item.price) * Number(item.qty); }, 0);
-      if (!cart.length) { appliedCouponPct = 0; const ci = document.getElementById("couponInput"); if (ci) ci.value = ""; }
+      const subtotal = coList().reduce(function(s, item) { return s + Number(item.price) * Number(item.qty); }, 0);
+      if (!cart.length && !buyNowItem) { appliedCouponPct = 0; const ci = document.getElementById("couponInput"); if (ci) ci.value = ""; }
       const discount = Math.round((subtotal * appliedCouponPct) / 100);
       const codFee = getSelectedPaymentMethod() === "COD" ? Number(storeSettings.cod_fee ?? 99) : 0;
       const total = Math.max(0, subtotal - discount + codFee);
 
       document.getElementById("sumSubtotal").textContent = "₹" + subtotal;
       document.getElementById("sumDiscount").textContent = "-₹" + discount;
-      document.getElementById("sumDelivery").textContent = codFee > 0 ? "₹" + codFee : "FREE";
+      document.getElementById("sumDelivery").textContent = "+₹" + codFee;
+      document.getElementById("sumCodRow").classList.toggle("hidden", codFee <= 0);
+      const coItems = document.getElementById("coItems");
+      if (coItems) {
+        const n = coList().reduce(function(a, it) { return a + Number(it.qty); }, 0);
+        document.getElementById("coItemsCount").textContent = n + (n === 1 ? " item" : " items");
+        coItems.innerHTML = coList().map(function(it) {
+          return `<div class="flex items-center gap-2.5"><img src="${escHtml(it.img || "")}" alt="" class="w-11 h-14 object-cover bg-neutral-100 border flex-shrink-0" />
+            <div class="flex-1 min-w-0"><div class="font-bold text-neutral-900 truncate">${escHtml(it.name)}</div><div class="text-neutral-500">${escHtml(it.variant)} • Qty ${it.qty}</div></div>
+            <div class="font-bold text-neutral-900">₹${Number(it.price) * Number(it.qty)}</div></div>`;
+        }).join("");
+      }
       document.getElementById("sumTotal").textContent = "₹" + total;
       const pb = document.getElementById("cartProceedBtn"); if (pb) pb.textContent = "Proceed to Checkout • ₹" + total;
       const pa = document.getElementById("placeOrderAmt"); if (pa) pa.textContent = "• ₹" + total;
       const bf = document.getElementById("cartBagFoot"); if (bf && !document.getElementById("cartBagPart").classList.contains("hidden")) bf.classList.toggle("hidden", !cart.length);
-      if (!cart.length && !document.getElementById("cartCheckoutPart").classList.contains("hidden")) setCartStep("bag");
+      if (!coList().length && !document.getElementById("cartCheckoutPart").classList.contains("hidden")) setCartStep("bag");
     }
 
     let checkoutOtpSentTo = "";
@@ -4648,10 +4680,11 @@ var qrcode = function() {
     }
     let placing = false;
     async function placeOrder() {
-      if (placing || !cart.length) return;
+      const coItemsList = coList();
+      if (placing || !coItemsList.length) return;
       if (!sb) return alert("No connection. Please check your internet and try again.");
       // Re-check cached cart quantities before checkout; cart data can outlive stock changes.
-      const invalidCartItem = cart.find(function(item) {
+      const invalidCartItem = coItemsList.find(function(item) {
         return !Number.isFinite(Number(item.max)) || Number(item.max) <= 0 || Number(item.qty) <= 0 || Number(item.qty) > Number(item.max);
       });
       if (invalidCartItem) return alert("Some items are out of stock or exceed available quantity. Please update your bag.");
@@ -4669,13 +4702,13 @@ var qrcode = function() {
       }
       const name = fullName(d), address = fullAddress(d), city = d.City, pincode = d.Pincode;
 
-      const subtotal = cart.reduce(function(s, item) { return s + Number(item.price) * Number(item.qty); }, 0);
+      const subtotal = coItemsList.reduce(function(s, item) { return s + Number(item.price) * Number(item.qty); }, 0);
       const discount = Math.round((subtotal * appliedCouponPct) / 100);
       const payMethod = getSelectedPaymentMethod();
       const codFee = payMethod === "COD" ? Number(storeSettings.cod_fee ?? 99) : 0;
       const totalAmount = Math.max(0, subtotal - discount + codFee);
-      const totalWeight = cart.reduce(function(s, item) { return s + Number(item.weight_g || 300) * Number(item.qty || 1); }, 0);
-      const itemsSummary = cart.map(function(item) { return `${item.name} (${item.variant}) x${item.qty}`; }).join(", ");
+      const totalWeight = coItemsList.reduce(function(s, item) { return s + Number(item.weight_g || 300) * Number(item.qty || 1); }, 0);
+      const itemsSummary = coItemsList.map(function(item) { return `${item.name} (${item.variant}) x${item.qty}`; }).join(", ");
       const orderId = "ORD" + Math.floor(10000000 + Math.random() * 90000000);
 
       const orderPayload = {
@@ -4688,7 +4721,7 @@ var qrcode = function() {
         state: d.State.toUpperCase(),
         pincode: pincode,
         items: itemsSummary,
-        items_json: cart,
+        items_json: coItemsList,
         total_amount: totalAmount,
         payment_method: payMethod,
         utr_ref: (document.getElementById("cUtr").value || "").trim(),
@@ -4722,7 +4755,7 @@ var qrcode = function() {
       fillFields("p");
       store("sg_my_orders", [{ id: confirmedOrderId, total: confirmedTotal, pay: payMethod, items: itemsSummary, date: new Date().toLocaleDateString("en-IN") }].concat(load("sg_my_orders", [])).slice(0, 20));
 
-      cart = [];
+      if (buyNowItem) buyNowItem = null; else cart = [];
       appliedCouponPct = 0;
       document.getElementById("couponInput").value = "";
       document.getElementById("couponFeedback").textContent = "";
