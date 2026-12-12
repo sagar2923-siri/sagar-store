@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=6" />
+  <link rel="stylesheet" href="admin.css?v=7" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -2691,7 +2691,8 @@ var qrcode = function() {
             </div>
           </div>
           <div class="space-y-2">
-            <p class="font-extrabold text-slate-700">Step 4 • Barcode series (given by India Post)</p>
+            <p class="font-extrabold text-slate-700">Step 4 • Barcode series (optional)</p>
+            <p class="text-[11px] text-slate-500">Leave empty: India Post gives the barcode automatically.</p>
             <div class="grid grid-cols-2 gap-2">
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">First barcode</span><input id="ipSerFrom" placeholder="e.g. EB468827991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Last barcode</span><input id="ipSerTo" placeholder="e.g. EB468837991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
@@ -3220,7 +3221,7 @@ var qrcode = function() {
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-500 mb-1">Contract ID</label>
-            <input id="sContractId" type="text" placeholder="41367422" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input id="sContractId" type="text" placeholder="41135364" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-500 mb-1">Article Type</label>
@@ -3885,7 +3886,8 @@ var qrcode = function() {
       const o = ipFind(id);
       if (!o) return;
       const size = ipSizeFor(o);
-      ipSh = { id: o.id, size: size, svc: ipCfg.default_service === "SP" ? "SP" : "BP", weight: Number(o.total_weight_g) > 0 ? Number(o.total_weight_g) + 100 : IP_SIZES[size].w, l: IP_SIZES[size].l, b: IP_SIZES[size].b, h: IP_SIZES[size].h };
+      ipSh = { id: o.id, size: size, svc: ipCfg.default_service === "SP" ? "SP" : "BP", weight: Number(o.total_weight_g) > 0 ? Number(o.total_weight_g) + 100 : IP_SIZES[size].w, l: IP_SIZES[size].l, b: IP_SIZES[size].b, h: IP_SIZES[size].h,
+        mode: "DROPOFF", pdate: ipPickupDefaultDate(), pslot: "10:00-13:00" };
       document.getElementById("ipShTitle").textContent = o.__demo ? "🧪 Demo order" : "Ship order " + o.id;
       ipRenderSheet();
       document.getElementById("ipSheet").classList.remove("hidden");
@@ -3921,6 +3923,16 @@ var qrcode = function() {
       return { ok: false, error: "Demo" };
     }
     function ipPickSize(s) { const p = IP_SIZES[s]; ipSh.size = s; ipSh.weight = p.w; ipSh.l = p.l; ipSh.b = p.b; ipSh.h = p.h; ipRenderSheet(); ipPrice(); }
+    // Handover: drop at post office, or India Post picks up from the shop
+    function ipIstDate(addDays) { return new Date(Date.now() + 5.5 * 3600 * 1000 + (addDays || 0) * 86400000).toISOString().slice(0, 10); }
+    function ipPickupDefaultDate() { const h = new Date(Date.now() + 5.5 * 3600 * 1000).getUTCHours(); return ipIstDate(h >= 11 ? 1 : 0); }
+    function ipPickMode(m) { ipSh.mode = m; ipRenderSheet(); ipPrice(); }
+    function ipPickSlot(v) { ipSh.pslot = v; ipRenderSheet(); ipPrice(); }
+    function ipPickupText(dateStr, slot) {
+      const d = new Date(dateStr + "T00:00:00");
+      const ds = isNaN(d) ? dateStr : d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+      return ds + ", " + (slot === "13:00-16:00" ? "1 PM – 4 PM" : "10 AM – 1 PM");
+    }
     function ipPickSvc(s) { ipSh.svc = s; ipRenderSheet(); ipPrice(); }
     function ipWeightChanged(v) { ipDimChanged("weight", v); }
     function ipDimChanged(k, v) { ipSh[k] = Math.round(Number(v) || 0); ipDimHint(); clearTimeout(ipSh.t); if (!ipDimError()) ipSh.t = setTimeout(ipPrice, 700); }
@@ -3976,10 +3988,26 @@ var qrcode = function() {
           </div>
           <p id="ipDimHint" class="text-[11px] font-bold text-slate-500"></p></div>
         <div class="space-y-2"><p class="font-extrabold text-slate-700">2. Service</p><div class="flex gap-2">${svcBtn("BP", "📦 India Post Parcel", "Your contract • cheaper")}${svcBtn("SP", "⚡ Speed Post", "Faster • costs more")}</div></div>
+        <div class="space-y-2"><p class="font-extrabold text-slate-700">3. Handover</p>
+          <div class="flex gap-2">
+            <button type="button" onclick="ipPickMode('DROPOFF')" class="flex-1 rounded-2xl border-2 p-2.5 text-center ${ipSh.mode !== "PICKUP" ? "border-[#1b1f4b] bg-indigo-50" : "border-slate-200 bg-white"}"><p class="font-extrabold text-sm">🏤 Drop-off</p><p class="text-[10px] text-slate-500">We take it to the post office</p></button>
+            <button type="button" onclick="ipPickMode('PICKUP')" class="flex-1 rounded-2xl border-2 p-2.5 text-center ${ipSh.mode === "PICKUP" ? "border-[#1b1f4b] bg-indigo-50" : "border-slate-200 bg-white"}"><p class="font-extrabold text-sm">🚚 Pickup</p><p class="text-[10px] text-slate-500">India Post collects from shop</p></button>
+          </div>
+          ${ipSh.mode === "PICKUP" ? `<div class="bg-slate-50 rounded-2xl p-3 space-y-2">
+            <label class="flex items-center gap-2 font-bold text-slate-600">Pickup date
+              <input type="date" min="${ipIstDate(0)}" max="${ipIstDate(7)}" value="${ipSh.pdate}" onchange="ipSh.pdate=this.value" class="flex-1 bg-white border border-slate-300 rounded-lg px-2 py-2 text-sm font-bold text-slate-800" /></label>
+            <div class="flex gap-2">
+              ${[["10:00-13:00", "10 AM – 1 PM"], ["13:00-16:00", "1 PM – 4 PM"]].map(function(t) {
+                return `<button type="button" onclick="ipPickSlot('${t[0]}')" class="flex-1 rounded-xl border-2 py-2 font-extrabold ${ipSh.pslot === t[0] ? "border-[#ff5722] bg-orange-50" : "border-slate-200 bg-white"}">${t[1]}</button>`;
+              }).join("")}
+            </div>
+            <p class="text-[10px] text-slate-500">India Post comes to the shop address on the label. Keep the parcel packed with the label stuck on.</p>
+          </div>` : ""}
+        </div>
         <div id="ipPriceBox" class="rounded-xl bg-slate-50 p-3 font-extrabold text-sm text-slate-700">${connected ? "India Post charge: checking…" : "India Post charge: shown after connecting"}</div>
         ${connected ? `
           <button type="button" id="ipBookBtn" onclick="ipBook()" class="w-full bg-emerald-600 text-white font-extrabold py-4 rounded-2xl text-base">✅ Book & Print Label</button>
-          <p class="text-[10px] text-slate-500 text-center">Barcode is made automatically. Stick the label and give the parcel at the post office.</p>`
+          <p class="text-[10px] text-slate-500 text-center">Barcode is made automatically. Stick the label${ipSh.mode === "PICKUP" ? " and keep the parcel ready for pickup." : " and give the parcel at the post office."}</p>`
         : `
           <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2">
             <p class="font-extrabold text-amber-900">Not connected yet • ship by hand</p>
@@ -4016,13 +4044,15 @@ var qrcode = function() {
       if (isClosed(o)) return alert("This order is cancelled.");
       const dimErr = ipDimError();
       if (dimErr) return alert("⚠️ " + dimErr);
+      if (ipSh.mode === "PICKUP" && (!ipSh.pdate || ipSh.pdate < ipIstDate(0))) return alert("⚠️ Choose a pickup date (today or later).");
       const btn = document.getElementById("ipBookBtn");
       if (btn) { btn.disabled = true; btn.textContent = "⏳ Booking with India Post…"; }
       if (o.__demo) {
         const d = await ipCall({ action: "book", service: ipSh.svc, weight: ipSh.weight, l: ipSh.l, b: ipSh.b, h: ipSh.h });
-        Object.assign(o, { tracking_id: d.barcode, total_weight_g: ipSh.weight, dim_l: ipSh.l, dim_b: ipSh.b, dim_h: ipSh.h });
+        Object.assign(o, { tracking_id: d.barcode, total_weight_g: ipSh.weight, dim_l: ipSh.l, dim_b: ipSh.b, dim_h: ipSh.h, ip_mode: ipSh.mode, ip_pickup: ipSh.mode === "PICKUP" ? ipSh.pdate + " " + ipSh.pslot : null });
         document.getElementById("ipShBody").innerHTML = ipDemoBanner() + `<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2 text-center">
           <p class="text-4xl">✅</p><p class="text-sm font-extrabold text-emerald-900">Booked (demo)! Sample barcode:</p>
+          ${ipSh.mode === "PICKUP" ? `<p class="text-xs font-bold text-indigo-900 bg-indigo-50 rounded-lg p-2">🚚 Pickup: ${escHtml(ipPickupText(ipSh.pdate, ipSh.pslot))}</p>` : `<p class="text-xs font-bold text-slate-600">🏤 Take the parcel to the post office.</p>`}
           <p class="font-mono text-lg font-extrabold tracking-wider">${escHtml(d.barcode)}</p>
           <button type="button" onclick="ipLabel('${escHtml(o.id)}')" class="w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-xl text-sm">🏷️ Print Label (sample)</button>
           <button type="button" onclick="sendWaTracking('${escHtml(o.id)}')" class="w-full bg-emerald-600 text-white font-extrabold py-3 rounded-xl text-sm">💬 Send barcode on WhatsApp (goes to your own number)</button>
@@ -4034,7 +4064,8 @@ var qrcode = function() {
         await deductOrderStock(o);
         await sb.from("sg_orders").update({ stock_deducted: true }).eq("id", o.id);
       }
-      const r = await ipCall({ action: "book", order_id: o.id, service: ipSh.svc, weight: ipSh.weight, l: ipSh.l, b: ipSh.b, h: ipSh.h });
+      const r = await ipCall({ action: "book", order_id: o.id, service: ipSh.svc, weight: ipSh.weight, l: ipSh.l, b: ipSh.b, h: ipSh.h,
+        mode: ipSh.mode, pickup_date: ipSh.pdate, pickup_slot: ipSh.pslot });
       if (!r.ok) {
         if (btn) { btn.disabled = false; btn.textContent = "✅ Book & Print Label"; }
         return alert("❌ " + (r.error || "Booking failed"));
@@ -4042,6 +4073,7 @@ var qrcode = function() {
       await refreshAll();
       document.getElementById("ipShBody").innerHTML = (`<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2 text-center">
         <p class="text-4xl">✅</p><p class="text-sm font-extrabold text-emerald-900">Booked with India Post! Barcode:</p>
+        ${ipSh.mode === "PICKUP" ? `<p class="text-xs font-bold text-indigo-900 bg-indigo-50 rounded-lg p-2">🚚 Pickup: ${escHtml(ipPickupText(ipSh.pdate, ipSh.pslot))}</p>` : `<p class="text-xs font-bold text-slate-600">🏤 Take the parcel to the post office.</p>`}
         <p class="font-mono text-lg font-extrabold tracking-wider">${escHtml(r.barcode)}</p>
         <button type="button" onclick="ipLabel('${escHtml(o.id)}')" class="w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-xl text-sm">🏷️ Print Label</button>
         <button type="button" onclick="sendWaTracking('${escHtml(o.id)}')" class="w-full bg-emerald-600 text-white font-extrabold py-3 rounded-xl text-sm">💬 Send barcode to customer</button>
@@ -4177,6 +4209,7 @@ var qrcode = function() {
       if (v("ipSerFrom") && !f) return alert("First barcode looks wrong. Example: EB46882799?IN");
       if (v("ipSerTo") && !t) return alert("Last barcode looks wrong.");
       if (f && t && (f.prefix !== t.prefix || t.serial < f.serial)) return alert("First and last barcode do not match.");
+      if (!v("ipSerFrom")) { cfg.series_prefix = null; cfg.series_from = null; cfg.series_to = null; cfg.series_next = null; }
       if (f) {
         const changed = cfg.series_prefix !== f.prefix || Number(cfg.series_from) !== f.serial;
         cfg.series_prefix = f.prefix; cfg.series_from = f.serial; cfg.series_to = t ? t.serial : null;
@@ -6390,7 +6423,7 @@ var qrcode = function() {
     }
 
     // ---------- Shop details as registered with India Post (shown on the label) ----------
-    const IP_SHOP = { name: "SAGAR GARMENTS", cust_id: "1376275607", mobile: "9740403332",
+    const IP_SHOP = { name: "SAGAR GARMENTS", cust_id: "1376275607", contract_bp: "41135364", mobile: "9740403332",
       line1: "CTS NO.1814,", line2: "KRISHIK SAMAJ COMPLEX", city: "BELAGAVI", state: "KARNATAKA", pin: "590003" };
 
     // Code 128-B barcode as SVG (for the 13-letter India Post barcode)
@@ -6424,8 +6457,8 @@ var qrcode = function() {
       const L = Number(o.dim_l || 0), B = Number(o.dim_b || 0), H = Number(o.dim_h || 0);
       const vol = L && B && H ? Math.round(L * B * H / 5) : 0;
       const charged = Math.max(wt, vol);
-      const officeName = (ipCfg && ipCfg.office_name) || "Belagavi Shahapur S.O";
-      const officePin = (ipCfg && ipCfg.office_pin) || IP_SHOP.pin;
+      const officeName = (ipCfg && ipCfg.office_name) || "Belagavi H.O";
+      const officePin = (ipCfg && ipCfg.office_pin) || "590001";
       const addr = String(o.address || "").split(/,\s*/).filter(Boolean);
       const recvLines = [o.customer_name || "-", "Mobile No." + String(o.phone || "").replace(/\D/g, "").slice(-10)]
         .concat(addr.length > 3 ? [addr[0], addr[1], addr.slice(2).join(", ")] : addr).concat([(o.city || "").toUpperCase(), (o.state || "") + "-" + (o.pincode || "")]).filter(function(x) { return String(x).trim() && x !== "-"; });
@@ -6460,7 +6493,7 @@ var qrcode = function() {
         ${o.__demo ? `<div class="demo">DEMO LABEL - NOT REAL - DO NOT POST</div>` : ""}
         <div class="top">
           <div class="qr">${bc ? ipQrSvg(bc) : ""}</div>
-          <div class="mid">${svc}<br/><br/>DropOff<br/><span style="font-weight:normal">Order ${escHtml(o.id)}</span></div>
+          <div class="mid">${svc}<br/><br/>${isCod ? "COD:" + escHtml(o.total_amount) + "&nbsp; " : ""}${o.ip_mode === "PICKUP" ? "Pickup" : "DropOff"}<br/><span style="font-weight:normal">Order ${escHtml(o.id)}</span></div>
         </div>
         ${bc ? `<div style="margin-top:1mm">${ipCode128Svg(bc, 26)}</div><div class="bcn">${escHtml(bc)}</div>` : `<div class="bcn" style="border:1px dashed #000;padding:3mm">BARCODE STICKER HERE</div>`}
         <div class="box">Dely Pincode: <b>${escHtml(o.pincode || "")}</b></div>
@@ -6477,7 +6510,7 @@ var qrcode = function() {
 
     function buildCeptArticles() {
       const custId = (ipCfg && ipCfg.env === "live" && ipCfg.customer_id) || IP_SHOP.cust_id;
-      const contractId = settingsData.contract_id || "41367422";
+      const contractId = settingsData.contract_id || IP_SHOP.contract_bp;
       const defArtType = settingsData.article_type || "BUSINESS_PARCEL";
       const officeId = Number(settingsData.pickup_office_id || 0);
 
