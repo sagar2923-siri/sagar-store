@@ -3220,7 +3220,7 @@ var qrcode = function() {
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-500 mb-1">Contract ID</label>
-            <input id="sContractId" type="text" placeholder="41367422" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input id="sContractId" type="text" placeholder="41135364" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-500 mb-1">Article Type</label>
@@ -6421,7 +6421,7 @@ var qrcode = function() {
     }
 
     // ---------- Shop details as registered with India Post (shown on the label) ----------
-    const IP_SHOP = { name: "SAGAR GARMENTS", cust_id: "1376275607", mobile: "9740403332",
+    const IP_SHOP = { name: "SAGAR GARMENTS", cust_id: "1376275607", contract_bp: "41135364", mobile: "9740403332",
       line1: "CTS NO.1814,", line2: "KRISHIK SAMAJ COMPLEX", city: "BELAGAVI", state: "KARNATAKA", pin: "590003" };
 
     // Code 128-B barcode as SVG (for the 13-letter India Post barcode)
@@ -6508,7 +6508,7 @@ var qrcode = function() {
 
     function buildCeptArticles() {
       const custId = (ipCfg && ipCfg.env === "live" && ipCfg.customer_id) || IP_SHOP.cust_id;
-      const contractId = settingsData.contract_id || "41367422";
+      const contractId = settingsData.contract_id || IP_SHOP.contract_bp;
       const defArtType = settingsData.article_type || "BUSINESS_PARCEL";
       const officeId = Number(settingsData.pickup_office_id || 0);
 
