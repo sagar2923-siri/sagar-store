@@ -2811,7 +2811,7 @@ var qrcode = function() {
           <input id="cMiddle" type="hidden" /><input id="cLast" type="hidden" />
           <div><label for="cPincode" class="block text-[11px] font-bold text-neutral-600 mb-1">Pincode * <span class="font-normal text-neutral-400">(city &amp; state fill automatically)</span></label><input id="cPincode" placeholder="6-digit pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" oninput="onPincode('c')" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" />
             <div id="cPinMsg" role="status" class="text-[11px] font-bold text-neutral-600 mt-1"></div></div>
-          <select id="cPostOffice" class="hidden"></select>
+          <div id="cPostWrap" class="hidden"><label for="cPostOffice" class="block text-[11px] font-bold text-neutral-600 mb-1">Your Post Office * <span class="font-normal text-neutral-400">(where India Post delivers)</span></label><select id="cPostOffice" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base"></select></div>
           <div class="grid grid-cols-2 gap-2">
             <div><label for="cCity" class="block text-[11px] font-bold text-neutral-600 mb-1">City / Town *</label><input id="cCity" autocomplete="address-level2" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" /></div>
             <div><label for="cState" class="block text-[11px] font-bold text-neutral-600 mb-1">State *</label><select id="cState" autocomplete="address-level1" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base"></select></div>
@@ -3324,7 +3324,7 @@ var qrcode = function() {
       if (p.Middle || p.Last) { p.First = [p.First, p.Middle, p.Last].filter(Boolean).join(" "); p.Middle = ""; p.Last = ""; }
       P_FIELDS.forEach(function(f) {
         if (!p[f]) return;
-        if (el(x + f).tagName === "SELECT") { setSelect(el(x + f), p[f]); if (f === "PostOffice" && x !== "c") el(x + f).classList.remove("hidden"); }
+        if (el(x + f).tagName === "SELECT") { setSelect(el(x + f), p[f]); if (f === "PostOffice") { el(x + f).classList.remove("hidden"); if (x === "c") el("cPostWrap").classList.remove("hidden"); } }
         else el(x + f).value = p[f];
       });
     }
@@ -3367,6 +3367,7 @@ var qrcode = function() {
       // never keep the district/state of an old pincode
       el(x + "District").value = ""; el(x + "State").value = ""; el(x + "City").value = "";
       po.innerHTML = ""; po.classList.add("hidden"); msg.textContent = "";
+      if (x === "c") el("cPostWrap").classList.add("hidden");
       if (!/^[1-9]\d{5}$/.test(pin)) return;
       msg.textContent = t("looking");
       let list = pinCache[pin];
@@ -3395,7 +3396,8 @@ var qrcode = function() {
       po.add(new Option(t("selPost"), ""));
       list.forEach(function(o) { po.add(new Option(o.Name, o.Name)); });
       if (list.length === 1) po.value = first.Name;
-      if (x !== "c") po.classList.remove("hidden");
+      po.classList.remove("hidden");
+      if (x === "c") el("cPostWrap").classList.remove("hidden");
       msg.textContent = x === "c" ? "✓ " + [el("cCity").value, el("cState").value].filter(Boolean).join(", ") : t("found");
     }
 
@@ -3408,20 +3410,22 @@ var qrcode = function() {
     }
     function syncCheckoutAddress() {
       const d = readFields("c");
-      const ok = !validDetails(Object.assign({}, d, { Phone: d.Phone || "9000000000" }));
+      const ok = !validDetails(Object.assign({}, d, { Phone: d.Phone || "9000000000" })) && !needPostOffice(d);
       if (ok) {
-        el("cAddrCard").innerHTML = "<b>" + escHtml(fullName(d)) + "</b><br>" + escHtml([d.Line1, d.Line2, d.Landmark && "Near " + d.Landmark].filter(Boolean).join(", ")) + "<br>" + escHtml(d.City + ", " + d.State + " - " + d.Pincode);
+        el("cAddrCard").innerHTML = "<b>" + escHtml(fullName(d)) + "</b><br>" + escHtml([d.Line1, d.Line2, d.Landmark && "Near " + d.Landmark].filter(Boolean).join(", ")) + "<br>" + escHtml(d.City + ", " + d.State + " - " + d.Pincode) + (d.PostOffice ? "<br>Post Office: " + escHtml(d.PostOffice) : "");
       }
       showAddrForm(!ok);
     }
     document.addEventListener("input", function(e) { if (e.target && e.target.classList) e.target.classList.remove("border-red-500"); });
+    // India Post asks for the delivery post office when booking: needed whenever the pincode list loaded.
+    function needPostOffice(d) { return el("cPostOffice").options.length > 1 && !d.PostOffice; }
     function markMissingAddr() {
       const d = readFields("c");
       showAddrForm(true);
-      [["cFirst", d.First], ["cPincode", /^[1-9]\d{5}$/.test(d.Pincode)], ["cCity", d.City], ["cState", d.State], ["cLine1", d.Line1]].forEach(function(a) {
+      [["cFirst", d.First], ["cPincode", /^[1-9]\d{5}$/.test(d.Pincode)], ["cPostOffice", !needPostOffice(d)], ["cCity", d.City], ["cState", d.State], ["cLine1", d.Line1]].forEach(function(a) {
         el(a[0]).classList.toggle("border-red-500", !a[1]);
       });
-      const bad = ["cFirst","cPincode","cCity","cState","cLine1"].find(function(id) { return el(id).classList.contains("border-red-500"); });
+      const bad = ["cFirst","cPincode","cPostOffice","cCity","cState","cLine1"].find(function(id) { return el(id).classList.contains("border-red-500"); });
       if (bad) { el(bad).scrollIntoView({ block: "center" }); el(bad).focus(); }
     }
 
@@ -3443,7 +3447,7 @@ var qrcode = function() {
       const otpStatus = document.getElementById("checkoutOtpStatus"); if (otpStatus) otpStatus.textContent = "";
       const couponEl = document.getElementById("couponInput"); if (couponEl) couponEl.value = "";
       const couponFeedback = document.getElementById("couponFeedback"); if (couponFeedback) couponFeedback.textContent = "";
-      ["p","c"].forEach(function(x) { P_FIELDS.forEach(function(f) { el(x + f).value = ""; }); el(x + "PostOffice").classList.add("hidden"); el(x + "PinMsg").textContent = ""; pinAsked[x] = ""; });
+      ["p","c"].forEach(function(x) { P_FIELDS.forEach(function(f) { el(x + f).value = ""; }); el(x + "PostOffice").classList.add("hidden"); if (x === "c") el("cPostWrap").classList.add("hidden"); el(x + "PinMsg").textContent = ""; pinAsked[x] = ""; });
       document.getElementById("pFeedback").textContent = "";
       updateCartBadge(); renderMyPage(); applyFilters();
     }
@@ -4704,7 +4708,7 @@ var qrcode = function() {
       const d = readFields("c");
       if (!/^[6-9]\d{9}$/.test(d.Phone)) { el("cPhone").focus(); return alert(t("badPhone")); }
       const err = validDetails(d);
-      if (err) { markMissingAddr(); return alert("Please fill the red boxes in Delivery Address."); }
+      if (err || needPostOffice(d)) { markMissingAddr(); return alert(err ? "Please fill the red boxes in Delivery Address." : "Please choose your Post Office."); }
       const phone = String(d.Phone || "").replace(/\D/g, "").slice(-10);
       const { data: authData, error: sessionError } = await sb.auth.getSession();
       const verifiedPhone = String(authData?.session?.user?.phone || "").replace(/\D/g, "").slice(-10);

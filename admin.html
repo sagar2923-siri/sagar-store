@@ -6426,7 +6426,10 @@ var qrcode = function() {
       const charged = Math.max(wt, vol);
       const officeName = (ipCfg && ipCfg.office_name) || "Belagavi Shahapur S.O";
       const officePin = (ipCfg && ipCfg.office_pin) || IP_SHOP.pin;
-      const addr = String(o.address || "").split(/,\s*/).filter(Boolean);
+      // Customer's delivery post office (store checkout saves it as "Post: <name>" in the address)
+      const postM = /(?:^|,\s*)Post:\s*([^,]+)/.exec(String(o.address || ""));
+      const dPost = postM ? postM[1].trim() : "";
+      const addr = String(o.address || "").split(/,\s*/).filter(function(x) { return x && !/^(Post|Dist):/.test(x); });
       const recvLines = [o.customer_name || "-", "Mobile No." + String(o.phone || "").replace(/\D/g, "").slice(-10)]
         .concat(addr.length > 3 ? [addr[0], addr[1], addr.slice(2).join(", ")] : addr).concat([(o.city || "").toUpperCase(), (o.state || "") + "-" + (o.pincode || "")]).filter(function(x) { return String(x).trim() && x !== "-"; });
       const sendLines = [IP_SHOP.name, "Mobile No." + IP_SHOP.mobile, IP_SHOP.line1, IP_SHOP.line2, IP_SHOP.city, IP_SHOP.state + "-" + IP_SHOP.pin];
@@ -6463,7 +6466,7 @@ var qrcode = function() {
           <div class="mid">${svc}<br/><br/>DropOff<br/><span style="font-weight:normal">Order ${escHtml(o.id)}</span></div>
         </div>
         ${bc ? `<div style="margin-top:1mm">${ipCode128Svg(bc, 26)}</div><div class="bcn">${escHtml(bc)}</div>` : `<div class="bcn" style="border:1px dashed #000;padding:3mm">BARCODE STICKER HERE</div>`}
-        <div class="box">Dely Pincode: <b>${escHtml(o.pincode || "")}</b></div>
+        <div class="box">${dPost ? `Dely Office &amp; Pincode: <b>${escHtml(dPost)} (${escHtml(o.pincode || "")})</b>` : `Dely Pincode: <b>${escHtml(o.pincode || "")}</b>`}</div>
         <div class="box">Booking Office: ${escHtml(officeName)} (${escHtml(officePin)})${booked}<br/>
           ${wt ? `ChargedWeight(gms):${charged} Phy.Wt(gms):${wt}${vol ? ` Vol.Wt(gms):${vol}(L:${L} B:${B} H:${H})` : ""}<br/>` : ""}
           ${amount}ModeofPayment: Contract Customer ID: ${escHtml(IP_SHOP.cust_id)}</div>
