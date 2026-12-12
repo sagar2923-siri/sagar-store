@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="dns-prefetch" href="//gfvyasgyceysfprvxysj.supabase.co">
   <link rel="preconnect" href="https://gfvyasgyceysfprvxysj.supabase.co" crossorigin>
-  <link rel="stylesheet" href="store.css?v=5" />
+  <link rel="stylesheet" href="store.css?v=6" />
   <!-- Device fonts avoid blocking first paint on external font downloads. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -3467,7 +3467,7 @@ var qrcode = function() {
       const saved = allProducts.filter(function(x) { return wishlist.indexOf(String(x.id)) !== -1; });
       document.getElementById("wishGrid").innerHTML = saved.length ? saved.map(function(x) {
         return `<button type="button" onclick="openProductModal('${escHtml(x.id)}')" class="text-left min-w-0">
-          <img src="${x.img || 'https://placehold.co/600x800?text=Sagar+Garments'}" alt="" class="w-full aspect-[3/4] object-cover bg-neutral-100" />
+          <img ${thumbAttrs(x.img || 'https://placehold.co/600x800?text=Sagar+Garments')} alt="" loading="lazy" class="w-full aspect-[3/4] object-cover bg-neutral-100" />
           <div class="text-xs truncate pt-1">${escHtml(x.name)}</div><div class="text-sm font-bold">₹${Number(x.price || 0)}</div>
         </button>`;
       }).join("") : `<p class="col-span-2 text-xs text-neutral-500">${t("noWish")}</p>`;
@@ -3591,6 +3591,12 @@ var qrcode = function() {
     }
     window.addEventListener("popstate", hideLayers);
 
+    // New photos are saved as NAME_m.webp (big) + NAME_t.webp (small). Small lists use the small one.
+    function thumbUrl(u) { u = String(u || ""); return /_m\.(webp|jpg)$/.test(u) ? u.replace(/_m\.(webp|jpg)$/, "_t.$1") : u; }
+    function thumbAttrs(u) {
+      const full = escHtml(u || ""), t = escHtml(thumbUrl(u));
+      return t === full ? `src="${full}"` : `src="${t}" data-full="${full}" onerror="if(this.dataset.full&&this.src!==this.dataset.full){this.src=this.dataset.full}"`;
+    }
     function codFeeNow() { return Math.max(0, Number(storeSettings.cod_fee ?? 99) || 0); }
     function payLabel(m) { return m === "COD" ? "Cash on Delivery" : m === "ONLINE" ? "Paid Online" : m === "UPI" ? "UPI" : (m || ""); }
     function codBannerText(txt) {
@@ -3980,7 +3986,7 @@ var qrcode = function() {
         return `
           <div onclick="openProductModal('${escHtml(p.id)}')" class="lux-card rounded-2xl overflow-hidden cursor-pointer group min-w-0 flex flex-col">
             <div class="relative overflow-hidden bg-[#1f1f22]">
-              <img src="${p.img || 'https://placehold.co/600x800/1b1b1e/d9a640?text=Sagar+Garments'}" alt="${escHtml(p.name)}" loading="lazy" decoding="async" fetchpriority="low" class="w-full aspect-[3/4] object-cover group-hover:scale-105 transition duration-500" />
+              <img ${thumbAttrs(p.img || 'https://placehold.co/600x800/1b1b1e/d9a640?text=Sagar+Garments')} alt="${escHtml(p.name)}" loading="lazy" decoding="async" fetchpriority="low" class="w-full aspect-[3/4] object-cover group-hover:scale-105 transition duration-500" />
               ${disc > 0 ? `<span class="absolute top-2 left-2 gold-btn rounded-md px-1.5 py-0.5 text-[10px] font-extrabold">${disc}% OFF</span>` : ""}
               ${outOfStock ? `<span class="absolute bottom-0 inset-x-0 bg-black/75 text-white text-center text-[11px] font-bold tracking-widest py-1">SOLD OUT</span>` : ""}
               <button type="button" aria-label="Wishlist" onclick="event.stopPropagation();toggleWish('${escHtml(p.id)}')" class="absolute top-1.5 right-1.5 w-9 h-9 rounded-full bg-black/55 text-[#f3d68b] text-lg">${wishlist.indexOf(String(p.id)) === -1 ? "♡" : "♥"}</button>
@@ -4201,7 +4207,7 @@ var qrcode = function() {
 
       document.getElementById("mMainImg").src = imgs[0];
       document.getElementById("mThumbList").innerHTML = imgs.map(function(u, i) {
-        return `<button type="button" data-thumb-index="${i}" class="w-12 h-16 border cursor-pointer flex-shrink-0"><img src="${escHtml(u)}" alt="Product image ${i+1}" class="w-full h-full object-cover" /></button>`;
+        return `<button type="button" data-thumb-index="${i}" class="w-12 h-16 border cursor-pointer flex-shrink-0"><img ${thumbAttrs(u)} alt="Product image ${i+1}" class="w-full h-full object-cover" /></button>`;
       }).join("");
       document.getElementById("mThumbList").querySelectorAll("[data-thumb-index]").forEach(function(btn) {
         btn.addEventListener("click", function() { const img = imgs[Number(btn.dataset.thumbIndex)]; if (img) document.getElementById("mMainImg").src = img; });
@@ -4336,7 +4342,7 @@ var qrcode = function() {
         const act = c === selectedColor;
         const img = colorImg(c);
         return `<button type="button" onclick="qaPick('c', this.dataset.v)" data-v="${escHtml(c)}" class="relative flex-shrink-0 w-16 text-center">
-          <span class="block w-16 h-20 border-2 rounded-md overflow-hidden ${act ? "border-orange-500" : "border-transparent"}">${img ? `<img src="${escHtml(img)}" alt="" class="w-full h-full object-cover" />` : `<span class="flex w-full h-full items-center justify-center bg-neutral-100 text-[10px]">${escHtml(c)}</span>`}</span>
+          <span class="block w-16 h-20 border-2 rounded-md overflow-hidden ${act ? "border-orange-500" : "border-transparent"}">${img ? `<img ${thumbAttrs(img)} alt="" class="w-full h-full object-cover" />` : `<span class="flex w-full h-full items-center justify-center bg-neutral-100 text-[10px]">${escHtml(c)}</span>`}</span>
           ${act ? `<span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-orange-500 text-white text-[11px] leading-5">✓</span>` : ""}
           <span class="block text-[10px] mt-1 leading-tight line-clamp-2">${escHtml(c)}</span>
         </button>`;
@@ -4617,7 +4623,7 @@ var qrcode = function() {
           return `
             <div class="flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 p-2.5">
               <div class="flex items-center gap-2.5 min-w-0">
-                <img src="${item.img || 'https://placehold.co/80x80'}" class="w-11 h-11 object-cover bg-white border flex-shrink-0" />
+                <img ${thumbAttrs(item.img || 'https://placehold.co/80x80')} class="w-11 h-11 object-cover bg-white border flex-shrink-0" />
                 <div class="min-w-0">
                   <div class="font-bold text-neutral-900 truncate">${escHtml(item.name)}</div>
                   <div class="text-[11px] text-neutral-500">${escHtml(item.variant)} • ₹${item.price}</div>
@@ -4648,7 +4654,7 @@ var qrcode = function() {
         const n = coList().reduce(function(a, it) { return a + Number(it.qty); }, 0);
         document.getElementById("coItemsCount").textContent = n + (n === 1 ? " item" : " items");
         coItems.innerHTML = coList().map(function(it) {
-          return `<div class="flex items-center gap-2.5"><img src="${escHtml(it.img || "")}" alt="" class="w-11 h-14 object-cover bg-neutral-100 border flex-shrink-0" />
+          return `<div class="flex items-center gap-2.5"><img ${thumbAttrs(it.img || "")} alt="" class="w-11 h-14 object-cover bg-neutral-100 border flex-shrink-0" />
             <div class="flex-1 min-w-0"><div class="font-bold text-neutral-900 truncate">${escHtml(it.name)}</div><div class="text-neutral-500">${escHtml(it.variant)} • Qty ${it.qty}</div></div>
             <div class="font-bold text-neutral-900">₹${Number(it.price) * Number(it.qty)}</div></div>`;
         }).join("");

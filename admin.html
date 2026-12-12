@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=5" />
+  <link rel="stylesheet" href="admin.css?v=6" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -2357,6 +2357,46 @@ var qrcode = function() {
         <span id="dashUpdated" class="text-[10px] text-slate-400"></span>
       </div>
 
+      <!-- NEW ORDERS (big) -->
+      <button type="button" onclick="goTab('orders');setOrderFilter(homeNewFilter)" class="w-full text-left bg-[#ff5722] text-white rounded-2xl p-4 shadow-md flex items-center gap-3">
+        <span class="flex-1">
+          <span class="block text-[11px] font-extrabold tracking-wide">🔔 ORDERS WAITING FOR YOU</span>
+          <span id="homeNewN" class="block text-4xl font-extrabold leading-tight">0</span>
+          <span id="homeNewSub" class="block text-[11px] font-bold text-orange-100">Tap to see orders ›</span>
+        </span>
+        <span class="text-3xl">📦</span>
+      </button>
+      <div class="bg-white rounded-2xl px-4 py-3 border border-slate-100 shadow-sm flex items-center justify-between text-sm">
+        <span class="font-bold text-slate-600">Today's sales</span>
+        <span id="homeTodayLine" class="font-extrabold text-[#1b1f4b]">₹0 • 0 orders</span>
+      </div>
+
+      <!-- STEP 2: TO-DO -->
+      <div class="space-y-2">
+        <h3 class="text-xs font-extrabold text-slate-500">To do now</h3>
+        <div id="dashTodo" class="space-y-2"></div>
+      </div>
+
+      <!-- STEP 3: LOW STOCK -->
+      <div class="space-y-2">
+        <h3 class="text-xs font-extrabold text-slate-500">Low stock</h3>
+        <div id="dashLowStock" class="bg-white rounded-2xl p-3 border border-slate-100 shadow-sm space-y-1.5 text-xs"></div>
+      </div>
+
+      <!-- Recent Orders -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-[#1b1f4b]">Recent Orders</h2>
+          <button type="button" onclick="goTab('orders')" class="text-xs font-bold text-[#ff5722]">View all →</button>
+        </div>
+        <div id="homeRecentOrders" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- REPORTS (layer 3) -->
+    <section id="tabReports" class="hidden p-4 space-y-4">
+      <button type="button" onclick="goTab('more')" class="text-xs font-bold text-[#1b1f4b] bg-white border border-slate-200 rounded-xl px-3 py-2">‹ Back</button>
+      <h2 class="text-base font-extrabold text-[#0f766e]">📊 Reports</h2>
       <!-- STEP 1: SALES SUMMARY (period) -->
       <div class="space-y-2">
         <div class="flex gap-1.5 bg-white p-1 rounded-xl border border-slate-200 text-xs font-bold">
@@ -2414,18 +2454,6 @@ var qrcode = function() {
         </div>
       </div>
 
-      <!-- STEP 2: TO-DO -->
-      <div class="space-y-2">
-        <h3 class="text-xs font-extrabold text-slate-500">To do now</h3>
-        <div id="dashTodo" class="space-y-2"></div>
-      </div>
-
-      <!-- STEP 3: LOW STOCK -->
-      <div class="space-y-2">
-        <h3 class="text-xs font-extrabold text-slate-500">Low stock</h3>
-        <div id="dashLowStock" class="bg-white rounded-2xl p-3 border border-slate-100 shadow-sm space-y-1.5 text-xs"></div>
-      </div>
-
       <!-- TOP SELLERS -->
       <div class="space-y-2">
         <h3 id="topSellTitle" class="text-xs font-extrabold text-slate-500">Top selling</h3>
@@ -2450,13 +2478,10 @@ var qrcode = function() {
         <div id="aiTipsBox" class="hidden bg-white text-slate-800 rounded-xl p-3 text-xs space-y-2"></div>
       </div>
 
-      <!-- Recent Orders -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-extrabold text-[#1b1f4b]">Recent Orders</h2>
-          <button type="button" onclick="goTab('orders')" class="text-xs font-bold text-[#ff5722]">View all →</button>
-        </div>
-        <div id="homeRecentOrders" class="space-y-2 text-xs"></div>
+      <div class="bg-white rounded-2xl border border-slate-100 shadow-sm divide-y divide-slate-100">
+        <button type="button" onclick="goTab('accounts')" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">📒</span><span class="flex-1"><b class="block text-sm">Mini Accounts</b><span class="text-[11px] text-slate-500">Money in, to collect, day totals, Excel</span></span><span>›</span></button>
+        <button type="button" onclick="goTab('catalog');setCatalogMode('list');setStockFilter('low')" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">📦</span><span class="flex-1"><b class="block text-sm">Stock report</b><span id="repStockLine" class="text-[11px] text-slate-500">Low and out of stock</span></span><span>›</span></button>
+        <button type="button" onclick="goTab('customers')" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">👤</span><span class="flex-1"><b class="block text-sm">Customers &amp; logins</b><span class="text-[11px] text-slate-500">Who logged in, who bought</span></span><span>›</span></button>
       </div>
     </section>
 
@@ -2473,6 +2498,7 @@ var qrcode = function() {
 
     <!-- TAB: CUSTOMERS -->
     <section id="tabCustomers" class="hidden p-4 space-y-3">
+      <button type="button" onclick="goTab('more')" class="owner-only text-xs font-bold text-[#1b1f4b] bg-white border border-slate-200 rounded-xl px-3 py-2">‹ Back</button>
       <div class="flex items-center justify-between">
         <h2 class="text-base font-extrabold text-[#1b1f4b]">Customers</h2>
         <span id="custCountNote" class="text-[11px] text-slate-500"></span>
@@ -2591,13 +2617,13 @@ var qrcode = function() {
       <h2 class="text-base font-extrabold text-[#1b1f4b]">More</h2>
       <div id="staffHello" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-3 text-xs text-indigo-900"></div>
       <div class="bg-white rounded-2xl border border-slate-100 shadow-sm divide-y divide-slate-100">
-        <button type="button" id="adminInstallRow" onclick="installAdminApp()" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">📲</span><span class="flex-1"><b class="block text-sm">Install Admin App</b><span class="text-[11px] text-slate-500">Open admin from your home screen like an app</span></span><span>›</span></button>
-        <button type="button" onclick="goTab('alerts')" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🔔</span><span class="flex-1"><b class="block text-sm">Order Alerts</b><span class="text-[11px] text-slate-500">Ringtone + phone notification for new orders</span></span><span>›</span></button>
-        <button type="button" onclick="goTab('staff')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">👥</span><span class="flex-1"><b class="block text-sm">Staff & Roles</b><span class="text-[11px] text-slate-500">Give staff their own login with limited access</span></span><span>›</span></button>
-        <button type="button" onclick="goTab('accounts')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">📒</span><span class="flex-1"><b class="block text-sm">Mini Accounts</b><span class="text-[11px] text-slate-500">Online, COD, QR money • day totals • Excel</span></span><span>›</span></button>
-        <button type="button" onclick="goTab('design')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🎨</span><span class="flex-1"><b class="block text-sm">Website Design</b><span class="text-[11px] text-slate-500">Banners, categories, brands</span></span><span>›</span></button>
-        <button type="button" onclick="goTab('profile')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">⚙️</span><span class="flex-1"><b class="block text-sm">Store Settings</b><span class="text-[11px] text-slate-500">COD fee, coupon, UPI, India Post, password</span></span><span>›</span></button>
+        <button type="button" onclick="goTab('reports')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">📊</span><span class="flex-1"><b class="block text-sm text-[#0f766e]">Reports</b><span class="text-[11px] text-slate-500">Sales chart, top sellers, accounts, stock</span></span><span>›</span></button>
+        <button type="button" onclick="goTab('customers')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">👥</span><span class="flex-1"><b class="block text-sm">Customers</b><span class="text-[11px] text-slate-500">Customer list, logins, call or WhatsApp</span></span><span>›</span></button>
         <button type="button" onclick="goTab('indiapost')" class="owner-only w-full flex items-center gap-3 p-4 text-left bg-orange-50/60"><span class="text-xl">📮</span><span class="flex-1"><b class="block text-sm">India Post</b><span class="text-[11px] text-slate-500">Book parcel • print label • track</span></span><span>›</span></button>
+        <button type="button" onclick="goTab('alerts')" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🔔</span><span class="flex-1"><b class="block text-sm">Order Alerts</b><span class="text-[11px] text-slate-500">Ringtone + phone notification for new orders</span></span><span>›</span></button>
+        <button type="button" onclick="goTab('profile')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">⚙️</span><span class="flex-1"><b class="block text-sm">Store Settings</b><span class="text-[11px] text-slate-500">COD fee, coupon, UPI, India Post, password</span></span><span>›</span></button>
+        <button type="button" onclick="goTab('staff')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">👥</span><span class="flex-1"><b class="block text-sm">Staff & Roles</b><span class="text-[11px] text-slate-500">Give staff their own login with limited access</span></span><span>›</span></button>
+        <button type="button" id="adminInstallRow" onclick="installAdminApp()" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">📲</span><span class="flex-1"><b class="block text-sm">Install Admin App</b><span class="text-[11px] text-slate-500">Open admin from your home screen like an app</span></span><span>›</span></button>
         <button type="button" onclick="adminLogout()" class="w-full flex items-center gap-3 p-4 text-left text-rose-600"><span class="text-xl">🚪</span><b class="flex-1 text-sm">Logout</b></button>
       </div>
     </section>
@@ -2725,46 +2751,109 @@ var qrcode = function() {
         </div>
       </div>
 
-      <!-- STEP A: CREATE NEW PRODUCT FORM (Clean, No AI) -->
+      <!-- STEP A: ADD NEW PRODUCT (3 ways: Quick / Full / Copy) -->
       <div id="createProductCard" class="hidden bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-extrabold text-[#1b1f4b]">Add New Product</h2>
-          <button type="button" onclick="clearCreateForm()" class="text-[11px] font-bold text-slate-500 underline">Clear</button>
+          <button type="button" onclick="startFresh()" class="text-[11px] font-bold text-slate-500 underline">Clear</button>
         </div>
 
-        <div class="bg-gradient-to-r from-violet-50 to-orange-50 border border-violet-200 rounded-2xl p-3 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div><p class="text-sm font-extrabold text-violet-900">✨ AI quick add</p><p class="text-[11px] text-slate-600">Take a photo. AI fills name, brand, category & weight.</p></div>
-            <label id="aiPhotoBtn" class="flex-shrink-0 bg-violet-600 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-xl cursor-pointer">📷 Photo
-              <input type="file" accept="image/*" onchange="aiFromPhoto(event)" class="hidden" />
-            </label>
-          </div>
-          <p id="aiProductMsg" class="text-[11px] font-bold text-violet-800"></p>
+        <div class="grid grid-cols-3 gap-1.5 text-[11px] font-extrabold">
+          <button type="button" data-addmode="quick" onclick="setAddMode('quick')" class="add-mode py-2 rounded-xl border">⚡ Quick add</button>
+          <button type="button" data-addmode="full" onclick="setAddMode('full')" class="add-mode py-2 rounded-xl border">📋 Full add</button>
+          <button type="button" data-addmode="copy" onclick="setAddMode('copy')" class="add-mode py-2 rounded-xl border">⧉ Copy existing</button>
+        </div>
+        <p id="addModeHint" class="text-[11px] text-slate-500 -mt-1"></p>
+
+        <!-- Copy existing: pick a product -->
+        <div id="copyPicker" class="hidden space-y-2">
+          <input id="copySearch" type="search" oninput="renderCopyPicker()" placeholder="🔍 Search the product to copy" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" />
+          <div id="copyList" class="space-y-1.5 max-h-80 overflow-y-auto"></div>
         </div>
 
-        <p class="text-xs font-extrabold text-[#ff5722]">Step 1: Name & price</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-          <input id="pName" type="text" placeholder="Product name * (e.g. TechnoSport T-Shirt)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
-          <input id="pBrand" type="text" placeholder="Brand (e.g. Jockey)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
-          <select id="pCat" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-            <option value="T-Shirts">T-Shirts</option>
-            <option value="Shirts">Shirts</option>
-            <option value="Trackpants & Joggers">Trackpants & Joggers</option>
-            <option value="Jeans & Cargos">Jeans & Cargos</option>
-            <option value="Vests & Innerwear">Vests & Innerwear</option>
-            <option value="Jackets & Rainwear">Jackets & Rainwear</option>
-            <option value="Footwear">Footwear</option>
-          </select>
-          <div class="grid grid-cols-2 gap-2">
-            <input id="pPrice" type="number" placeholder="Sale price ₹ *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
-            <input id="pMrp" type="number" placeholder="MRP ₹" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+        <div id="addFormBody" class="space-y-3">
+          <!-- Templates -->
+          <div class="full-only space-y-1.5">
+            <p class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wide">Quick start (template)</p>
+            <div id="tplChips" class="flex flex-wrap gap-1.5"></div>
           </div>
-          <input id="pMeasures" type="hidden" />
-          <div class="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-            <p class="text-[11px] font-extrabold text-[#1b1f4b]">📝 Product Details <span class="font-medium text-slate-500">(one point per line)</span></p>
-            <textarea id="pDesc" rows="4" placeholder="100% Cotton&#10;Regular fit&#10;Machine wash cold&#10;Made in India" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-sm"></textarea>
+
+          <!-- Step 1: photos -->
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+            <p class="text-xs font-extrabold text-[#ff5722]">Step 1: Photos</p>
+            <div class="full-only">
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Colours (optional, comma separated)</label>
+              <input id="vColors" type="text" value="" oninput="onColorsChanged()" placeholder="e.g. Black, Navy (leave empty if one colour)" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-sm" />
+            </div>
+            <div id="colorMediaContainer" class="space-y-2"></div>
+            <p class="text-[10px] text-sky-800 bg-sky-50 border border-sky-100 rounded-lg px-2 py-1">📐 Best: <b>1200 × 1600 px</b> (3:4 portrait), product in the centre, plain light background. Photos are made small automatically.</p>
+            <div class="owner-only full-only">
+              <button type="button" id="aiPhotoBtn" onclick="aiFillFromPhotos()" class="w-full bg-violet-600 text-white text-xs font-extrabold py-2 rounded-xl">✨ AI: fill name, brand &amp; category from the first photo</button>
+              <p id="aiProductMsg" class="text-[11px] font-bold text-violet-800 mt-1"></p>
+            </div>
+            <input id="pImg" type="hidden" />
           </div>
-          <div class="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+
+          <!-- Step 2: details -->
+          <div class="space-y-2 text-xs">
+            <p class="text-xs font-extrabold text-[#ff5722]">Step 2: Name &amp; price</p>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Product name *</label>
+              <input id="pName" type="text" placeholder="e.g. Slim Fit Check Shirt" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Brand</label>
+                <input id="pBrand" type="text" list="brandList" autocomplete="off" placeholder="Type or pick" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+                <datalist id="brandList"></datalist>
+                <div id="brandChips" class="flex flex-wrap gap-1 mt-1"></div>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Category</label>
+                <select id="pCat" onchange="onCategoryChanged()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2.5 text-sm">
+                  <option value="T-Shirts">T-Shirts</option>
+                  <option value="Shirts">Shirts</option>
+                  <option value="Trackpants & Joggers">Trackpants & Joggers</option>
+                  <option value="Jeans & Cargos">Jeans & Cargos</option>
+                  <option value="Vests & Innerwear">Vests & Innerwear</option>
+                  <option value="Jackets & Rainwear">Jackets & Rainwear</option>
+                  <option value="Footwear">Footwear</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Sale price ₹ *</label>
+                <input id="pPrice" type="number" inputmode="numeric" oninput="refreshDraftVariants()" placeholder="e.g. 799" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">MRP ₹</label>
+                <input id="pMrp" type="number" inputmode="numeric" oninput="refreshDraftVariants()" placeholder="e.g. 1299" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+              </div>
+            </div>
+            <input id="pMeasures" type="hidden" />
+            <div class="full-only bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+              <p class="text-[11px] font-extrabold text-[#1b1f4b]">📝 Product Details <span class="font-medium text-slate-500">(one point per line)</span></p>
+              <textarea id="pDesc" rows="4" placeholder="100% Cotton&#10;Regular fit&#10;Machine wash cold&#10;Made in India" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-sm"></textarea>
+            </div>
+          </div>
+
+          <!-- Step 3: sizes & stock -->
+          <div class="bg-indigo-50/70 p-3 rounded-xl border border-indigo-100 space-y-2">
+            <p class="text-xs font-extrabold text-[#ff5722]">Step 3: Sizes &amp; stock</p>
+            <p class="text-[10px] text-slate-500 -mt-1">Tap the sizes you have.</p>
+            <div id="sizeChips" class="flex flex-wrap gap-1.5"></div>
+            <input id="vSizes" type="hidden" value="" />
+            <div class="flex items-center gap-2 text-xs">
+              <label class="font-bold text-slate-600 flex-1">Stock for each size</label>
+              <input id="pStockEach" type="number" min="0" inputmode="numeric" placeholder="e.g. 5" oninput="applyStockEach()" class="w-24 bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold text-center" />
+            </div>
+            <div id="bulkEditBar" class="hidden"></div>
+            <div id="variantsContainer" class="space-y-1.5"></div>
+          </div>
+
+          <!-- Size chart (full) -->
+          <div class="full-only bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <p class="text-[11px] font-extrabold text-[#1b1f4b]">📏 Size Chart <span class="font-medium text-slate-500">(inches, optional)</span></p>
               <button type="button" onclick="chartFillSizes('p')" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-2 py-1">↻ Load sizes</button>
@@ -2775,70 +2864,34 @@ var qrcode = function() {
               <button type="button" onclick="chartClear('p')" class="text-[11px] font-bold text-rose-600 border border-rose-200 bg-white rounded-lg px-2 py-1">Clear chart</button>
             </div>
           </div>
-          <input id="pVideo" type="url" placeholder="YouTube video link (optional)" class="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+
+          <!-- Parcel (full) -->
+          <div class="full-only bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+            <p class="text-[11px] font-extrabold text-[#1b1f4b]">📮 Parcel weight &amp; size <span class="font-medium text-slate-500">(leave as is if unsure)</span></p>
+            <div class="grid grid-cols-4 gap-2 text-xs">
+              <div><label class="block text-[10px] font-bold text-slate-500 truncate">Weight g</label><input id="pWeight" type="number" value="300" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold" /></div>
+              <div><label class="block text-[10px] font-bold text-slate-500 truncate">Length cm</label><input id="pDimL" type="number" value="25" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold" /></div>
+              <div><label class="block text-[10px] font-bold text-slate-500 truncate">Width cm</label><input id="pDimB" type="number" value="20" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold" /></div>
+              <div><label class="block text-[10px] font-bold text-slate-500 truncate">Height cm</label><input id="pDimH" type="number" value="4" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold" /></div>
+            </div>
+          </div>
+          <input id="pVideo" type="url" placeholder="YouTube video link (optional)" class="full-only w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs" />
+
+          <button type="button" id="publishBtn" onclick="createNewProduct()" class="w-full bg-[#ff5722] text-white font-extrabold py-3 rounded-xl text-sm shadow">✅ Save product</button>
+          <button type="button" onclick="saveAsTemplate()" class="owner-only full-only w-full bg-white border border-slate-300 text-slate-700 font-bold py-2 rounded-xl text-xs">＋ Save these settings as a template</button>
         </div>
+      </div>
 
-        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
-          <p class="text-[11px] font-extrabold text-[#1b1f4b]">📮 Parcel weight & size (leave as is if unsure)</p>
-          <div class="grid grid-cols-4 gap-2 text-xs">
-            <div>
-              <label class="text-[10px] font-bold text-slate-500">Weight (g)</label>
-              <input id="pWeight" type="number" value="300" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold" />
-            </div>
-            <div>
-              <label class="text-[10px] font-bold text-slate-500">Length (cm)</label>
-              <input id="pDimL" type="number" value="25" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold" />
-            </div>
-            <div>
-              <label class="text-[10px] font-bold text-slate-500">Breadth (cm)</label>
-              <input id="pDimB" type="number" value="20" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold" />
-            </div>
-            <div>
-              <label class="text-[10px] font-bold text-slate-500">Height (cm)</label>
-              <input id="pDimH" type="number" value="4" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold" />
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-indigo-50/70 p-3 rounded-xl border border-indigo-100 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-[#ff5722]">Step 2: Colours & sizes</span>
-            <button type="button" onclick="generateVariantsWithSku()" class="bg-[#1b1f4b] text-white text-[11px] font-bold px-3 py-1 rounded-lg">
-              Create sizes
-            </button>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-            <input id="vColors" type="text" value="Black, Navy" placeholder="Colours, comma separated (e.g. Black, Navy)" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5" />
-            <input id="vSizes" type="text" value="M, L, XL, XXL" placeholder="Sizes, comma separated (e.g. M, L, XL)" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5" />
-          </div>
-
-          <div id="colorMediaContainer" class="space-y-2"></div>
-          <p class="text-[10px] text-sky-800 bg-sky-50 border border-sky-100 rounded-lg px-2 py-1">📐 Product photos: <b>1200 × 1600 px</b> (3:4 portrait). Product in the centre, plain light background, same style for every photo.</p>
-
-          <div id="bulkEditBar" class="hidden bg-white p-2.5 rounded-xl border border-slate-200 space-y-2">
-            <p class="text-[11px] font-extrabold text-emerald-700">⚡ Same price / stock for all sizes</p>
-            <div class="grid grid-cols-4 gap-1.5 text-xs">
-              <input id="bulkMrp" type="number" placeholder="MRP ₹" class="border rounded-lg px-2 py-1" />
-              <input id="bulkPrice" type="number" placeholder="Price ₹" class="border rounded-lg px-2 py-1" />
-              <input id="bulkStock" type="number" placeholder="Stock" class="border rounded-lg px-2 py-1" />
-              <button type="button" onclick="applyBulkVariants()" class="bg-emerald-600 text-white font-bold rounded-lg px-2 py-1">Apply all</button>
-            </div>
-          </div>
-
-          <div id="variantsContainer" class="space-y-2 max-h-64 overflow-y-auto"></div>
-        </div>
-
-        <div class="flex items-center justify-between gap-2 pt-1">
-          <div class="flex items-center gap-2">
-            <label class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl cursor-pointer font-bold">
-              📷 Step 3: Main photo (1200×1600)
-              <input type="file" accept="image/*" onchange="loadMainPhoto(event)" class="hidden" />
-            </label>
-            <input id="pImg" type="text" placeholder="Image URL" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs w-32 sm:w-44" />
-          </div>
-          <button type="button" id="publishBtn" onclick="createNewProduct()" class="bg-[#ff5722] text-white font-extrabold px-5 py-2.5 rounded-xl text-xs shadow">
-            ✅ Step 4: Save product
-          </button>
+      <!-- After save -->
+      <div id="savedSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-2 text-center">
+          <div class="text-4xl">✅</div>
+          <p class="text-base font-extrabold text-[#1b1f4b]">Saved! Now live on the website</p>
+          <p id="savedWhat" class="text-xs text-slate-500"></p>
+          <button type="button" onclick="addNextSame()" class="w-full bg-[#ff5722] text-white font-extrabold py-3 rounded-xl text-sm">＋ Add next (same details)</button>
+          <p class="text-[10px] text-slate-500 -mt-1">Keeps brand, category, price, sizes, stock and weight. Add a new name and photos.</p>
+          <button type="button" onclick="closeSavedSheet();startFresh()" class="w-full bg-white border border-slate-300 text-[#1b1f4b] font-extrabold py-2.5 rounded-xl text-sm">Start fresh</button>
+          <button type="button" onclick="closeSavedSheet();setCatalogMode('list')" class="w-full bg-white border border-slate-300 text-[#1b1f4b] font-bold py-2.5 rounded-xl text-sm">📦 Go to stock list</button>
         </div>
       </div>
 
@@ -2964,9 +3017,24 @@ var qrcode = function() {
     </div>
 
     <!-- TAB 4: HOME PAGE DESIGN EDITOR -->
+    <!-- WEBSITE (layer 1) -->
+    <section id="tabWebsite" class="hidden p-4 space-y-3">
+      <h2 class="text-base font-extrabold text-[#1b1f4b]">Website</h2>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="openDesign('banners')" class="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-sm"><span class="block text-2xl">🖼️</span><b class="block text-sm text-[#1b1f4b]">Banners</b><span id="wsBanN" class="text-[11px] text-slate-500"></span></button>
+        <button type="button" onclick="openDesign('cats')" class="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-sm"><span class="block text-2xl">🗂️</span><b class="block text-sm text-[#1b1f4b]">Categories</b><span id="wsCatN" class="text-[11px] text-slate-500"></span></button>
+        <button type="button" onclick="openDesign('offers')" class="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-sm"><span class="block text-2xl">🔥</span><b class="block text-sm text-[#1b1f4b]">Offers</b><span id="wsOffN" class="text-[11px] text-slate-500"></span></button>
+        <button type="button" onclick="openDesign('brands')" class="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-sm"><span class="block text-2xl">🏷️</span><b class="block text-sm text-[#1b1f4b]">Brands</b><span id="wsBrN" class="text-[11px] text-slate-500"></span></button>
+        <button type="button" onclick="openDesign('strip')" class="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-sm"><span class="block text-2xl">✨</span><b class="block text-sm text-[#1b1f4b]">Top strip &amp; promo</b><span class="text-[11px] text-slate-500">Strip, trust row, promo</span></button>
+        <button type="button" onclick="openDesign('seo')" class="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-sm"><span class="block text-2xl">🔎</span><b class="block text-sm text-[#1b1f4b]">Google search</b><span class="text-[11px] text-slate-500">Title &amp; description</span></button>
+      </div>
+      <button type="button" onclick="openDesign('guide')" class="w-full bg-sky-50 border border-sky-200 text-sky-900 rounded-2xl py-2.5 text-xs font-extrabold">📐 Photo size guide</button>
+      <a href="./" target="_blank" rel="noopener" class="block w-full bg-white border border-slate-300 text-[#1b1f4b] rounded-2xl py-2.5 text-xs font-extrabold text-center">👁 View website</a>
+    </section>
+
     <section id="tabDesign" class="hidden p-4 space-y-5">
-      <button type="button" onclick="goTab('more')" class="text-xs font-bold text-[#1b1f4b] bg-white border border-slate-200 rounded-xl px-3 py-2">‹ Back</button>
-      <details class="bg-sky-50 border border-sky-200 rounded-2xl p-3 text-xs text-sky-900" open>
+      <button type="button" onclick="goTab('website')" class="text-xs font-bold text-[#1b1f4b] bg-white border border-slate-200 rounded-xl px-3 py-2">‹ Back</button>
+      <details data-ds="guide" class="bg-sky-50 border border-sky-200 rounded-2xl p-3 text-xs text-sky-900" open>
         <summary class="font-extrabold cursor-pointer">📐 Photo Size Guide (make photos in these sizes)</summary>
         <table class="w-full mt-2 text-[11px]"><thead><tr class="text-left text-sky-700"><th class="py-1">Photo</th><th>Size (px)</th><th>Shape</th></tr></thead><tbody class="divide-y divide-sky-100">
           <tr><td class="py-1 font-bold">Hero banner</td><td>1080 × 1350</td><td>4:5 portrait (Instagram post)</td></tr>
@@ -2981,7 +3049,7 @@ var qrcode = function() {
           <li>Banner with text: keep the <b>left side plain</b>, text shows there.</li><li>JPG or PNG, under 5 MB. The app makes it small automatically.</li>
           <li>In Canva: Create design → Custom size → type the size above.</li></ul>
       </details>
-      <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm space-y-2 text-xs">
+      <div data-ds="seo" class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm space-y-2 text-xs">
         <h2 class="text-sm font-extrabold text-[#1b1f4b]">🔎 Google Search (SEO)</h2>
         <p class="text-[11px] text-slate-500">How your shop shows on Google. Leave empty to use the ready-made text.</p>
         <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Google title <span id="seoTitleN" class="font-normal"></span></label><input id="seoTitle" maxlength="70" oninput="seoPreview()" placeholder="Sagar Garments & Footwear Belagavi | Men's Shirts, T-Shirts, Jeans & Footwear" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /></div>
@@ -2994,7 +3062,7 @@ var qrcode = function() {
         <p class="text-[10px] text-slate-500">Tips: put "Belagavi" and what you sell in the title. Title up to 60 letters, description up to 160. Shop address, phone and product prices are sent to Google automatically. Press "Save" below.</p>
       </div>
       <p id="dsNeedSql" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs text-amber-900">Tagline, address, trust row and promo card need <b>design.sql</b> run once in Supabase. Banners and categories save fine without it.</p>
-      <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3 text-xs">
+      <div data-ds="strip" class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3 text-xs">
         <h2 class="text-sm font-extrabold text-[#1b1f4b]">✨ Top Strip & Header</h2>
         <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Gold top strip text</label><input id="dsStrip" placeholder="Free Shipping Across India | Cash on Delivery Available" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /></div>
         <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Shop name (gold letters)</label><input id="dsName" placeholder="SAGAR GARMENTS & FOOTWEAR" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /></div>
@@ -3002,13 +3070,13 @@ var qrcode = function() {
         <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Address line</label><input id="dsAddress" placeholder="Goaves Circle, Shahapur, Belagavi - 590003" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /></div>
         <p class="text-[10px] text-slate-500">Logo: More → Store Settings → Logo.</p>
       </div>
-      <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-2 text-xs">
+      <div data-ds="strip" class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-2 text-xs">
         <div class="flex items-center justify-between"><h2 class="text-sm font-extrabold text-[#1b1f4b]">🛡️ Trust Row (4 boxes under banner)</h2>
           <label class="flex items-center gap-1.5 font-bold"><input id="dsTrustOn" type="checkbox" checked class="w-4 h-4" /> Show</label></div>
         <p class="text-[10px] text-slate-500">Icons stay the same: 🚚 delivery • 📦 exchange • 🛡️ quality • 🎧 WhatsApp (4th box opens WhatsApp).</p>
         <div class="grid grid-cols-2 gap-2"><input id="dsTrustT0" placeholder="Title 1" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /><input id="dsTrustS0" placeholder="Small line" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /></div><div class="grid grid-cols-2 gap-2"><input id="dsTrustT1" placeholder="Title 2" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /><input id="dsTrustS1" placeholder="Small line" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /></div><div class="grid grid-cols-2 gap-2"><input id="dsTrustT2" placeholder="Title 3" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /><input id="dsTrustS2" placeholder="Small line" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /></div><div class="grid grid-cols-2 gap-2"><input id="dsTrustT3" placeholder="Title 4" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /><input id="dsTrustS3" placeholder="Small line" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /></div>
       </div>
-      <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-2 text-xs">
+      <div data-ds="strip" class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-2 text-xs">
         <div class="flex items-center justify-between"><h2 class="text-sm font-extrabold text-[#1b1f4b]">🎁 Promo Card (after categories)</h2>
           <label class="flex items-center gap-1.5 font-bold"><input id="dsPromoOn" type="checkbox" checked class="w-4 h-4" /> Show</label></div>
         <div class="grid grid-cols-2 gap-2"><div><label class="block text-[11px] font-bold text-slate-500 mb-1">Small text</label><input id="dsPromoSmall" placeholder="Explore" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /></div>
@@ -3023,7 +3091,7 @@ var qrcode = function() {
         <div class="grid grid-cols-2 gap-2"><div><label class="block text-[11px] font-bold text-slate-500 mb-1">Opens</label><select id="dsPromoType" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm"><option value="all">All products</option><option value="category">Category</option><option value="brand">Brand</option><option value="product">Product ID</option><option value="offers">Offers</option></select></div>
           <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Name / ID</label><input id="dsPromoVal" placeholder="e.g. Shirts" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" /></div></div>
       </div>
-      <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm space-y-3 text-xs">
+      <div data-ds="offers" class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm space-y-3 text-xs">
         <div class="flex items-center justify-between gap-2">
           <div><h2 class="text-sm font-extrabold text-[#1b1f4b]">🔥 Offers Page</h2>
             <p class="text-[11px] text-slate-500">Big offer cards on the Offers page (e.g. "Double Discount", "Buy 2 Get 1"). Discounted products show there automatically. Coupon = Store Settings.</p></div>
@@ -3033,7 +3101,7 @@ var qrcode = function() {
         <p class="text-[10px] text-slate-500">Tip: to open the Offers page from a banner, set the banner link to "Open Offers Page".</p>
       </div>
 
-      <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
+      <div data-ds="banners" class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-extrabold text-[#1b1f4b]">🖼️ 1. Hero Banners (Up to 5 + Link)</h2>
@@ -3046,7 +3114,7 @@ var qrcode = function() {
         <div id="heroBannersEditorList" class="space-y-3"></div>
       </div>
 
-      <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
+      <div data-ds="cats" class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-extrabold text-[#1b1f4b]">🗂️ 2. Category Cards (Unlimited + Link)</h2>
@@ -3059,7 +3127,7 @@ var qrcode = function() {
         <div id="categoryCardsEditorList" class="space-y-3"></div>
       </div>
 
-      <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
+      <div data-ds="brands" class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-extrabold text-[#1b1f4b]">🏷️ 3. Store Top Brand Cards</h2>
@@ -3228,6 +3296,19 @@ var qrcode = function() {
       </div>
     </section>
 
+    <button type="button" id="homeFab" onclick="openCreateSheet()" class="owner-only hidden fixed right-4 bottom-[84px] z-40 bg-[#ff5722] text-white font-extrabold text-sm px-5 py-3 rounded-full shadow-[0_6px_16px_rgba(255,87,34,0.45)]">＋ Create</button>
+    <div id="createSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <p class="text-base font-extrabold text-[#1b1f4b]">What do you want to create?</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="createGo('product')" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 font-extrabold text-[#1b1f4b] text-sm"><span class="block text-2xl">👕</span>New Product</button>
+          <button type="button" onclick="createGo('banners')" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 font-extrabold text-[#1b1f4b] text-sm"><span class="block text-2xl">🖼️</span>New Banner</button>
+          <button type="button" onclick="createGo('cats')" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 font-extrabold text-[#1b1f4b] text-sm"><span class="block text-2xl">🗂️</span>New Category</button>
+          <button type="button" onclick="createGo('offers')" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 font-extrabold text-[#1b1f4b] text-sm"><span class="block text-2xl">🔥</span>New Offer</button>
+        </div>
+        <button type="button" onclick="document.getElementById('createSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Cancel</button>
+      </div>
+    </div>
     <nav id="adminNav" class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex max-w-3xl mx-auto z-40 shadow-[0_-2px_8px_rgba(0,0,0,0.04)]">
       <button type="button" onclick="goTab('home')" id="bHome" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
         <span class="text-xl leading-none">🏠</span><span class="text-[11px] font-bold mt-0.5">Home</span>
@@ -3238,8 +3319,8 @@ var qrcode = function() {
       <button type="button" onclick="goTab('catalog')" id="bCatalog" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
         <span class="text-xl leading-none">👕</span><span class="text-[11px] font-bold mt-0.5">Products</span>
       </button>
-      <button type="button" onclick="goTab('customers')" id="bCustomers" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
-        <span class="text-xl leading-none">👥</span><span class="text-[11px] font-bold mt-0.5">Customers</span>
+      <button type="button" onclick="goTab('website')" id="bWebsite" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
+        <span class="text-xl leading-none">🖼️</span><span class="text-[11px] font-bold mt-0.5">Website</span>
       </button>
       <button type="button" onclick="goTab('more')" id="bMore" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
         <span class="text-xl leading-none">☰</span><span class="text-[11px] font-bold mt-0.5">More</span>
@@ -3310,6 +3391,7 @@ var qrcode = function() {
     let products = [];
     let settingsData = {};
     let orderFilter = "All";
+    let homeNewFilter = "All";
     let catalogMode = "list";
     let stockFilter = "all";
     const expandedProducts = new Set();
@@ -3338,32 +3420,41 @@ var qrcode = function() {
       return JSON.parse(JSON.stringify(fallback));
     }
 
-    function compressImageToBlob(file, maxWidth, quality, keepPng) {
-      maxWidth = maxWidth || 800;
-      quality = quality || 0.78;
+    // Photo compression: resize in the phone, save as WebP (JPEG if the phone can't make WebP).
+    let canWebp = null;
+    function webpOk() {
+      if (canWebp === null) { try { canWebp = document.createElement("canvas").toDataURL("image/webp").indexOf("data:image/webp") === 0; } catch (e) { canWebp = false; } }
+      return canWebp;
+    }
+    function loadImageFile(file) {
       return new Promise(function(resolve, reject) {
-        const reader = new FileReader();
-        reader.onerror = function() { reject(new Error("Could not read image file")); };
-        reader.onload = function(ev) {
-          const img = new Image();
-          img.onerror = function() { reject(new Error("Could not load image")); };
-          img.onload = function() {
-            const canvas = document.createElement("canvas");
-            const scale = Math.min(1, maxWidth / (img.width || maxWidth));
-            canvas.width = Math.max(1, Math.round(img.width * scale));
-            canvas.height = Math.max(1, Math.round(img.height * scale));
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            canvas.toBlob(function(blob) {
-              if (blob) resolve(blob);
-              else reject(new Error("Image compression failed"));
-            }, keepPng ? "image/png" : "image/jpeg", quality);
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
+        const u = URL.createObjectURL(file), img = new Image();
+        img.onload = function() { resolve(img); setTimeout(function() { URL.revokeObjectURL(u); }, 1000); };
+        img.onerror = function() { URL.revokeObjectURL(u); reject(new Error("Could not load image")); };
+        img.src = u;
       });
     }
+    function imageToBlob(img, maxWidth, quality, keepPng) {
+      return new Promise(function(resolve, reject) {
+        const canvas = document.createElement("canvas");
+        const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const type = keepPng ? "image/png" : (webpOk() ? "image/webp" : "image/jpeg");
+        canvas.toBlob(function(blob) {
+          if (blob) resolve(blob); else reject(new Error("Image compression failed"));
+        }, type, quality);
+      });
+    }
+    async function compressImageToBlob(file, maxWidth, quality, keepPng) {
+      const img = await loadImageFile(file);
+      return imageToBlob(img, maxWidth || 800, quality || 0.78, keepPng);
+    }
+    let lastUploadStats = null;
+    function thumbUrl(u) { u = String(u || ""); return /_m\.(webp|jpg)$/.test(u) ? u.replace(/_m\.(webp|jpg)$/, "_t.$1") : u; }
 
     const PHOTO_SPECS = {
       banners: { w: 1080, h: 1350, name: "Banner", shape: "4:5 portrait" },
@@ -3393,30 +3484,37 @@ var qrcode = function() {
       if (tips.length && !confirm("📐 " + spec.name + "\n\n" + tips.join("\n\n") + "\n\nOK = upload anyway\nCancel = choose another photo")) throw new Error("Cancelled. Please choose a photo of size " + spec.w + " × " + spec.h + ".");
     }
 
-    async function uploadImageToSupabaseStorage(file, folder, maxWidth) {
+    async function uploadImageToSupabaseStorage(file, folder, maxWidth, opts) {
       folder = folder || "products";
       maxWidth = maxWidth || 800;
+      opts = opts || {};
       if (!sb || !sb.storage) {
         throw new Error("Supabase Storage client is not available");
       }
       const spec = photoSpecFor(folder);
-      if (spec) { maxWidth = spec.w; await checkPhotoSize(file, spec); }
+      if (spec) { maxWidth = spec.w; if (!opts.silent) await checkPhotoSize(file, spec); }
       const keepPng = /^(logo|brands)$/.test(String(folder)) && /png|webp/i.test(file.type || "");
-      const blob = await compressImageToBlob(file, maxWidth, 0.8, keepPng);
+      const img = await loadImageFile(file);
+      const blob = await imageToBlob(img, maxWidth, 0.8, keepPng);
+      const ext = keepPng ? "png" : (blob.type === "image/webp" ? "webp" : "jpg");
       const safeFolder = String(folder).replace(/[^a-zA-Z0-9_-]/g, "_");
-      const fileName = `${safeFolder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${keepPng ? "png" : "jpg"}`;
-
-      const { error: upErr } = await sb.storage
-        .from(MEDIA_BUCKET)
-        .upload(fileName, blob, {
-          contentType: keepPng ? "image/png" : "image/jpeg",
-          cacheControl: "31536000",
-          upsert: false
-        });
-
-      if (upErr) {
-        throw new Error(upErr.message + " (Ensure 'sg-media' public bucket exists in Supabase)");
+      // Product photos also get a small copy (NAME_t) for lists and cards on the website.
+      const withThumb = !keepPng && /^(covers|variants)/.test(String(folder));
+      const base = `${safeFolder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const fileName = withThumb ? `${base}_m.${ext}` : `${base}.${ext}`;
+      const up = async function(name, b) {
+        const { error } = await sb.storage.from(MEDIA_BUCKET).upload(name, b, { contentType: b.type || ("image/" + ext), cacheControl: "31536000", upsert: false });
+        if (error) throw new Error(error.message + " (Ensure 'sg-media' public bucket exists in Supabase)");
+      };
+      let thumbSize = 0;
+      if (withThumb) {
+        const tb = await imageToBlob(img, 480, 0.75, false);
+        thumbSize = tb.size;
+        await Promise.all([up(fileName, blob), up(`${base}_t.${tb.type === "image/webp" ? "webp" : "jpg"}`, tb)]);
+      } else {
+        await up(fileName, blob);
       }
+      lastUploadStats = { before: file.size || 0, after: blob.size, thumb: thumbSize };
 
       const { data: pubData } = sb.storage
         .from(MEDIA_BUCKET)
@@ -3438,7 +3536,7 @@ var qrcode = function() {
       const st = isStaff();
       document.body.classList.toggle("staff", st);
       document.body.classList.toggle("prod-view", st && myRole.products !== "edit");
-      [["bHome", !st], ["bCustomers", !st], ["bOrders", !st || myRole.orders !== "off"], ["bCatalog", !st || myRole.products !== "off"]].forEach(function(x) {
+      [["bHome", !st], ["bWebsite", !st], ["bOrders", !st || myRole.orders !== "off"], ["bCatalog", !st || myRole.products !== "off"]].forEach(function(x) {
         const el = document.getElementById(x[0]); if (el) el.classList.toggle("hidden", !x[1]);
       });
       const hello = document.getElementById("staffHello");
@@ -3614,21 +3712,52 @@ var qrcode = function() {
       if (!error && data && data.topic) { showAlertTopic(data.topic); document.getElementById("alMsg").textContent = "✅ New name made. Tap Connect this phone again."; }
     }
 
+    // ----- Website tiles: open only one part of the design page -----
+    function showDesignPart(key) {
+      document.querySelectorAll("#tabDesign [data-ds]").forEach(function(el) { el.classList.toggle("hidden", key !== "all" && el.dataset.ds !== key); });
+    }
+    function openDesign(key) { goTab("design"); showDesignPart(key); }
+    function renderWebsiteTiles() {
+      const set = function(id, t) { const el = document.getElementById(id); if (el) el.textContent = t; };
+      set("wsBanN", (heroBanners || []).length + " banners");
+      set("wsCatN", (homeCategories || []).length + " categories");
+      set("wsOffN", ((settingsData.design_json && settingsData.design_json.offers) || []).length + " offer cards");
+      set("wsBrN", (topBrands || []).length + " brands");
+    }
+    function openCreateSheet() { document.getElementById("createSheet").classList.remove("hidden"); }
+    function createGo(what) {
+      document.getElementById("createSheet").classList.add("hidden");
+      if (what === "product") { goTab("catalog"); setCatalogMode("create"); return; }
+      openDesign(what);
+      if (what === "banners") addHeroBannerSlot();
+      if (what === "cats") addCategoryCardSlot();
+      if (what === "offers") addOfferCard();
+      setTimeout(function() {
+        const card = document.querySelector('#tabDesign [data-ds="' + what + '"]');
+        const items = card ? card.querySelectorAll("[id$='EditorList'] > *, #offerEditor > *") : [];
+        const last = items.length ? items[items.length - 1] : card;
+        if (last) last.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 150);
+    }
+
     function goTab(t) {
-      if (isStaff() && ["home", "customers", "design", "profile", "accounts", "staff", "indiapost"].indexOf(t) !== -1) t = staffHomeTab();
+      if (isStaff() && ["home", "customers", "design", "website", "reports", "profile", "accounts", "staff", "indiapost"].indexOf(t) !== -1) t = staffHomeTab();
       if (isStaff() && t === "orders" && myRole.orders === "off") t = staffHomeTab();
       if (isStaff() && t === "catalog" && myRole.products === "off") t = staffHomeTab();
-      ["home", "orders", "catalog", "customers", "more", "design", "profile", "accounts", "staff", "alerts", "indiapost"].forEach(function(x) {
+      ["home", "orders", "catalog", "customers", "more", "website", "reports", "design", "profile", "accounts", "staff", "alerts", "indiapost"].forEach(function(x) {
         const sec = document.getElementById("tab" + x.charAt(0).toUpperCase() + x.slice(1));
         if (sec) sec.classList.toggle("hidden", x !== t);
       });
-      const navKey = (t === "design" || t === "profile" || t === "accounts" || t === "staff" || t === "alerts" || t === "indiapost") ? "more" : t;
-      ["home", "orders", "catalog", "customers", "more"].forEach(function(x) {
+      const navKey = (t === "design" || t === "website") ? "website" : (["profile", "accounts", "staff", "alerts", "indiapost", "reports", "customers"].indexOf(t) !== -1 ? "more" : t);
+      ["home", "orders", "catalog", "website", "more"].forEach(function(x) {
         const btn = document.getElementById("b" + x.charAt(0).toUpperCase() + x.slice(1));
         if (btn) btn.className = "relative flex-1 flex flex-col items-center py-1 " + (x === navKey ? "text-[#ff5722]" : "text-slate-500");
       });
       if (isStaff()) applyRoleUi();
       if (t === "customers") renderCustomers();
+      if (t === "website") renderWebsiteTiles();
+      if (t !== "design") showDesignPart("all");
+      const fab = document.getElementById("homeFab"); if (fab) fab.classList.toggle("hidden", t !== "home");
       if (t === "accounts") renderAccounts();
       if (t === "staff") loadStaff();
       if (t === "alerts") loadAlerts();
@@ -4160,6 +4289,7 @@ var qrcode = function() {
       });
       updateSelectedLabel();
       renderCatalog();
+      if (isCreate) initAddForm();
     }
 
     function setStockFilter(f) {
@@ -4458,75 +4588,454 @@ var qrcode = function() {
       alert("✅ Product saved!");
     }
 
-    function clearCreateForm() {
+    // =========================================================
+    // ADD PRODUCT: Quick add / Full add / Copy existing
+    // =========================================================
+    let addMode = localStorage.getItem("sg_add_mode") || "quick";
+    const SIZE_SETS = {
+      clothing: ["XS", "S", "M", "L", "XL", "XXL", "3XL", "Free Size"],
+      waist: ["26", "28", "30", "32", "34", "36", "38", "40", "42"],
+      foot: ["5", "6", "7", "8", "9", "10", "11", "12"]
+    };
+    const BUILTIN_TEMPLATES = [
+      { name: "👕 T-Shirt", cat: "T-Shirts", sizes: "S, M, L, XL, XXL", weight: 250, l: 25, b: 20, h: 3, cols: ["Chest", "Length", "Shoulder"] },
+      { name: "👔 Shirt", cat: "Shirts", sizes: "M, L, XL, XXL", weight: 300, l: 30, b: 22, h: 4, cols: ["Chest", "Length", "Shoulder", "Sleeve"] },
+      { name: "👖 Jeans", cat: "Jeans & Cargos", sizes: "28, 30, 32, 34, 36", weight: 600, l: 30, b: 25, h: 5, cols: ["Waist", "Length", "Hip"] },
+      { name: "🩳 Track", cat: "Trackpants & Joggers", sizes: "M, L, XL, XXL", weight: 350, l: 28, b: 22, h: 4, cols: ["Waist", "Length"] },
+      { name: "🎽 Vest", cat: "Vests & Innerwear", sizes: "S, M, L, XL, XXL", weight: 150, l: 20, b: 15, h: 3, cols: ["Chest"] },
+      { name: "👟 Footwear", cat: "Footwear", sizes: "6, 7, 8, 9, 10", weight: 900, l: 32, b: 20, h: 12, cols: [] }
+    ];
+    function savedTemplates() {
+      const d = settingsData && settingsData.design_json;
+      return (d && Array.isArray(d.templates)) ? d.templates : [];
+    }
+    function csvList(v) { return String(v || "").split(",").map(function(x) { return x.trim(); }).filter(Boolean); }
+    function sizeSetFor(cat) {
+      cat = String(cat || "").toLowerCase();
+      if (/foot|shoe|chappal|sandal/.test(cat)) return SIZE_SETS.foot;
+      if (/jean|cargo|trouser|pant/.test(cat) && !/track/.test(cat)) return SIZE_SETS.waist;
+      return SIZE_SETS.clothing;
+    }
+
+    function setAddMode(m) {
+      addMode = m;
+      if (m !== "copy") localStorage.setItem("sg_add_mode", m);
+      document.querySelectorAll(".add-mode").forEach(function(b) {
+        const on = b.dataset.addmode === m;
+        b.className = "add-mode py-2 rounded-xl border " + (on ? "bg-[#1b1f4b] text-white border-[#1b1f4b]" : "bg-white text-slate-700 border-slate-200");
+      });
+      document.getElementById("copyPicker").classList.toggle("hidden", m !== "copy");
+      document.getElementById("addFormBody").classList.toggle("hidden", m === "copy");
+      document.querySelectorAll("#createProductCard .full-only").forEach(function(el) { el.classList.toggle("hidden", m === "quick"); });
+      document.getElementById("addModeHint").textContent = m === "quick" ? "Photos, name, price and sizes. About 30 seconds. Add more details later with Edit."
+        : m === "full" ? "All details: template, colours, product details, size chart, parcel size."
+        : "Pick an old product. Everything is filled except name and photos.";
+      if (m === "copy") renderCopyPicker();
+      renderVariantsEditor();
+    }
+
+    function initAddForm() {
+      // categories: fixed list + website categories + categories already used
+      const sel = document.getElementById("pCat");
+      const cur = sel.value;
+      const cats = [];
+      ["T-Shirts", "Shirts", "Trackpants & Joggers", "Jeans & Cargos", "Vests & Innerwear", "Jackets & Rainwear", "Footwear"]
+        .concat((homeCategories || []).filter(function(c) { return (c.linkType || "category") === "category"; }).map(function(c) { return c.linkValue || c.name; }))
+        .concat(products.map(function(p) { return p.category; }))
+        .forEach(function(c) { c = String(c || "").trim(); if (c && cats.indexOf(c) === -1) cats.push(c); });
+      sel.innerHTML = cats.map(function(c) { return `<option value="${escHtml(c)}">${escHtml(c)}</option>`; }).join("") + `<option value="__new">＋ New category…</option>`;
+      sel.value = cats.indexOf(cur) !== -1 ? cur : (localStorage.getItem("sg_last_cat") || cats[0]);
+      if (!sel.value) sel.value = cats[0];
+      // brands: used before + website brand list
+      const brands = [];
+      products.map(function(p) { return p.brand; }).concat((topBrands || []).map(function(b) { return b.name; }))
+        .forEach(function(b) { b = String(b || "").trim(); if (b && b !== "Sagar" && brands.indexOf(b) === -1) brands.push(b); });
+      document.getElementById("brandList").innerHTML = brands.map(function(b) { return `<option value="${escHtml(b)}"></option>`; }).join("");
+      const recent = []; products.slice().sort(function(a, b) { return String(b.created_at || "").localeCompare(String(a.created_at || "")); })
+        .forEach(function(p) { const b = String(p.brand || "").trim(); if (b && b !== "Sagar" && recent.indexOf(b) === -1) recent.push(b); });
+      document.getElementById("brandChips").innerHTML = recent.slice(0, 4).map(function(b) {
+        return `<button type="button" onclick="document.getElementById('pBrand').value=this.textContent" class="text-[10px] font-bold bg-white border border-slate-200 rounded-full px-2 py-0.5">${escHtml(b)}</button>`;
+      }).join("");
+      if (!document.getElementById("pBrand").value) document.getElementById("pBrand").value = localStorage.getItem("sg_last_brand") || "";
+      renderTplChips();
+      renderSizeChips();
+      renderPhotoGroups();
+      setAddMode(addMode === "copy" ? "quick" : addMode);
+    }
+
+    function renderTplChips() {
+      const all = BUILTIN_TEMPLATES.map(function(t, i) { return { t: t, key: "b" + i }; })
+        .concat(savedTemplates().map(function(t, i) { return { t: t, key: "s" + i, saved: true }; }));
+      document.getElementById("tplChips").innerHTML = all.map(function(x) {
+        return `<span class="inline-flex items-center bg-white border border-slate-300 rounded-full text-[11px] font-bold">
+          <button type="button" onclick="applyTemplate('${x.key}')" class="px-2.5 py-1">${escHtml(x.t.name)}</button>
+          ${x.saved ? `<button type="button" onclick="deleteTemplate(${x.key.slice(1)})" class="owner-only pr-2 text-slate-400" title="Delete">✕</button>` : ""}
+        </span>`;
+      }).join("");
+    }
+    function applyTemplate(key) {
+      const t = key[0] === "b" ? BUILTIN_TEMPLATES[Number(key.slice(1))] : savedTemplates()[Number(key.slice(1))];
+      if (!t) return;
+      const sel = document.getElementById("pCat");
+      if (t.cat) { if (!Array.from(sel.options).some(function(o) { return o.value === t.cat; })) sel.insertAdjacentHTML("afterbegin", `<option value="${escHtml(t.cat)}">${escHtml(t.cat)}</option>`); sel.value = t.cat; }
+      if (t.brand) document.getElementById("pBrand").value = t.brand;
+      if (t.price) document.getElementById("pPrice").value = t.price;
+      if (t.mrp) document.getElementById("pMrp").value = t.mrp;
+      if (t.desc) document.getElementById("pDesc").value = t.desc;
+      document.getElementById("vSizes").value = t.sizes || "";
+      document.getElementById("pWeight").value = t.weight || 300;
+      document.getElementById("pDimL").value = t.l || 25; document.getElementById("pDimB").value = t.b || 20; document.getElementById("pDimH").value = t.h || 4;
+      if (t.chart) chartLoad("p", t.chart);
+      else { chartState.p = { cols: (t.cols && t.cols.length ? t.cols : CHART_DEFAULT_COLS).slice(), rows: [] }; if (t.cols && t.cols.length) chartFillSizesQuiet(); else renderChartEditor("p"); }
+      renderSizeChips(); refreshDraftVariants();
+      toastMsg("✓ Template " + t.name + " applied");
+    }
+    function chartFillSizesQuiet() {
+      const st = chartState.p; const sizes = csvList(document.getElementById("vSizes").value);
+      st.rows = sizes.map(function(sz) { return { size: sz, vals: st.cols.map(function() { return ""; }) }; });
+      renderChartEditor("p");
+    }
+    async function saveAsTemplate() {
+      const name = (prompt("Template name (e.g. Jockey Vest):") || "").trim();
+      if (!name) return;
+      const t = { name: "⭐ " + name, cat: document.getElementById("pCat").value, brand: document.getElementById("pBrand").value.trim(),
+        price: Number(document.getElementById("pPrice").value) || null, mrp: Number(document.getElementById("pMrp").value) || null,
+        desc: document.getElementById("pDesc").value.trim(), sizes: document.getElementById("vSizes").value,
+        weight: Number(document.getElementById("pWeight").value) || 300, l: Number(document.getElementById("pDimL").value) || 25,
+        b: Number(document.getElementById("pDimB").value) || 20, h: Number(document.getElementById("pDimH").value) || 4, chart: chartJson("p") };
+      await writeTemplates(savedTemplates().concat([t]).slice(-12), "✅ Template saved");
+    }
+    async function deleteTemplate(i) {
+      const list = savedTemplates().slice(); if (!list[i] || !confirm("Delete template " + list[i].name + "?")) return;
+      list.splice(i, 1); await writeTemplates(list, "Template deleted");
+    }
+    async function writeTemplates(list, okMsg) {
+      const { data, error } = await sb.from("sg_settings").select("design_json").eq("id", 1).single();
+      if (error) return alert("Error: " + error.message);
+      const d = Object.assign({}, (data && data.design_json) || {}, { templates: list });
+      const r = await sb.from("sg_settings").update({ design_json: d }).eq("id", 1);
+      if (r.error) return alert("Error: " + r.error.message);
+      settingsData.design_json = d; renderTplChips(); toastMsg(okMsg);
+    }
+
+    function onCategoryChanged() {
+      const sel = document.getElementById("pCat");
+      if (sel.value === "__new") {
+        const c = (prompt("New category name:") || "").trim();
+        if (c) { sel.insertAdjacentHTML("afterbegin", `<option value="${escHtml(c)}">${escHtml(c)}</option>`); sel.value = c; }
+        else sel.value = localStorage.getItem("sg_last_cat") || sel.options[0].value;
+      }
+      renderSizeChips();
+    }
+    function renderSizeChips() {
+      const chosen = csvList(document.getElementById("vSizes").value);
+      const pool = sizeSetFor(document.getElementById("pCat").value).slice();
+      chosen.forEach(function(s) { if (pool.indexOf(s) === -1) pool.push(s); });
+      document.getElementById("sizeChips").innerHTML = pool.map(function(s) {
+        const on = chosen.indexOf(s) !== -1;
+        return `<button type="button" onclick="toggleSize('${escHtml(s).replace(/'/g, "")}')" class="min-w-[42px] px-2.5 py-1.5 rounded-lg text-xs font-extrabold border ${on ? "bg-[#1b1f4b] text-white border-[#1b1f4b]" : "bg-white text-slate-700 border-slate-300"}">${escHtml(s)}</button>`;
+      }).join("") + `<button type="button" onclick="addCustomSize()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-dashed border-slate-400 text-slate-600 bg-white">＋ Other</button>`;
+    }
+    function toggleSize(s) {
+      let list = csvList(document.getElementById("vSizes").value);
+      if (list.indexOf(s) !== -1) list = list.filter(function(x) { return x !== s; });
+      else { const order = sizeSetFor(document.getElementById("pCat").value); list.push(s); list.sort(function(a, b) { const ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); }); }
+      document.getElementById("vSizes").value = list.join(", ");
+      renderSizeChips(); refreshDraftVariants();
+    }
+    function addCustomSize() {
+      const s = (prompt("Size name (e.g. 44 or 4XL):") || "").trim().replace(/[,']/g, "");
+      if (!s) return;
+      const list = csvList(document.getElementById("vSizes").value); if (list.indexOf(s) === -1) list.push(s);
+      document.getElementById("vSizes").value = list.join(", "); renderSizeChips(); refreshDraftVariants();
+    }
+
+    // One row per colour + size. Built automatically when colours, sizes or price change.
+    function refreshDraftVariants() {
+      const colors = csvList(document.getElementById("vColors").value);
+      const sizes = csvList(document.getElementById("vSizes").value);
+      const basePrice = Number(document.getElementById("pPrice").value) || 0;
+      const baseMrp = Number(document.getElementById("pMrp").value) || 0;
+      const each = document.getElementById("pStockEach").value;
+      const old = {}; draftVariants.forEach(function(v) { old[v.color + "|" + v.size] = v; });
+      draftVariants = [];
+      (colors.length ? colors : [""]).forEach(function(c) {
+        sizes.forEach(function(s) {
+          const e = old[c + "|" + s];
+          draftVariants.push({
+            sku: "", color: c, size: s,
+            price: e && e._p ? e.price : basePrice,
+            mrp: e && e._m ? e.mrp : (baseMrp || basePrice),
+            stock: e && e._s ? e.stock : (each === "" ? 0 : Number(each)),
+            _p: e && e._p, _m: e && e._m, _s: e && e._s
+          });
+        });
+      });
+      renderVariantsEditor();
+    }
+    function applyStockEach() {
+      const each = document.getElementById("pStockEach").value;
+      draftVariants.forEach(function(v) { v.stock = each === "" ? 0 : Number(each); v._s = false; });
+      renderVariantsEditor();
+    }
+    function setDraft(i, k, val) {
+      const v = draftVariants[i]; if (!v) return;
+      v[k] = Number(val) || 0; v["_" + k[0]] = true;
+    }
+    function renderVariantsEditor() {
+      const box = document.getElementById("variantsContainer");
+      if (!draftVariants.length) { box.innerHTML = `<p class="text-[11px] text-slate-500">Choose sizes above.</p>`; return; }
+      const full = addMode === "full";
+      box.innerHTML = `<div class="grid ${full ? "grid-cols-[1fr_64px_64px_56px]" : "grid-cols-[1fr_72px]"} gap-1.5 text-[9px] font-bold text-slate-500 px-1"><span>Size</span>${full ? "<span>Price ₹</span><span>MRP ₹</span>" : ""}<span>Stock</span></div>` +
+        draftVariants.map(function(v, i) {
+          return `<div class="grid ${full ? "grid-cols-[1fr_64px_64px_56px]" : "grid-cols-[1fr_72px]"} gap-1.5 items-center bg-white rounded-lg border border-slate-200 px-2 py-1 text-xs">
+            <span class="font-extrabold text-[#1b1f4b] truncate">${v.color ? escHtml(v.color) + " / " : ""}${escHtml(v.size)}</span>
+            ${full ? `<input type="number" value="${v.price || ""}" oninput="setDraft(${i},'price',this.value)" class="w-full border rounded px-1 py-1 font-bold text-emerald-700" />
+            <input type="number" value="${v.mrp || ""}" oninput="setDraft(${i},'mrp',this.value)" class="w-full border rounded px-1 py-1" />` : ""}
+            <input type="number" min="0" inputmode="numeric" value="${v.stock}" oninput="setDraft(${i},'stock',this.value)" class="w-full border rounded px-1 py-1 font-bold text-center" />
+          </div>`;
+        }).join("");
+    }
+
+    // ----- Photos: one "Select photos" button per colour, up to 4 photos, first = main -----
+    function photoGroups() { const c = csvList(document.getElementById("vColors").value); return c.length ? c : [""]; }
+    function onColorsChanged() { renderPhotoGroups(); refreshDraftVariants(); }
+    function renderPhotoGroups() {
+      const groups = photoGroups();
+      document.getElementById("colorMediaContainer").innerHTML = groups.map(function(c, gi) {
+        const list = (colorPhotosMap[c] || []).filter(Boolean);
+        const busy = (photoBusy[c] || 0);
+        const tiles = [0, 1, 2, 3].map(function(k) {
+          const u = list[k];
+          if (u) return `<div class="relative"><img src="${escHtml(u)}" class="w-full aspect-[3/4] object-cover rounded-lg border ${k === 0 ? "border-[#ff5722] border-2" : "border-slate-200"}" />
+            ${k === 0 ? `<span class="absolute top-1 left-1 bg-[#ff5722] text-white text-[8px] font-extrabold px-1 rounded">MAIN</span>` : `<button type="button" onclick="photoMakeMain(${gi},${k})" class="absolute top-1 left-1 bg-white/90 text-[9px] font-extrabold px-1 rounded">★ Main</button>`}
+            <button type="button" onclick="photoRemove(${gi},${k})" class="absolute top-1 right-1 bg-white/90 text-rose-600 w-5 h-5 rounded-full text-[11px] font-extrabold leading-5">✕</button></div>`;
+          if (k < list.length + busy) return `<div class="w-full aspect-[3/4] rounded-lg bg-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-600 animate-pulse">⏳</div>`;
+          return `<div class="w-full aspect-[3/4] rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-slate-300 text-lg">＋</div>`;
+        }).join("");
+        const left = 4 - list.length - busy;
+        return `<div class="bg-white p-2.5 rounded-xl border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between"><span class="text-[11px] font-extrabold text-[#1b1f4b]">${c ? "🎨 " + escHtml(c) : "📷 Photos"} • ${list.length} of 4</span><span id="photoStat${gi}" class="text-[10px] font-bold text-emerald-700">${escHtml(photoStatText[c] || "")}</span></div>
+          <div class="grid grid-cols-4 gap-1.5">${tiles}</div>
+          ${left > 0 ? `<label class="block w-full ${list.length ? "bg-white border border-[#1b1f4b] text-[#1b1f4b]" : "bg-[#1b1f4b] text-white"} text-center text-xs font-extrabold py-2.5 rounded-xl cursor-pointer">📷 ${list.length ? "Add more photos" : "Select up to 4 photos"}
+            <input type="file" accept="image/*" multiple onchange="selectGroupPhotos(event, ${gi})" class="hidden" /></label>` : ""}
+          ${gi > 0 && !list.length && (colorPhotosMap[groups[0]] || []).filter(Boolean).length ? `<button type="button" onclick="photoCopyFirst(${gi})" class="w-full text-[11px] font-bold text-indigo-700 underline">⧉ Use the same photos as ${escHtml(groups[0])}</button>` : ""}
+        </div>`;
+      }).join("");
+      const first = groups.map(function(c) { return (colorPhotosMap[c] || []).filter(Boolean)[0]; }).filter(Boolean)[0] || "";
+      document.getElementById("pImg").value = first;
+    }
+    const photoBusy = {}, photoStatText = {};
+    async function selectGroupPhotos(e, gi) {
+      const c = photoGroups()[gi]; if (c === undefined) return;
+      const have = (colorPhotosMap[c] || []).filter(Boolean);
+      const files = Array.from(e.target.files || []).slice(0, Math.max(0, 4 - have.length - (photoBusy[c] || 0)));
+      e.target.value = "";
+      if (!files.length) return;
+      const tooMany = (e.target.files || []).length > files.length;
+      photoBusy[c] = (photoBusy[c] || 0) + files.length; renderPhotoGroups();
+      let before = 0, after = 0, fails = 0;
+      const results = await Promise.all(files.map(async function(f) {
+        try {
+          const url = await uploadImageToSupabaseStorage(f, "variants/" + (c || "main"), 1200, { silent: true });
+          if (lastUploadStats) { before += f.size || 0; after += lastUploadStats.after || 0; }
+          return url;
+        } catch (err) { fails++; console.error(err); return ""; }
+      }));
+      photoBusy[c] -= files.length;
+      colorPhotosMap[c] = (colorPhotosMap[c] || []).filter(Boolean).concat(results.filter(Boolean)).slice(0, 4);
+      photoStatText[c] = after ? "✓ " + fmtSize(before) + " → " + fmtSize(after) : "";
+      renderPhotoGroups();
+      if (fails) alert("⚠️ " + fails + " photo(s) could not upload. Check the internet and try again.");
+      else if (tooMany) toastMsg("Only 4 photos per colour. Extra photos were skipped.");
+    }
+    function fmtSize(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB"; }
+    function photoMakeMain(gi, k) {
+      const c = photoGroups()[gi]; const l = (colorPhotosMap[c] || []).filter(Boolean);
+      const u = l.splice(k, 1)[0]; l.unshift(u); colorPhotosMap[c] = l; renderPhotoGroups();
+    }
+    function photoRemove(gi, k) {
+      const c = photoGroups()[gi]; const l = (colorPhotosMap[c] || []).filter(Boolean);
+      l.splice(k, 1); colorPhotosMap[c] = l; renderPhotoGroups();
+    }
+    function photoCopyFirst(gi) {
+      const g = photoGroups(); colorPhotosMap[g[gi]] = (colorPhotosMap[g[0]] || []).filter(Boolean).slice(); renderPhotoGroups();
+    }
+    async function aiFillFromPhotos() {
+      const msg = document.getElementById("aiProductMsg");
+      const url = document.getElementById("pImg").value;
+      if (!url) { msg.textContent = "First select photos above."; return; }
+      const btn = document.getElementById("aiPhotoBtn");
+      btn.classList.add("opacity-50", "pointer-events-none");
+      try {
+        msg.textContent = "✨ AI is looking at the photo…";
+        const cats = Array.from(document.getElementById("pCat").options).map(function(o) { return o.value; }).filter(function(v) { return v !== "__new"; });
+        const r = await callAi({ action: "product", image_url: url, categories: cats, hint: document.getElementById("pName").value.trim() });
+        if (r.name) document.getElementById("pName").value = r.name;
+        if (r.brand) document.getElementById("pBrand").value = r.brand;
+        if (r.category && cats.indexOf(r.category) !== -1) { document.getElementById("pCat").value = r.category; renderSizeChips(); }
+        if (r.weight_g > 0) document.getElementById("pWeight").value = Math.round(r.weight_g);
+        msg.textContent = "✅ Filled by AI. Please check, then add price & sizes." + (r.note ? " " + r.note : "");
+      } catch (err) {
+        msg.textContent = "⚠️ " + err.message;
+      } finally {
+        btn.classList.remove("opacity-50", "pointer-events-none");
+      }
+    }
+
+    // ----- Copy existing -----
+    function renderCopyPicker() {
+      const q = (document.getElementById("copySearch").value || "").trim().toLowerCase();
+      const list = products.filter(function(p) { return !q || [p.name, p.brand, p.category].join(" ").toLowerCase().indexOf(q) !== -1; }).slice(0, 40);
+      document.getElementById("copyList").innerHTML = list.length ? list.map(function(p) {
+        return `<button type="button" onclick="copyProduct('${escHtml(String(p.id))}')" class="w-full flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-2 text-left">
+          <img src="${escHtml(p.img || "")}" alt="" class="w-10 h-12 rounded-lg object-cover bg-slate-200 flex-shrink-0" />
+          <span class="flex-1 min-w-0"><span class="block text-xs font-extrabold truncate">${escHtml(p.name)}</span><span class="block text-[10px] text-slate-500">${escHtml(p.brand || "")} • ${escHtml(p.category || "")} • ₹${Number(p.price || 0)}</span></span>
+          <span class="text-[11px] font-extrabold text-indigo-700">⧉ Copy</span></button>`;
+      }).join("") : `<p class="text-xs text-slate-500 text-center py-4">No products yet.</p>`;
+    }
+    function copyProduct(id) {
+      const p = products.find(function(x) { return String(x.id) === String(id); });
+      if (!p) return;
+      if (catalogMode !== "create") setCatalogMode("create");
+      startFresh(true);
+      const sel = document.getElementById("pCat");
+      if (p.category && !Array.from(sel.options).some(function(o) { return o.value === p.category; })) sel.insertAdjacentHTML("afterbegin", `<option value="${escHtml(p.category)}">${escHtml(p.category)}</option>`);
+      if (p.category) sel.value = p.category;
       document.getElementById("pName").value = "";
+      document.getElementById("pName").placeholder = "New name (copied from: " + p.name + ")";
+      document.getElementById("pBrand").value = p.brand || "";
+      document.getElementById("pPrice").value = p.price || "";
+      document.getElementById("pMrp").value = p.mrp || "";
+      document.getElementById("pDesc").value = p.description || "";
+      document.getElementById("pVideo").value = "";
+      document.getElementById("pWeight").value = p.weight_g || 300;
+      document.getElementById("pDimL").value = p.dim_l || 25; document.getElementById("pDimB").value = p.dim_b || 20; document.getElementById("pDimH").value = p.dim_h || 4;
+      const vars = productVariants(p);
+      const colors = [], sizes = [];
+      vars.forEach(function(v) { if (v.color && colors.indexOf(v.color) === -1) colors.push(v.color); if (v.size && sizes.indexOf(v.size) === -1) sizes.push(v.size); });
+      if (!sizes.length) csvList(p.sizes).forEach(function(s) { sizes.push(s); });
+      document.getElementById("vColors").value = colors.join(", ");
+      document.getElementById("vSizes").value = sizes.join(", ");
+      document.getElementById("pStockEach").value = "";
+      if (p.size_chart) chartLoad("p", p.size_chart); else chartClear("p");
+      draftVariants = [];
+      refreshDraftVariants();
+      vars.forEach(function(v) {
+        const d = draftVariants.find(function(x) { return x.color === (v.color || "") && x.size === v.size; });
+        if (d) { d.price = Number(v.price) || d.price; d.mrp = Number(v.mrp) || d.mrp; d._p = d._m = true; }
+      });
+      setAddMode("full"); renderSizeChips(); renderPhotoGroups(); renderVariantsEditor();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      toastMsg("⧉ Copied. Add a new name, photos and stock.");
+    }
+
+    function startFresh(keepMode) {
+      document.getElementById("pName").value = "";
+      document.getElementById("pName").placeholder = "e.g. Slim Fit Check Shirt";
       document.getElementById("aiProductMsg").textContent = "";
       document.getElementById("pPrice").value = "";
       document.getElementById("pMrp").value = "";
       document.getElementById("pMeasures").value = "";
       document.getElementById("pDesc").value = "";
-      chartClear("p");
       document.getElementById("pVideo").value = "";
       document.getElementById("pImg").value = "";
+      document.getElementById("vColors").value = "";
+      document.getElementById("vSizes").value = "";
+      document.getElementById("pStockEach").value = "";
+      document.getElementById("pWeight").value = 300; document.getElementById("pDimL").value = 25; document.getElementById("pDimB").value = 20; document.getElementById("pDimH").value = 4;
+      document.getElementById("pBrand").value = localStorage.getItem("sg_last_brand") || "";
+      const sel = document.getElementById("pCat"); const lc = localStorage.getItem("sg_last_cat");
+      if (lc && Array.from(sel.options).some(function(o) { return o.value === lc; })) sel.value = lc;
+      chartClear("p");
       draftVariants = [];
       colorPhotosMap = {};
-      document.getElementById("colorMediaContainer").innerHTML = "";
-      document.getElementById("variantsContainer").innerHTML = "";
-      document.getElementById("bulkEditBar").classList.add("hidden");
+      Object.keys(photoStatText).forEach(function(k) { delete photoStatText[k]; });
+      renderSizeChips(); renderPhotoGroups(); renderVariantsEditor();
+      if (!keepMode && addMode === "copy") setAddMode("quick");
+    }
+    function clearCreateForm() { startFresh(); }
+
+    function addNextSame() {
+      closeSavedSheet();
+      document.getElementById("pName").value = "";
+      document.getElementById("pImg").value = "";
+      document.getElementById("aiProductMsg").textContent = "";
+      colorPhotosMap = {};
+      Object.keys(photoStatText).forEach(function(k) { delete photoStatText[k]; });
+      draftVariants.forEach(function(v) { v.sku = ""; });
+      renderPhotoGroups(); renderVariantsEditor();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function closeSavedSheet() { document.getElementById("savedSheet").classList.add("hidden"); }
+
+    function toastMsg(t) {
+      let el = document.getElementById("sgToast");
+      if (!el) { el = document.createElement("div"); el.id = "sgToast"; el.className = "fixed left-1/2 -translate-x-1/2 bottom-24 z-[90] bg-[#1b1f4b] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg max-w-[90vw] text-center"; document.body.appendChild(el); }
+      el.textContent = t; el.classList.remove("hidden");
+      clearTimeout(el._t); el._t = setTimeout(function() { el.classList.add("hidden"); }, 2500);
     }
 
+    let savingProduct = false;
     async function createNewProduct() {
       if (!sb) return alert("Supabase connection unavailable!");
+      if (savingProduct) return;
       const name = document.getElementById("pName").value.trim();
-      if (!name) return alert("Please enter the product name.");
-
-      const basePrice = Number(document.getElementById("pPrice").value) || (draftVariants[0] && draftVariants[0].price);
-      if (!basePrice) return alert("Please enter the sale price.");
-
-      draftVariants.forEach(function(v) {
-        if (v.color && colorPhotosMap[v.color]) {
-          const clean = colorPhotosMap[v.color].filter(Boolean);
-          v.imgs = clean;
-          if (clean[0]) v.img = clean[0];
-        }
+      if (!name) { document.getElementById("pName").focus(); return alert("Please enter the product name."); }
+      const groups = photoGroups();
+      if (groups.some(function(c) { return photoBusy[c] > 0; })) return alert("Photos are still uploading. Please wait a moment.");
+      const basePrice = Number(document.getElementById("pPrice").value) || (draftVariants[0] && Number(draftVariants[0].price)) || 0;
+      if (!basePrice) { document.getElementById("pPrice").focus(); return alert("Please enter the sale price."); }
+      if (!draftVariants.length) return alert("Please tap at least one size in Step 3.");
+      const firstImg = document.getElementById("pImg").value.trim();
+      if (!firstImg && !confirm("No photo added. Save without a photo?")) return;
+      const cat = document.getElementById("pCat").value === "__new" ? "" : document.getElementById("pCat").value;
+      const id = "SG" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
+      const tag = id.slice(-3);
+      const vars = draftVariants.map(function(v, i) {
+        const imgs = (colorPhotosMap[v.color] || []).filter(Boolean);
+        const base = buildAutoSku(cat, name, v.color, v.size, i + 1);
+        return { sku: base.replace(/-(\d+)$/, "-" + tag + "$1"), color: v.color, size: v.size,
+          mrp: Number(v.mrp) || basePrice, price: Number(v.price) || basePrice, stock: Math.max(0, Number(v.stock) || 0),
+          img: imgs[0] || "", imgs: imgs };
       });
-
-      const totalStock = draftVariants.length > 0
-        ? draftVariants.reduce(function(s, v) { return s + Number(v.stock || 0); }, 0)
-        : 15;
-
-      const allSizes = draftVariants.length > 0
-        ? Array.from(new Set(draftVariants.map(function(v) { return v.size; }))).join(",")
-        : document.getElementById("vSizes").value;
-
+      const totalStock = vars.reduce(function(s, v) { return s + v.stock; }, 0);
+      if (!totalStock && !confirm("Stock is 0 for all sizes. The website will show Out of Stock.\n\nSave anyway?")) return;
+      const brand = document.getElementById("pBrand").value.trim();
       const payload = {
-        id: "SG" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase(),
+        id: id,
         name: name,
         kn: name,
-        brand: document.getElementById("pBrand").value.trim() || "Sagar",
-        category: document.getElementById("pCat").value,
+        brand: brand || "Sagar",
+        category: cat,
         price: basePrice,
-        mrp: Number(document.getElementById("pMrp").value) || basePrice + 200,
+        mrp: Number(document.getElementById("pMrp").value) || basePrice,
         measurements: document.getElementById("pMeasures").value.trim(),
         description: document.getElementById("pDesc").value.trim() || null,
         size_chart: chartJson("p"),
         video_url: document.getElementById("pVideo").value.trim() || null,
-        sizes: allSizes,
+        sizes: Array.from(new Set(vars.map(function(v) { return v.size; }))).join(","),
         stock: totalStock,
         weight_g: Math.round(Number(document.getElementById("pWeight").value) || 300),
         dim_l: Math.round(Number(document.getElementById("pDimL").value) || 25),
         dim_b: Math.round(Number(document.getElementById("pDimB").value) || 20),
         dim_h: Math.round(Number(document.getElementById("pDimH").value) || 4),
-        variants_json: draftVariants.length ? JSON.stringify(draftVariants) : null,
-        img: document.getElementById("pImg").value.trim() || (draftVariants[0] && draftVariants[0].img) || "https://placehold.co/400x500?text=Sagar+Garments"
+        variants_json: JSON.stringify(vars),
+        img: firstImg || "https://placehold.co/400x500?text=Sagar+Garments"
       };
-
-      const { error } = await sb.from("sg_products").insert([payload]);
-      if (error) return alert("Supabase Error: " + error.message);
-
-      clearCreateForm();
-      await refreshAll();
-      alert("✅ New product added to the website!");
+      savingProduct = true;
+      const btn = document.getElementById("publishBtn"); btn.disabled = true; btn.textContent = "⏳ Saving…";
+      try {
+        const { error } = await sb.from("sg_products").insert([payload]);
+        if (error) return alert("Supabase Error: " + error.message);
+        if (brand) localStorage.setItem("sg_last_brand", brand);
+        if (cat) localStorage.setItem("sg_last_cat", cat);
+        document.getElementById("savedWhat").textContent = name + " • ₹" + basePrice + " • " + totalStock + " in stock";
+        document.getElementById("savedSheet").classList.remove("hidden");
+        refreshAll();
+      } finally {
+        savingProduct = false; btn.disabled = false; btn.textContent = "✅ Save product";
+      }
     }
 
     function stockPill(n) {
@@ -4584,6 +5093,7 @@ var qrcode = function() {
               <span id="saved-${pid}" class="text-[11px] font-bold text-emerald-700"></span>
               <div class="flex gap-1.5">
                 <button type="button" onclick="openSingleEditModal('${pid}')" class="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold">✏️ Edit</button>
+                <button type="button" onclick="copyProduct('${pid}')" class="prod-edit bg-slate-50 text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold">⧉ Copy</button>
                 <button type="button" onclick="print25x50Barcodes('${pid}')" class="bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold">🏷️ Label</button>
                 <button type="button" onclick="delItem('${pid}')" class="owner-only bg-rose-50 text-rose-600 px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🗑</button>
               </div>
@@ -4594,7 +5104,7 @@ var qrcode = function() {
             <div class="flex items-center gap-3">
               ${showCheckboxes ? `<input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSelectProduct('${pid}', this.checked)" class="w-5 h-5 accent-[#1b1f4b]" />` : ""}
               <button type="button" onclick="${showCheckboxes ? `toggleSelectProduct('${pid}', !selectedProductIds.has('${pid}'));renderCatalog()` : `toggleExpand('${pid}')`}" class="flex-1 min-w-0 flex items-center gap-3 text-left">
-                <img src="${escHtml(p.img || '')}" alt="" class="w-14 h-14 rounded-xl object-cover bg-slate-100 flex-shrink-0" />
+                <img src="${escHtml(thumbUrl(p.img || ''))}" onerror="if(this.src!=='${escHtml(p.img || '')}')this.src='${escHtml(p.img || '')}'" alt="" class="w-14 h-14 rounded-xl object-cover bg-slate-100 flex-shrink-0" />
                 <span class="flex-1 min-w-0">
                   <span class="block text-sm font-extrabold truncate text-slate-900">${escHtml(p.name)}</span>
                   <span class="block text-[11px] text-slate-500">₹${Number(p.price || 0)} • ${vars.length ? vars.length + " sizes" : escHtml(p.category || "")}</span>
@@ -4888,9 +5398,9 @@ var qrcode = function() {
     }
     function collectDesign() {
       const trust = []; for (let i = 0; i < 4; i++) trust.push({ title: dsVal("dsTrustT" + i), sub: dsVal("dsTrustS" + i) });
-      return { seo: { title: dsVal("seoTitle"), description: dsVal("seoDesc"), keywords: dsVal("seoKeys") }, offers: offerCards.filter(function(o) { return o.title || o.img; }), tagline: dsVal("dsTagline"), address: dsVal("dsAddress"), trust_show: document.getElementById("dsTrustOn").checked, trust: trust,
+      return Object.assign({}, (settingsData && settingsData.design_json) || {}, { seo: { title: dsVal("seoTitle"), description: dsVal("seoDesc"), keywords: dsVal("seoKeys") }, offers: offerCards.filter(function(o) { return o.title || o.img; }), tagline: dsVal("dsTagline"), address: dsVal("dsAddress"), trust_show: document.getElementById("dsTrustOn").checked, trust: trust,
         promo: { show: document.getElementById("dsPromoOn").checked, small: dsVal("dsPromoSmall"), title: dsVal("dsPromoTitle"), sub: dsVal("dsPromoSub"), btn: dsVal("dsPromoBtn"),
-          img: dsVal("dsPromoImg"), linkType: document.getElementById("dsPromoType").value, linkValue: dsVal("dsPromoVal") } };
+          img: dsVal("dsPromoImg"), linkType: document.getElementById("dsPromoType").value, linkValue: dsVal("dsPromoVal") } });
     }
 
     async function saveHomeDesignCMS() {
@@ -5105,6 +5615,15 @@ var qrcode = function() {
       ];
       const COLORS = { amber: "bg-amber-50 border-amber-200 text-amber-900", emerald: "bg-emerald-50 border-emerald-200 text-emerald-900", indigo: "bg-indigo-50 border-indigo-200 text-indigo-900" };
       const anyTodo = todo.some(function(t) { return t.n > 0; });
+      // Home: big "orders waiting" card + today's sales line
+      const waitingN = needPack.length + needPayCheck.length;
+      homeNewFilter = needPack.length ? "Confirmed" : (needPayCheck.length ? "Pending Payment" : "All");
+      document.getElementById("homeNewN").textContent = waitingN;
+      document.getElementById("homeNewSub").textContent = waitingN ? [needPack.length ? needPack.length + " to pack & ship" : "", needPayCheck.length ? needPayCheck.length + " payment to check" : ""].filter(Boolean).join(" • ") + " ›" : "All done. Tap to see orders ›";
+      const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+      const todayAll = orders.filter(function(o) { return o.created_at && new Date(o.created_at) >= t0; });
+      const todaySales = todayAll.filter(isRealSale);
+      document.getElementById("homeTodayLine").textContent = rupees(todaySales.reduce(function(a, o) { return a + Number(o.total_amount || 0); }, 0)) + " • " + todayAll.filter(function(o) { return !isClosed(o); }).length + " orders";
       document.getElementById("dashTodo").innerHTML = anyTodo ? todo.filter(function(t) { return t.n > 0; }).map(function(t) {
         return `<button type="button" onclick="goTab('orders');setOrderFilter('${t.filter}')" class="w-full text-left flex items-center gap-3 p-3.5 rounded-2xl border ${COLORS[t.color]}">
           <span class="text-2xl">${t.icon}</span>
@@ -5128,6 +5647,7 @@ var qrcode = function() {
         }
       });
       low.sort(function(x, y) { return x.stock - y.stock; });
+      const repSt = document.getElementById("repStockLine"); if (repSt) repSt.textContent = low.length ? low.length + " sizes low or out of stock" : "All sizes have stock";
       document.getElementById("dashLowStock").innerHTML = low.length ? low.slice(0, 8).map(function(l) {
         return `<button type="button" onclick="goTab('catalog');setCatalogMode('list');expandedProducts.add('${escHtml(l.id)}');setStockFilter('low')" class="w-full flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 last:border-0 text-left">
           <span class="min-w-0 truncate"><b>${escHtml(l.name)}</b> <span class="text-slate-500">${escHtml(l.label)}</span></span>
@@ -5812,145 +6332,6 @@ var qrcode = function() {
       return `SG-${cCode}-${nCode}-${colCode}-${szCode}-${10 + idx}`;
     }
 
-    function generateVariantsWithSku() {
-      const colors = document.getElementById("vColors").value.split(",").map(function(s) { return s.trim(); }).filter(Boolean);
-      const sizes = document.getElementById("vSizes").value.split(",").map(function(s) { return s.trim(); }).filter(Boolean);
-      const basePrice = Number(document.getElementById("pPrice").value) || 499;
-      const baseMrp = Number(document.getElementById("pMrp").value) || basePrice + 200;
-      const cat = document.getElementById("pCat").value;
-      const name = document.getElementById("pName").value.trim() || "ITEM";
-
-      if (!sizes.length) {
-        return alert("Please enter at least one size!");
-      }
-
-      const oldMap = {};
-      draftVariants.forEach(function(v) { oldMap[`${v.color}|${v.size}`] = v; });
-
-      draftVariants = [];
-      let counter = 1;
-      const colorList = colors.length ? colors : [""];
-
-      colorList.forEach(function(c) {
-        if (c && !colorPhotosMap[c]) colorPhotosMap[c] = ["", "", "", ""];
-        sizes.forEach(function(s) {
-          const existing = oldMap[`${c}|${s}`];
-          const sku = existing?.sku || buildAutoSku(cat, name, c, s, counter++);
-          const cleanColorImgs = (c && colorPhotosMap[c]) ? colorPhotosMap[c].filter(Boolean) : [];
-          draftVariants.push({
-            sku: sku,
-            color: c,
-            size: s,
-            mrp: existing ? existing.mrp : baseMrp,
-            price: existing ? existing.price : basePrice,
-            stock: existing ? existing.stock : 10,
-            img: cleanColorImgs[0] || existing?.img || "",
-            imgs: cleanColorImgs.length ? cleanColorImgs : (existing?.imgs || [])
-          });
-        });
-      });
-
-      renderColor3PhotosUI(colors);
-      document.getElementById("bulkEditBar").classList.remove("hidden");
-      renderVariantsEditor();
-    }
-
-    function renderColor3PhotosUI(colors) {
-      const box = document.getElementById("colorMediaContainer");
-      if (!colors || !colors.length) {
-        box.innerHTML = "";
-        return;
-      }
-      box.innerHTML = colors.map(function(c, cIdx) {
-        if (!colorPhotosMap[c]) colorPhotosMap[c] = ["", "", "", ""];
-        const slots = [0, 1, 2, 3].map(function(slotIdx) {
-          const hasImg = Boolean(colorPhotosMap[c][slotIdx]);
-          return `
-            <label class="flex-1 bg-white border ${hasImg ? 'border-emerald-400 bg-emerald-50/40' : 'border-dashed border-slate-300'} rounded-lg p-1.5 text-center cursor-pointer text-[10px] font-bold">
-              ${hasImg ? `<img src="${colorPhotosMap[c][slotIdx]}" class="w-full h-10 object-cover rounded mb-1" />✓ Pic ${slotIdx+1}` : `📷 Pic ${slotIdx+1}`}
-              <input type="file" accept="image/*" onchange="uploadColorSlotPhoto(event, ${cIdx}, ${slotIdx})" class="hidden" />
-            </label>
-          `;
-        }).join("");
-        return `
-          <div class="bg-white p-2.5 rounded-xl border border-slate-200 space-y-1.5">
-            <div class="text-[11px] font-extrabold text-[#1b1f4b]">🎨 ${escHtml(c)} — 4 photos (first is main):</div>
-            <div class="grid grid-cols-4 gap-2">${slots}</div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    async function uploadColorSlotPhoto(e, colorIdx, slotIdx) {
-      const f = e.target.files[0];
-      if (!f) return;
-      const activeColors = document.getElementById("vColors").value.split(",").map(function(x) { return x.trim(); }).filter(Boolean);
-      const colorName = activeColors[colorIdx];
-      if (!colorName) return;
-      e.target.value = "";
-
-      try {
-        const publicUrl = await uploadImageToSupabaseStorage(f, `variants/${colorName}`, 750);
-        if (!colorPhotosMap[colorName]) colorPhotosMap[colorName] = ["", "", "", ""];
-        colorPhotosMap[colorName][slotIdx] = publicUrl;
-
-        const cleanImgs = colorPhotosMap[colorName].filter(Boolean);
-        draftVariants.forEach(function(v) {
-          if (v.color === colorName) {
-            v.imgs = cleanImgs;
-            v.img = cleanImgs[0] || "";
-          }
-        });
-        if (!document.getElementById("pImg").value && cleanImgs[0]) {
-          document.getElementById("pImg").value = cleanImgs[0];
-        }
-        renderColor3PhotosUI(activeColors);
-        renderVariantsEditor();
-      } catch (err) {
-        alert("Storage Upload Error: " + err.message);
-      }
-    }
-
-    function applyBulkVariants() {
-      const bMrp = document.getElementById("bulkMrp").value;
-      const bPrice = document.getElementById("bulkPrice").value;
-      const bStock = document.getElementById("bulkStock").value;
-      draftVariants.forEach(function(v) {
-        if (bMrp) v.mrp = Number(bMrp);
-        if (bPrice) v.price = Number(bPrice);
-        if (bStock !== "") v.stock = Number(bStock);
-      });
-      renderVariantsEditor();
-    }
-
-    function renderVariantsEditor() {
-      const box = document.getElementById("variantsContainer");
-      box.innerHTML = draftVariants.map(function(v, i) {
-        return `
-        <div class="bg-white p-2 rounded-xl border border-slate-200 space-y-1 text-[11px]">
-          <div class="flex items-center justify-between">
-            <span class="font-extrabold text-[#1b1f4b]">${v.color ? escHtml(v.color) + ' / ' : ''}${escHtml(v.size)}</span>
-            <span class="font-mono text-[10px] bg-slate-100 px-2 py-0.5 rounded text-slate-600">SKU: ${escHtml(v.sku)}</span>
-          </div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <div>
-              <span class="text-[9px] text-slate-400 block">MRP ₹</span>
-              <input type="number" value="${v.mrp}" onchange="draftVariants[${i}].mrp=Number(this.value)" class="w-full border rounded px-1.5 py-1" />
-            </div>
-            <div>
-              <span class="text-[9px] text-slate-400 block">Sale ₹</span>
-              <input type="number" value="${v.price}" onchange="draftVariants[${i}].price=Number(this.value)" class="w-full border rounded px-1.5 py-1 font-bold text-emerald-700" />
-            </div>
-            <div>
-              <span class="text-[9px] text-slate-400 block">Stock Qty</span>
-              <input type="number" value="${v.stock}" onchange="draftVariants[${i}].stock=Number(this.value)" class="w-full border rounded px-1.5 py-1 font-bold" />
-            </div>
-          </div>
-        </div>
-      `;
-      }).join("");
-    }
-
     async function loadMainPhoto(e) {
       const f = e.target.files[0];
       if (!f) return;
@@ -6326,7 +6707,7 @@ var qrcode = function() {
       showAdminApp(true);
       setCatalogMode("list");
       await refreshAll();
-      if (isStaff()) goTab(staffHomeTab());
+      goTab(isStaff() ? staffHomeTab() : "home");
     }
 
     startAdmin();
