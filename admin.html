@@ -2691,7 +2691,8 @@ var qrcode = function() {
             </div>
           </div>
           <div class="space-y-2">
-            <p class="font-extrabold text-slate-700">Step 4 • Barcode series (given by India Post)</p>
+            <p class="font-extrabold text-slate-700">Step 4 • Barcode series (optional)</p>
+            <p class="text-[11px] text-slate-500">Leave empty: India Post gives the barcode automatically.</p>
             <div class="grid grid-cols-2 gap-2">
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">First barcode</span><input id="ipSerFrom" placeholder="e.g. EB468827991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Last barcode</span><input id="ipSerTo" placeholder="e.g. EB468837991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
@@ -4208,6 +4209,7 @@ var qrcode = function() {
       if (v("ipSerFrom") && !f) return alert("First barcode looks wrong. Example: EB46882799?IN");
       if (v("ipSerTo") && !t) return alert("Last barcode looks wrong.");
       if (f && t && (f.prefix !== t.prefix || t.serial < f.serial)) return alert("First and last barcode do not match.");
+      if (!v("ipSerFrom")) { cfg.series_prefix = null; cfg.series_from = null; cfg.series_to = null; cfg.series_next = null; }
       if (f) {
         const changed = cfg.series_prefix !== f.prefix || Number(cfg.series_from) !== f.serial;
         cfg.series_prefix = f.prefix; cfg.series_from = f.serial; cfg.series_to = t ? t.serial : null;
