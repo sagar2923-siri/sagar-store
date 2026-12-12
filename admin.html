@@ -6424,8 +6424,8 @@ var qrcode = function() {
       const L = Number(o.dim_l || 0), B = Number(o.dim_b || 0), H = Number(o.dim_h || 0);
       const vol = L && B && H ? Math.round(L * B * H / 5) : 0;
       const charged = Math.max(wt, vol);
-      const officeName = (ipCfg && ipCfg.office_name) || "Belagavi Shahapur S.O";
-      const officePin = (ipCfg && ipCfg.office_pin) || IP_SHOP.pin;
+      const officeName = (ipCfg && ipCfg.office_name) || "Belagavi H.O";
+      const officePin = (ipCfg && ipCfg.office_pin) || "590001";
       const addr = String(o.address || "").split(/,\s*/).filter(Boolean);
       const recvLines = [o.customer_name || "-", "Mobile No." + String(o.phone || "").replace(/\D/g, "").slice(-10)]
         .concat(addr.length > 3 ? [addr[0], addr[1], addr.slice(2).join(", ")] : addr).concat([(o.city || "").toUpperCase(), (o.state || "") + "-" + (o.pincode || "")]).filter(function(x) { return String(x).trim() && x !== "-"; });
