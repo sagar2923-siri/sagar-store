@@ -1,8 +1,8 @@
 // Sagar Garments app helper.
 // Pages always come fresh from the internet (so prices and stock are never old);
 // the saved copy is used only when the phone is offline. Shop data (Supabase) is never cached.
-const VERSION = "sg-app-v7";
-const SHELL = ["./", "index.html", "admin.html", "manifest.webmanifest", "admin.webmanifest", "store.css?v=6", "admin.css?v=7",
+const VERSION = "sg-app-v8";
+const SHELL = ["./", "index.html", "admin.html", "manifest.webmanifest", "admin.webmanifest", "store.css?v=7", "admin.css?v=8",
   "icons/store-192.png", "icons/store-512.png", "icons/admin-192.png", "icons/admin-512.png"];
 
 self.addEventListener("install", (e) => {
