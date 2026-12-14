@@ -288,6 +288,7 @@ const s = $input.first().json;
 if (!s.telegram_chat_id) return [];
 const n = s.notify || {};
 const head = [
+  n.bulk ? '📦📦 <b>ಬಲ್ಕ್ ಆರ್ಡರ್' + (n.qty ? ' – ' + n.qty + ' ಪೀಸ್' : '') + '</b>' : null,
   n.status === 'hot' ? '🔥 HOT' : '🙂 WARM',
   n.source === 'ad' ? '📣 Ad' : null,
   n.repeat ? '🔁 ಹಳೆಯ ಗ್ರಾಹಕ' : '🆕 ಹೊಸ ಗ್ರಾಹಕ',
@@ -436,12 +437,13 @@ const line = (x, extra) => `• <b>${esc(x.who)}</b> ${fmtPhone(x.phone)}${x.rep
 const sec = (title, arr, fn, max = 12) => arr && arr.length ?
   `\n\n<b>${title} (${arr.length})</b>\n` + arr.slice(0, max).map(fn).join('\n') + (arr.length > max ? `\n…ಇನ್ನೂ ${arr.length - max}` : '') : '';
 let text = `🌅 <b>ಇಂದಿನ WhatsApp Follow-up</b> · ${esc(d.generated_at)}`;
+text += sec('📦 ಬಲ್ಕ್ ಆರ್ಡರ್ (ಮೊದಲು ನೋಡಿ)', d.bulk, x => line(x, (x.qty ? '<b>' + x.qty + ' ಪೀಸ್</b> · ' : '') + esc(x.summary || '') + (x.waiting ? ' · ⏳ ಉತ್ತರ ಬಾಕಿ' : '')));
 text += sec('⚠️ ನೀವೇ ಉತ್ತರಿಸಬೇಕು', d.needs_you, x => line(x, esc(x.reason || x.summary || '')));
 text += sec('⏳ ಉತ್ತರ ಬಾಕಿ', d.waiting, x => line(x, esc(x.summary || '')));
 text += sec('🔔 Follow-up ಮಾಡಿ (ಉತ್ತರಿಸಿಲ್ಲ)', d.follow_up, x => line(x, 'ಕೊನೆಯ ಉತ್ತರ: ' + esc(x.last_reply)));
 text += sec('📦 ಸ್ಟಾಕ್ ಬಂದಿದೆ – ಇವರಿಗೆ ತಿಳಿಸಿ', d.restock, x =>
   `• <b>${esc(x.who)}</b> ${fmtPhone(x.phone)}\n   ಕೇಳಿದ್ದು: ${esc(x.asked_for)} ${esc(x.size || '')} (${esc(x.asked)})\n   ಈಗ: ${esc(x.now_available)} ₹${esc(x.price)}\n   👉 https://wa.me/${x.phone}?text=${encodeURIComponent('Namaskara sir 🙏 Neevu keliddha ' + (x.asked_for || '') + ' ' + (x.size || '') + ' size stock bandide. Order: ' + x.link)}`);
-if (!d.needs_you.length && !d.waiting.length && !d.follow_up.length && !d.restock.length) text += '\n\n✅ ಇಂದು ಬಾಕಿ ಏನೂ ಇಲ್ಲ.';
+if (!(d.bulk || []).length && !d.needs_you.length && !d.waiting.length && !d.follow_up.length && !d.restock.length) text += '\n\n✅ ಇಂದು ಬಾಕಿ ಏನೂ ಇಲ್ಲ.';
 text += `\n\n📋 ಪೂರ್ಣ ಲಿಸ್ಟ್: ${cfg.PAGE_URL}`;
 return [{ json: { chat_id: d.telegram_chat_id, text: text.slice(0, 4000) } }];
 """, [880, 200])
@@ -454,7 +456,7 @@ const src = { ad: '📣 Instagram Ad', organic: '🙂 ನೇರ (organic)', unkn
 const st = d.by_status || {};
 let t = `📊 <b>ವಾರದ WhatsApp ರಿಪೋರ್ಟ್</b> · ${esc(d.from)} – ${esc(d.to)}\n\n`;
 t += `ಒಟ್ಟು ಚಾಟ್: <b>${d.chats}</b> · 🔥 Hot ${st.hot || 0} · 🙂 Warm ${st.warm || 0} · 🧊 Cold ${st.cold || 0} · ✅ Bought ${st.bought || 0} · ❌ Lost ${st.lost || 0}\n`;
-t += `🔁 ಹಳೆಯ ಗ್ರಾಹಕರು: ${d.repeat_customers} · 💰 WhatsApp ಮಾರಾಟ: ₹${d.sales_total}\n`;
+t += `🔁 ಹಳೆಯ ಗ್ರಾಹಕರು: ${d.repeat_customers} · 📦 ಬಲ್ಕ್ ವಿಚಾರಣೆ: ${d.bulk_chats || 0} · 💰 WhatsApp ಮಾರಾಟ: ₹${d.sales_total}\n`;
 t += `\n<b>ಎಲ್ಲಿಂದ ಬಂದರು</b>\n` + (d.by_source || []).map(s =>
   `• ${src[s.source] || s.source}: ${s.chats} ಚಾಟ್ → ${s.bought} ಖರೀದಿ (${s.chats ? Math.round(100 * s.bought / s.chats) : 0}%) ₹${s.sales}`).join('\n');
 t += `\n\n<b>ಹೆಚ್ಚು ಕೇಳಿದ ಪ್ರಾಡಕ್ಟ್</b>\n` + ((d.top_products || []).map(p => `• ${esc(p.product)} – ${p.asks}`).join('\n') || '—');

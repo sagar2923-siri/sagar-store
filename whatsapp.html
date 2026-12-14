@@ -84,7 +84,7 @@
 
   <!-- CHATS -->
   <section id="vChats" class="hidden">
-    <input id="chatSearch" placeholder="🔍 ಹೆಸರು ಅಥವಾ ಮೊಬೈಲ್ ನಂಬರ್" oninput="debounceChats()">
+    <input id="chatSearch" placeholder="🔍 ಹೆಸರು, ಮೊಬೈಲ್ ನಂಬರ್ ಅಥವಾ ಪ್ರಾಡಕ್ಟ್ (jacket, L…)" oninput="debounceChats()">
     <div class="chips" id="chatChips" style="margin-top:8px"></div>
     <div id="chatList"></div>
   </section>
@@ -108,6 +108,8 @@
       <div class="switch"><div><b>ಬಾಟ್ ಆನ್</b><div class="mut">ಆಫ್ ಮಾಡಿದರೆ ಮೆಸೇಜ್ ಸೇವ್ ಆಗುತ್ತದೆ, ಆದರೆ AI ಉತ್ತರ/ಡ್ರಾಫ್ಟ್ ಇಲ್ಲ</div></div><input type="checkbox" id="sBot" style="width:auto;transform:scale(1.4)"></div>
       <div class="switch"><div><b>ಉತ್ತರದ ಲೆವೆಲ್</b><div class="mut">Level 1: ಎಲ್ಲಾ ಉತ್ತರ ನಿಮಗೆ ಡ್ರಾಫ್ಟ್ ಆಗಿ ಬರುತ್ತದೆ, ನೀವೇ ಕಳುಹಿಸುತ್ತೀರಿ.<br>Level 2: ಸುರಕ್ಷಿತ ಪ್ರಶ್ನೆಗಳಿಗೆ (ವಿಳಾಸ, ಬ್ರಾಂಡ್, ಆಫರ್, ಯಾವ ಸೈಜ್ ಬೇಕು, ಅಡ್ರೆಸ್ ಕೇಳುವುದು) ಬಾಟ್ ತಾನೇ ಉತ್ತರಿಸುತ್ತದೆ. ಬೆಲೆ ಚೌಕಾಸಿ, ಪೇಮೆಂಟ್, ದೂರು, ರಿಟರ್ನ್ ಯಾವಾಗಲೂ ನಿಮಗೆ.</div></div>
         <select id="sLevel" style="width:110px"><option value="1">Level 1</option><option value="2">Level 2</option></select></div>
+      <div class="switch"><div><b>ನೀವು ಉತ್ತರಿಸಿದಾಗ ಬಾಟ್ ಸುಮ್ಮನಿರುವ ಸಮಯ (ನಿಮಿಷ)</b><div class="mut">ನೀವು WhatsApp ಆಪ್‌ನಲ್ಲಿ ಒಬ್ಬರಿಗೆ ಉತ್ತರಿಸಿದರೆ, ಆ ಚಾಟ್‌ನಲ್ಲಿ ಇಷ್ಟು ನಿಮಿಷ ಬಾಟ್ ಉತ್ತರ/ಡ್ರಾಫ್ಟ್ ಕೊಡುವುದಿಲ್ಲ. 0 = ಯಾವಾಗಲೂ ಬಾಟ್.</div></div>
+        <input id="sPause" type="number" min="0" max="1440" style="width:90px"></div>
       <div class="switch"><div><b>ವೆಬ್‌ಸೈಟ್ ಬೆಲೆ/ಸ್ಟಾಕ್ ಲೈನ್</b><div class="mut">ಆನ್ ಮಾಡಿದರೆ ಉತ್ತರದ ಕೆಳಗೆ ವೆಬ್‌ಸೈಟ್‌ನ ನಿಜವಾದ ಬೆಲೆ, ಸೈಜ್ ಮತ್ತು ಆರ್ಡರ್ ಲಿಂಕ್ ಸೇರುತ್ತದೆ (AI ಬರೆಯುವುದಿಲ್ಲ, ಡೇಟಾಬೇಸ್‌ನಿಂದ). ವೆಬ್‌ಸೈಟ್ ಸ್ಟಾಕ್ ಸರಿಯಾಗಿದ್ದರೆ ಮಾತ್ರ ಆನ್ ಮಾಡಿ.</div></div><input type="checkbox" id="sCatalog" style="width:auto;transform:scale(1.4)"></div>
     </div>
     <div class="card">
@@ -119,6 +121,14 @@
       <label>ಬ್ರಾಂಡ್ / ಪ್ರಾಡಕ್ಟ್</label><textarea id="sBrands" rows="2"></textarea>
       <label>ಎಷ್ಟು ಗಂಟೆ ಉತ್ತರ ಬರದಿದ್ದರೆ COLD</label><input id="sCold" type="number" min="12" max="240">
       <div class="btns"><button class="b-dark" style="flex:1" onclick="saveSettings()">💾 Save</button></div>
+    </div>
+    <div class="card">
+      <p class="who">🚫 ಬಾಟ್ ಉತ್ತರಿಸಬಾರದ ನಂಬರ್‌ಗಳು</p>
+      <p class="mut">ಮನೆಯವರು, ಪಾರ್ಟಿ/ಸಪ್ಲೈಯರ್, ಕೆಲಸದವರು. ಈ ನಂಬರ್‌ಗಳ ಮೆಸೇಜ್ ಸೇವ್ ಆಗುವುದಿಲ್ಲ, ಬಾಟ್ ಉತ್ತರ ಕೊಡುವುದಿಲ್ಲ, ರಿಪೋರ್ಟ್‌ನಲ್ಲೂ ಬರುವುದಿಲ್ಲ.</p>
+      <div id="ignList"></div>
+      <div class="row"><div style="flex:1"><label>ಮೊಬೈಲ್ ನಂಬರ್</label><input id="ignPhone" inputmode="tel" placeholder="98xxxxxxxx"></div>
+        <div style="flex:1"><label>ಯಾರು</label><input id="ignLabel" placeholder="ಮನೆ / ಪಾರ್ಟಿ"></div></div>
+      <div class="btns"><button class="b-dark b-sm" onclick="addIgnore(ignPhone.value, ignLabel.value, false)">➕ ಸೇರಿಸಿ</button></div>
     </div>
     <div class="card">
       <p class="who">🔔 Telegram ಸೂಚನೆಗಳು</p>
@@ -200,7 +210,8 @@ function go(v) {
 function pills(x) {
   return (x.status ? `<span class="pill p-${x.status}">${ST[x.status] || x.status}</span>` : "") +
     (x.source === "ad" ? `<span class="pill p-ad">📣 Ad</span>` : "") +
-    (x.repeat ? `<span class="pill p-rep">🔁 ಹಳೆಯ ಗ್ರಾಹಕ</span>` : "");
+    (x.repeat ? `<span class="pill p-rep">🔁 ಹಳೆಯ ಗ್ರಾಹಕ</span>` : "") +
+    (x.bulk ? `<span class="pill" style="background:#fef3c7;color:#92400e;font-weight:700">📦 ಬಲ್ಕ್${x.qty ? " " + esc(x.qty) + " ಪೀಸ್" : ""}</span>` : "");
 }
 function personCard(x, extra) {
   return `<div class="card">
@@ -229,6 +240,9 @@ async function loadToday() {
   const sec = (title, arr, fn) => `<div class="sec">${title} <span class="n">${arr.length}</span></div>` +
     (arr.length ? arr.map(fn).join("") : `<p class="empty">ಏನೂ ಬಾಕಿ ಇಲ್ಲ ✅</p>`);
   box.innerHTML =
+    sec("📦 ಬಲ್ಕ್ ಆರ್ಡರ್ (ಮೊದಲು ನೋಡಿ)", data.bulk || [], (x) => personCard(Object.assign({ bulk: true }, x),
+      `${x.waiting ? `<div class="warn">⏳ ಉತ್ತರ ಬಾಕಿ</div>` : ""}<div class="btns"><a class="btn b-wa" href="${waLink(x.phone)}" target="_blank">📱 WhatsApp</a>
+       <a class="btn b-light" href="tel:+${x.phone}">📞 Call</a></div>`)) +
     sec("⚠️ ನೀವೇ ಉತ್ತರಿಸಬೇಕು", data.needs_you || [], (x) => personCard(x,
       `<div class="warn">⚠️ ${esc(x.reason || "")}</div><div class="btns"><a class="btn b-wa" href="${waLink(x.phone)}" target="_blank">📱 WhatsApp ತೆರೆಯಿರಿ</a></div>`)) +
     sec("⏳ ಉತ್ತರ ಬಾಕಿ", data.waiting || [], (x) => personCard(x,
@@ -251,25 +265,38 @@ async function markNotified(id) {
 
 // ---------- CHATS ----------
 let chatFilter = "open", chatTimer = null;
-const FILTERS = [["open","ಚಾಲ್ತಿ"],["hot","🔥 Hot"],["warm","🙂 Warm"],["cold","🧊 Cold"],["bought","✅ Bought"],["lost","❌ Lost"],["human","⚠️ ನೀವೇ"],["all","ಎಲ್ಲಾ"]];
+const FILTERS = [["open","ಚಾಲ್ತಿ"],["bulk","📦 ಬಲ್ಕ್"],["hot","🔥 Hot"],["warm","🙂 Warm"],["cold","🧊 Cold"],["bought","✅ Bought"],["lost","❌ Lost"],["human","⚠️ ನೀವೇ"],["all","ಎಲ್ಲಾ"]];
 function debounceChats() { clearTimeout(chatTimer); chatTimer = setTimeout(loadChats, 350); }
 async function loadChats() {
   document.getElementById("chatChips").innerHTML = FILTERS.map(([k, l]) =>
     `<button class="chip ${k === chatFilter ? "on" : ""}" onclick="chatFilter='${k}';loadChats()">${l}</button>`).join("");
   const box = document.getElementById("chatList"); box.innerHTML = `<p class="empty">ಲೋಡ್…</p>`;
   let q = sb.from("wa_conversations")
-    .select("id,status,source,is_repeat,needs_human,handover_reason,summary_kannada,last_message_at,last_in_at,last_out_at,wa_customers!inner(id,phone,name,wa_profile_name)")
+    .select("id,status,source,is_repeat,is_bulk,bulk_qty,needs_human,handover_reason,summary_kannada,last_message_at,last_in_at,last_out_at,wa_customers!inner(id,phone,name,wa_profile_name)")
     .order("last_message_at", { ascending: false }).limit(100);
   if (chatFilter === "open") q = q.in("status", ["hot","warm","cold"]);
   else if (chatFilter === "human") q = q.eq("needs_human", true);
+  else if (chatFilter === "bulk") q = q.eq("is_bulk", true);
   else if (chatFilter !== "all") q = q.eq("status", chatFilter);
   const s = document.getElementById("chatSearch").value.trim();
+  let data, error;
   if (s) {
-    const digits = s.replace(/\D/g, "");
-    q = digits.length >= 4 ? q.ilike("wa_customers.phone", "%" + digits + "%")
-                           : q.or(`name.ilike.%${s.replace(/[%,()]/g, "")}%,wa_profile_name.ilike.%${s.replace(/[%,()]/g, "")}%`, { foreignTable: "wa_customers" });
-  }
-  const { data, error } = await q;
+    const digits = s.replace(/\D/g, ""), w = s.replace(/[%,()*]/g, "");
+    if (digits.length >= 4) ({ data, error } = await q.ilike("wa_customers.phone", "%" + digits + "%"));
+    else {
+      // name OR asked product / size / summary
+      const inq = await sb.from("wa_inquiries").select("conversation_id")
+        .or(`product.ilike.%${w}%,category.ilike.%${w}%,brand.ilike.%${w}%,size.ilike.${w}`).limit(300);
+      const ids = [...new Set((inq.data || []).map((r) => r.conversation_id))];
+      const byName = q.or(`name.ilike.%${w}%,wa_profile_name.ilike.%${w}%`, { foreignTable: "wa_customers" });
+      const [a, b] = await Promise.all([byName, ids.length
+        ? sb.from("wa_conversations").select("id,status,source,is_repeat,is_bulk,bulk_qty,needs_human,handover_reason,summary_kannada,last_message_at,last_in_at,last_out_at,wa_customers!inner(id,phone,name,wa_profile_name)").in("id", ids.slice(0, 200)).order("last_message_at", { ascending: false })
+        : Promise.resolve({ data: [] })]);
+      error = a.error || b.error;
+      const seen = new Set(); data = [...(a.data || []), ...(b.data || [])].filter((c) => !seen.has(c.id) && seen.add(c.id))
+        .sort((x, y) => (y.last_message_at > x.last_message_at ? 1 : -1));
+    }
+  } else ({ data, error } = await q);
   if (error) { box.innerHTML = `<p class="warn">${esc(error.message)}</p>`; return; }
   if (!data.length) { box.innerHTML = `<p class="empty">ಯಾವ ಚಾಟ್ ಇಲ್ಲ</p>`; return; }
   box.innerHTML = data.map((c) => {
@@ -277,7 +304,7 @@ async function loadChats() {
     return `<div class="card" onclick="openChat('${c.id}')" style="cursor:pointer">
       <div class="row"><div style="flex:1"><span class="who">${esc(cu.name || cu.wa_profile_name || fmtPhone(cu.phone))}</span>
         <div class="mut">${fmtPhone(cu.phone)} · ${when(c.last_message_at)}</div></div>${waiting ? `<span class="pill p-hot">ಉತ್ತರ ಬಾಕಿ</span>` : ""}</div>
-      <div style="margin-top:4px">${pills({ status: c.status, source: c.source, repeat: c.is_repeat })}${c.needs_human ? `<span class="pill" style="background:#fff7ed;color:#c2410c">⚠️ ನೀವೇ</span>` : ""}</div>
+      <div style="margin-top:4px">${pills({ status: c.status, source: c.source, repeat: c.is_repeat, bulk: c.is_bulk, qty: c.bulk_qty })}${c.needs_human ? `<span class="pill" style="background:#fff7ed;color:#c2410c">⚠️ ನೀವೇ</span>` : ""}</div>
       ${c.summary_kannada ? `<div class="mut" style="margin-top:4px">📝 ${esc(c.summary_kannada)}</div>` : ""}
     </div>`;
   }).join("");
@@ -289,7 +316,7 @@ async function openChat(id) {
   const [cv, msgs, inq, drafts] = await Promise.all([
     sb.from("wa_conversations").select("*,wa_customers(*)").eq("id", id).single(),
     sb.from("wa_messages").select("direction,sender,text,media_type,created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(60),
-    sb.from("wa_inquiries").select("product,category,brand,size,colour,budget,is_in_stock,price_on_site,created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(10),
+    sb.from("wa_inquiries").select("product,category,brand,size,colour,budget,quantity,is_in_stock,price_on_site,created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(10),
     sb.from("wa_drafts").select("id,reply_text,mode,status,created_at").eq("conversation_id", id).eq("status", "pending").order("created_at", { ascending: false }).limit(1),
   ]);
   if (cv.error) { sh.innerHTML = `<p class="warn">${esc(cv.error.message)}</p>`; return; }
@@ -303,7 +330,7 @@ async function openChat(id) {
     <div class="row"><div style="flex:1"><div class="who" style="font-size:18px">${esc(cu.name || cu.wa_profile_name || fmtPhone(cu.phone))}</div>
       <div class="mut">${fmtPhone(cu.phone)} · ಮೊದಲ ಬಾರಿ ${when(cu.first_seen)} · ${cu.conversation_count} ಸಲ ಬಂದಿದ್ದಾರೆ</div></div>
       <button class="b-light b-sm" onclick="closeSheet()">✕</button></div>
-    <div style="margin:6px 0">${pills({ status: c.status, source: c.source, repeat: c.is_repeat })}</div>
+    <div style="margin:6px 0">${pills({ status: c.status, source: c.source, repeat: c.is_repeat, bulk: c.is_bulk, qty: c.bulk_qty })}</div>
     ${c.source === "ad" && c.ad_headline ? `<div class="mut">📣 Ad: ${esc(c.ad_headline)}</div>` : ""}
     ${c.needs_human ? `<div class="warn">⚠️ ${esc(c.handover_reason || "ನೀವೇ ನೋಡಬೇಕು")}</div>` : ""}
     ${c.summary_kannada ? `<div style="margin-top:6px">📝 ${esc(c.summary_kannada)}</div>` : ""}
@@ -314,9 +341,11 @@ async function openChat(id) {
     <div class="sec">ಸ್ಥಿತಿ ಬದಲಿಸಿ</div>
     <div class="chips">${Object.keys(ST).map((k) => `<button class="chip ${k === c.status ? "on" : ""}" onclick="setStatus('${c.id}','${k}',()=>openChat('${c.id}'))">${ST[k]}</button>`).join("")}</div>
     ${c.needs_human ? `<button class="b-light b-sm" onclick="clearHuman('${c.id}')">✔️ ನೋಡಿದ್ದೇನೆ (⚠️ ತೆಗೆಯಿರಿ)</button>` : ""}
+    <button class="b-light b-sm" onclick="toggleBulk('${c.id}', ${!c.is_bulk})">${c.is_bulk ? "📦 ಬಲ್ಕ್ ಗುರುತು ತೆಗೆಯಿರಿ" : "📦 ಬಲ್ಕ್ ಆರ್ಡರ್ ಎಂದು ಗುರುತಿಸಿ"}</button>
+    <button class="b-light b-sm" onclick="ignoreFromChat('${cu.phone}', '${esc(cu.name || cu.wa_profile_name || "").replace(/'/g, "")}')">🚫 ಇವರು ಗ್ರಾಹಕರಲ್ಲ (ಮನೆ / ಪಾರ್ಟಿ)</button>
 
     <div class="sec">🛍️ ಕೇಳಿದ್ದು</div>
-    ${(inq.data || []).length ? inq.data.map((i) => `<div class="card" style="padding:8px 10px">${esc(i.product || i.category || "-")} ${i.size ? "· <b>" + esc(i.size) + "</b>" : ""} ${i.colour ? "· " + esc(i.colour) : ""} ${i.budget ? "· ₹" + esc(i.budget) + " ಬಜೆಟ್" : ""}
+    ${(inq.data || []).length ? inq.data.map((i) => `<div class="card" style="padding:8px 10px">${esc(i.product || i.category || "-")} ${i.size ? "· <b>" + esc(i.size) + "</b>" : ""} ${i.colour ? "· " + esc(i.colour) : ""} ${i.budget ? "· ₹" + esc(i.budget) + " ಬಜೆಟ್" : ""} ${i.quantity ? "· <b>" + esc(i.quantity) + " ಪೀಸ್</b>" : ""}
       <span class="mut">${i.is_in_stock === true ? "✅ ಸ್ಟಾಕ್ ಇದೆ" : i.is_in_stock === false ? "❌ ಸ್ಟಾಕ್ ಇಲ್ಲ" : ""} · ${when(i.created_at)}</span></div>`).join("") : `<p class="mut">—</p>`}
 
     <div class="sec">📦 ಸ್ಟಾಕ್ ಇಲ್ಲದೆ ಕಾಯುತ್ತಿರುವುದು</div>
@@ -351,6 +380,10 @@ async function setStatus(id, status, after) {
   else patch.closed_at = null;
   const { error } = await sb.from("wa_conversations").update(patch).eq("id", id);
   if (error) return fail(error); toast("✅ " + ST[status]); after && after();
+}
+async function toggleBulk(id, on) {
+  const { error } = await sb.from("wa_conversations").update({ is_bulk: on }).eq("id", id);
+  if (error) return fail(error); toast(on ? "📦 ಬಲ್ಕ್ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ" : "ತೆಗೆಯಲಾಗಿದೆ"); openChat(id);
 }
 async function clearHuman(id) {
   const { error } = await sb.from("wa_conversations").update({ needs_human: false }).eq("id", id);
@@ -424,6 +457,8 @@ async function loadSettings() {
   sBot.checked = s.bot_enabled; sLevel.value = String(s.reply_level); sCatalog.checked = s.catalog_replies;
   sTiming.value = s.shop_timing || ""; sAddress.value = s.shop_address || ""; sMaps.value = s.shop_maps_url || "";
   sOffer.value = s.offer_text || ""; sBrands.value = s.brands_text || ""; sCold.value = s.cold_after_hours;
+  sPause.value = s.owner_pause_minutes ?? 120;
+  loadIgnore();
   document.getElementById("tgStatus").innerHTML = s.telegram_chat_id
     ? `✅ ಜೋಡಿಸಲಾಗಿದೆ: <b>${esc(s.telegram_name || s.telegram_chat_id)}</b>`
     : `❌ ಇನ್ನೂ ಜೋಡಿಸಿಲ್ಲ. Telegram ನಲ್ಲಿ ನಿಮ್ಮ ಬಾಟ್ ತೆರೆದು <b>Start</b> ಒತ್ತಿ.`;
@@ -437,10 +472,35 @@ async function saveSettings() {
   const patch = { bot_enabled: sBot.checked, reply_level: parseInt(sLevel.value, 10), catalog_replies: sCatalog.checked,
     shop_timing: sTiming.value.trim() || null, shop_address: sAddress.value.trim() || "Goaves Circle, Shahapur, Belagavi 590003",
     shop_maps_url: sMaps.value.trim() || null, offer_text: sOffer.value.trim(), brands_text: sBrands.value.trim(),
-    cold_after_hours: Math.min(240, Math.max(12, parseInt(sCold.value, 10) || 48)), updated_at: new Date().toISOString() };
+    cold_after_hours: Math.min(240, Math.max(12, parseInt(sCold.value, 10) || 48)),
+    owner_pause_minutes: Math.min(1440, Math.max(0, parseInt(sPause.value, 10) || 0)), updated_at: new Date().toISOString() };
   if (patch.reply_level === 2 && !confirm("Level 2: ಸುರಕ್ಷಿತ ಪ್ರಶ್ನೆಗಳಿಗೆ ಬಾಟ್ ತಾನೇ ಗ್ರಾಹಕರಿಗೆ ಉತ್ತರ ಕಳುಹಿಸುತ್ತದೆ. ಸರಿಯೇ?")) return;
   const { error } = await sb.from("wa_settings").update(patch).eq("id", 1);
   if (error) return fail(error); toast("💾 Save ಆಯಿತು"); loadSettings();
+}
+async function loadIgnore() {
+  const { data, error } = await sb.from("wa_ignore").select("phone,label").order("created_at", { ascending: false });
+  if (error) return fail(error);
+  document.getElementById("ignList").innerHTML = (data || []).map((r) =>
+    `<div class="row" style="align-items:center;margin:4px 0"><div style="flex:1">${fmtPhone(r.phone)} ${r.label ? "· " + esc(r.label) : ""}</div>
+      <button class="b-light b-sm" onclick="removeIgnore('${r.phone}')">ತೆಗೆಯಿರಿ</button></div>`).join("") || `<p class="mut">ಯಾವ ನಂಬರ್ ಇಲ್ಲ</p>`;
+}
+async function addIgnore(phone, label, forget) {
+  const { data, error } = await sb.rpc("wa_admin_ignore", { p_phone: String(phone || ""), p_label: String(label || ""), p_forget: !!forget });
+  if (error) return fail(error); if (!data.ok) return toast(data.msg);
+  ignPhone.value = ""; ignLabel.value = ""; toast("🚫 ಸೇರಿಸಲಾಗಿದೆ"); loadIgnore();
+}
+async function ignoreFromChat(phone, name) {
+  const label = prompt("ಇವರು ಯಾರು? (ಮನೆ / ಪಾರ್ಟಿ / ಕೆಲಸದವರು)", name || "");
+  if (label === null) return;
+  const forget = confirm("ಇವರ ಹಳೆಯ ಚಾಟ್ ಲಿಸ್ಟ್‌ನಿಂದಲೂ ಅಳಿಸಬೇಕೇ? (WhatsApp ಆಪ್‌ನಲ್ಲಿ ಮೆಸೇಜ್ ಹಾಗೆಯೇ ಇರುತ್ತದೆ)");
+  await addIgnore(phone, label, forget);
+  if (forget) closeSheet();
+}
+async function removeIgnore(phone) {
+  if (!confirm("ಈ ನಂಬರ್‌ಗೆ ಮತ್ತೆ ಬಾಟ್ ಉತ್ತರ ಕೊಡಬೇಕೇ?")) return;
+  const { error } = await sb.from("wa_ignore").delete().eq("phone", phone);
+  if (error) return fail(error); loadIgnore();
 }
 async function resetTelegram() {
   if (!confirm("Telegram ಸಂಪರ್ಕ ತೆಗೆಯಬೇಕೇ? ನಂತರ ಹೊಸ Telegram ನಲ್ಲಿ ಬಾಟ್‌ಗೆ Start ಒತ್ತಿ.")) return;

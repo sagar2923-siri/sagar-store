@@ -155,6 +155,32 @@ create table if not exists public.wa_drafts (
 );
 alter table public.wa_drafts add column if not exists image_url text;   -- website product photo (jpg/png) sent with the reply
 
+-- Numbers the bot must never answer or record (family, suppliers, staff ...)
+create table if not exists public.wa_ignore (
+  phone      text primary key check (phone ~ '^[0-9]{10,15}$'),
+  label      text,
+  created_at timestamptz not null default now()
+);
+-- Owner typed in the WhatsApp app -> bot stays quiet in that chat for N minutes (0 = never)
+alter table public.wa_settings add column if not exists owner_pause_minutes int not null default 120
+  check (owner_pause_minutes between 0 and 1440);
+alter table public.wa_conversations add column if not exists owner_last_at timestamptz;
+-- "good morning", wishes, "ok", "👍", stickers: no bot reply, not in follow-up lists
+alter table public.wa_messages add column if not exists is_social boolean not null default false;
+alter table public.wa_conversations add column if not exists last_in_social boolean not null default false;
+-- Bulk / wholesale inquiries: always shown first to the owner
+alter table public.wa_conversations add column if not exists is_bulk boolean not null default false;
+alter table public.wa_conversations add column if not exists bulk_qty int;
+alter table public.wa_inquiries add column if not exists quantity int;
+create index if not exists wa_conv_bulk_idx on public.wa_conversations (last_message_at desc) where is_bulk;
+-- WhatsApp Business app chat history (one-time sync at onboarding): raw events kept for import
+create table if not exists public.wa_history_raw (
+  id          bigint generated always as identity primary key,
+  event_type  text,
+  payload     jsonb not null,
+  received_at timestamptz not null default now()
+);
+
 -- ---------------------------------------------------------------------
 -- 2. Indexes
 -- ---------------------------------------------------------------------
@@ -180,7 +206,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['wa_settings','wa_customers','wa_conversations','wa_messages',
-                           'wa_inquiries','wa_unmet_demand','wa_orders','wa_drafts'] loop
+                           'wa_inquiries','wa_unmet_demand','wa_orders','wa_drafts','wa_ignore','wa_history_raw'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists %I on public.%I', t || '_admin_all', t);
     execute format('create policy %I on public.%I for all to authenticated
@@ -305,6 +331,24 @@ returns text language sql stable security definer set search_path = '' as $$
            limit greatest(1, least(coalesce(p_limit, 5), 10))) y
 $$;
 
+-- Social-only message? (greetings, wishes, thanks, ok, emoji, sticker). "hi"/"hello" are NOT social:
+-- from a new customer they usually start an inquiry and get the greeting reply.
+create or replace function private.wa_is_social(p_text text, p_media text)
+returns boolean language sql immutable set search_path = '' as $$
+  select case
+    when p_media in ('sticker','reaction') and coalesce(trim(p_text),'') = '' then true
+    when p_media is not null then false                     -- photos etc.: the AI decides
+    when coalesce(trim(p_text),'') = '' then false
+    when p_text !~ '[A-Za-z0-9\u0C80-\u0CFF\u0900-\u097F]' then true      -- only emoji / punctuation
+    else lower(trim(p_text)) ~ ('^(\s|[!.,~*🙏👍👌😊🙂😀😄❤️♥️🌹🌸🌺🌞☀️🌙✨🎉💐🪔🎊-])*('
+      || 'good\s*(morning|mrng|mng|night|nite|nyt|evening|eve|afternoon|day)|gm|gn|gud\s*(morning|mrng|night|nyt)'
+      || '|very\s+good\s+(morning|night)|happy\s+[a-z]+(\s+[a-z]+)?(\s+(to\s+you|sir|anna|all))?'
+      || '|ok+|okay|okk+|k+|kk+|fine|done|noted|thanks?|thank\s*(you|u)|thanku|thnx|thx|tq|ty|welcome|same\s+to\s+you'
+      || '|ಶುಭೋದಯ|ಶುಭ\s*ರಾತ್ರಿ|ಶುಭ\s*ಸಂಜೆ|ಧನ್ಯವಾದ(ಗಳು)?|ಸರಿ|ಓಕೆ|ಹಬ್ಬದ\s+ಶುಭಾಶಯ(ಗಳು)?|ಶುಭಾಶಯ(ಗಳು)?'
+      || ')(\s+(sir|anna|madam|ji|bro|ri|sar|ಸರ್|ಅಣ್ಣ))?(\s|[!.,~*🙏👍👌😊🙂😀😄❤️♥️🌹🌸🌺🌞☀️🌙✨🎉💐🪔🎊-])*$')
+  end
+$$;
+
 -- Words the owner uses when something is NOT in stock (English, Kanglish, Kannada, Hindi)
 create or replace function private.wa_says_no_stock(p text)
 returns boolean language sql immutable set search_path = '' as $$
@@ -337,6 +381,10 @@ begin
   select * into s from public.wa_settings where id = 1;
   if v_phone = private.wa_digits(s.business_phone) then
     return jsonb_build_object('skip', true, 'reason', 'own number');
+  end if;
+  -- family / suppliers / staff: not stored, never answered
+  if exists (select 1 from public.wa_ignore where phone = v_phone) then
+    return jsonb_build_object('skip', true, 'reason', 'ignored number');
   end if;
   -- duplicate webhook? (provider retries)
   if exists (select 1 from public.wa_messages where wa_message_id = p->>'wa_message_id') then
@@ -383,11 +431,12 @@ begin
   end if;
 
   insert into public.wa_messages (conversation_id, customer_id, direction, sender, text,
-                                  media_type, media_url, media_id, wa_message_id, created_at)
+                                  media_type, media_url, media_id, wa_message_id, created_at, is_social)
   values (cv.id, c.id, case when v_kind = 'echo' then 'out' else 'in' end,
           case when v_kind = 'echo' then 'owner_app' else 'customer' end,
           v_text, nullif(p->>'media_type',''), nullif(p->>'media_url',''), nullif(p->>'media_id',''),
-          p->>'wa_message_id', v_at)
+          p->>'wa_message_id', v_at,
+          v_kind = 'in' and private.wa_is_social(v_text, nullif(p->>'media_type','')))
   on conflict (wa_message_id) do nothing
   returning id into v_msg_id;
   if v_msg_id is null then return jsonb_build_object('skip', true, 'reason', 'duplicate'); end if;
@@ -395,6 +444,7 @@ begin
   if v_kind = 'echo' then
     update public.wa_conversations
        set last_out_at = greatest(coalesce(last_out_at, v_at), v_at),
+           owner_last_at = greatest(coalesce(owner_last_at, v_at), v_at),
            last_message_at = greatest(last_message_at, v_at),
            status = case when status = 'cold' then 'warm' else status end
      where id = cv.id;
@@ -417,9 +467,12 @@ begin
   end if;
 
   update public.wa_conversations
-     set last_in_at = greatest(coalesce(last_in_at, v_at), v_at),
+     set last_in_social = case when v_at >= coalesce(last_in_at, '-infinity'::timestamptz)
+                               then private.wa_is_social(v_text, nullif(p->>'media_type','')) else last_in_social end,
+         last_in_at = greatest(coalesce(last_in_at, v_at), v_at),
          last_message_at = greatest(last_message_at, v_at),
-         status = case when status = 'cold' then 'warm' else status end
+         status = case when status = 'cold' and not private.wa_is_social(v_text, nullif(p->>'media_type',''))
+                       then 'warm' else status end
    where id = cv.id;
 
   return jsonb_build_object(
@@ -461,6 +514,9 @@ begin
     m := ev->'whatsappInboundMessage'; v_kind := 'in';
   elsif v_type = 'whatsapp.smb.message.echoes' then
     m := ev->'whatsappMessage'; v_kind := 'echo';
+  elsif v_type ilike '%history%' or v_type ilike '%smb%state%' then
+    insert into public.wa_history_raw (event_type, payload) values (v_type, ev);
+    return jsonb_build_object('skip', true, 'reason', 'history event stored');
   else
     return jsonb_build_object('skip', true, 'reason', 'ignored event ' || coalesce(v_type, '?'));
   end if;
@@ -522,6 +578,15 @@ begin
   select * into cv from public.wa_conversations where id = m.conversation_id;
   select * into c  from public.wa_customers where id = m.customer_id;
   select * into s  from public.wa_settings where id = 1;
+
+  -- only "good morning" / "ok" / 👍 / sticker since the AI last looked -> no AI, no reply
+  if not exists (select 1 from public.wa_messages
+                  where conversation_id = cv.id and direction = 'in' and not is_social
+                    and created_at > coalesce(cv.processed_upto, '-infinity'::timestamptz)) then
+    update public.wa_conversations set processed_upto = greatest(coalesce(processed_upto, m.created_at), m.created_at)
+     where id = cv.id;
+    return jsonb_build_object('skip', true, 'reason', 'greeting / social message');
+  end if;
 
   -- last 10 messages of this customer (across conversations, oldest first)
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -593,6 +658,7 @@ declare
   v_action text; v_draft uuid; v_fact text; v_unmet boolean := false; v_img text; v_cols text;
   v_budget numeric;
   v_owner_recent boolean;
+  v_qty int; v_bulk boolean;
 begin
   if not private.wa_bot_ok() then raise exception 'not allowed' using errcode = '42501'; end if;
   select * into m from public.wa_messages where id = (p->>'message_id')::uuid;
@@ -608,6 +674,23 @@ begin
   end if;
   begin v_budget := nullif(regexp_replace(coalesce(ai->>'budget',''), '[^0-9.]', '', 'g'), '')::numeric;
   exception when others then v_budget := null; end;
+  begin v_qty := nullif(regexp_replace(coalesce(ai->>'quantity',''), '[^0-9]', '', 'g'), '')::int;
+  exception when others then v_qty := null; end;
+
+  -- bulk / wholesale -> always the owner, flagged on the conversation
+  v_bulk := coalesce((ai->>'is_bulk')::boolean, false) or coalesce(v_qty, 0) >= 10;
+  if v_bulk then
+    v_human := true;
+    v_reason := '📦 ಬಲ್ಕ್ ಆರ್ಡರ್' || coalesce(' (' || v_qty || ' ಪೀಸ್)', '') || coalesce(' – ' || v_reason, '');
+    if v_topic not in ('handover') then v_topic := 'handover'; end if;
+    update public.wa_conversations set is_bulk = true, bulk_qty = greatest(coalesce(bulk_qty, 0), coalesce(v_qty, 0))
+     where id = cv.id;
+  end if;
+  -- customer asks "are you a bot?" -> honest reply (from the prompt) + owner alerted
+  if coalesce((ai->>'asks_if_bot')::boolean, false) then
+    v_human := true;
+    v_reason := coalesce(v_reason, 'ಬಾಟ್ ಜೊತೆ ಮಾತನಾಡುತ್ತಿದ್ದೇನೆಯೇ ಎಂದು ಕೇಳಿದ್ದಾರೆ – ನೀವೇ ಉತ್ತರಿಸಿ');
+  end if;
 
   -- 2. deterministic stock check (website stock only, never the AI)
   if v_pid is not null then
@@ -617,15 +700,15 @@ begin
 
   -- 3. inquiry row (only when the customer asked about something concrete)
   if coalesce(ai->>'product','') <> '' or coalesce(ai->>'category','') <> '' or v_pid is not null
-     or coalesce(ai->>'size','') <> '' then
+     or coalesce(ai->>'size','') <> '' or v_bulk then
     insert into public.wa_inquiries (conversation_id, message_id, product, product_id, category, brand,
-                                     size, colour, budget, intent, is_in_stock, stock_source, price_on_site, created_at)
+                                     size, colour, budget, intent, is_in_stock, stock_source, price_on_site, created_at, quantity)
     values (cv.id, m.id, coalesce(nullif(ai->>'product',''), v_stock->>'name'), v_pid,
             coalesce(nullif(ai->>'category',''), v_stock->>'category'),
             coalesce(nullif(ai->>'brand',''), v_stock->>'brand'),
             upper(nullif(ai->>'size','')), nullif(ai->>'colour',''), v_budget, v_intent,
             v_in_stock, case when v_in_stock is null then null else 'website' end,
-            (v_stock->>'price')::numeric, m.created_at);
+            (v_stock->>'price')::numeric, m.created_at, v_qty);
   end if;
 
   -- 4. unmet demand: website product + asked size is out of stock
@@ -639,7 +722,7 @@ begin
 
   -- 5. status: hot / warm (never downgrade hot inside a conversation)
   v_new_status := case
-    when v_intent in ('price','size','buy','pay') or v_pid is not null
+    when v_bulk or v_intent in ('price','size','buy','pay') or v_pid is not null
          or coalesce(ai->>'product','') <> '' or coalesce(ai->>'category','') <> '' then 'hot'
     else 'warm' end;
   v_status := case when cv.status = 'hot' then 'hot'
@@ -665,6 +748,11 @@ begin
    where conversation_id = cv.id and status = 'pending';
 
   if v_reply is null and not v_human then
+    if v_topic = 'none' and v_pid is null and coalesce(ai->>'product','') = '' and coalesce(ai->>'category','') = ''
+       and m.created_at >= coalesce(cv.last_in_at, m.created_at) then
+      update public.wa_messages set is_social = true where id = m.id;
+      update public.wa_conversations set last_in_social = true where id = cv.id;
+    end if;
     return jsonb_build_object('action','none','status',v_status);
   end if;
 
@@ -709,8 +797,14 @@ begin
     end if;
   end if;
 
-  -- 8. decide: auto (Level 2 safe topics only) / draft / handover
-  v_owner_recent := cv.last_out_at is not null and cv.last_out_at > now() - interval '10 minutes';
+  -- 8. owner is chatting in the WhatsApp app -> bot stays quiet (no draft, no alert)
+  v_owner_recent := s.owner_pause_minutes > 0 and cv.owner_last_at is not null
+                    and cv.owner_last_at > now() - make_interval(mins => s.owner_pause_minutes);
+  if v_owner_recent and not v_bulk then
+    return jsonb_build_object('action', 'none', 'reason', 'owner is chatting', 'status', v_status);
+  end if;
+
+  -- 9. decide: auto (Level 2 safe topics only) / draft / handover
   v_action := case
     when v_human then 'handover'
     when s.reply_level = 2 and not v_owner_recent and v_reply is not null
@@ -743,6 +837,7 @@ begin
       'reason', v_reason, 'unmet', v_unmet,
       'product', coalesce(v_stock->>'name', ai->>'product', ai->>'category'),
       'size', upper(nullif(ai->>'size','')), 'in_stock', v_in_stock,
+      'bulk', v_bulk, 'qty', v_qty,
       'customer_text', left(coalesce(m.text, '[' || coalesce(m.media_type,'') || ']'), 300)));
 end $$;
 
@@ -901,7 +996,7 @@ begin
                    'draft', draft, 'since', to_char(last_in_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'))
                    order by (status = 'hot') desc, last_in_at), '[]'::jsonb)
                   from conv where last_in_at > coalesce(last_out_at, '-infinity'::timestamptz)
-                    and last_in_at > now() - interval '7 days' and not needs_human),
+                    and last_in_at > now() - interval '7 days' and not needs_human and not last_in_social),
     'follow_up', (select coalesce(jsonb_agg(jsonb_build_object('conversation_id', id, 'who', who, 'phone', phone,
                    'status', status, 'repeat', is_repeat, 'source', source, 'wants', wants, 'summary', summary_kannada,
                    'last_reply', to_char(last_out_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'))
@@ -909,6 +1004,17 @@ begin
                   from conv where status in ('hot','cold')
                     and last_out_at >= coalesce(last_in_at, '-infinity'::timestamptz)
                     and last_out_at between now() - interval '5 days' and now() - interval '20 hours'),
+    'bulk', (select coalesce(jsonb_agg(jsonb_build_object('conversation_id', b.id, 'who', b.who, 'phone', b.phone,
+                   'qty', b.bulk_qty, 'wants', b.wants, 'summary', b.summary_kannada, 'status', b.status,
+                   'since', to_char(b.last_message_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'),
+                   'waiting', b.last_in_at > coalesce(b.last_out_at, '-infinity'::timestamptz))
+                   order by b.last_message_at desc), '[]'::jsonb)
+               from (select cv.*, c.phone, coalesce(c.name, c.wa_profile_name, '+' || c.phone) as who,
+                            (select string_agg(distinct coalesce(i.product, i.category), ', ')
+                               from public.wa_inquiries i where i.conversation_id = cv.id) as wants
+                       from public.wa_conversations cv join public.wa_customers c on c.id = cv.customer_id
+                      where cv.is_bulk and cv.status not in ('bought','lost')
+                        and cv.last_message_at > now() - interval '90 days') b),
     'needs_you', (select coalesce(jsonb_agg(jsonb_build_object('conversation_id', id, 'who', who, 'phone', phone,
                    'reason', handover_reason, 'wants', wants, 'summary', summary_kannada, 'repeat', is_repeat,
                    'since', to_char(last_in_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'))
@@ -932,6 +1038,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'from', to_char((select since from w) at time zone 'Asia/Kolkata', 'DD Mon'),
     'to',   to_char(now() at time zone 'Asia/Kolkata', 'DD Mon YYYY'),
     'chats', (select count(*) from conv),
+    'bulk_chats', (select count(*) from conv where is_bulk),
     'by_status', (select coalesce(jsonb_object_agg(status, n), '{}'::jsonb)
                     from (select status, count(*) n from conv group by status) x),
     'by_source', (select coalesce(jsonb_agg(jsonb_build_object('source', source, 'chats', n, 'bought', b,
@@ -1065,6 +1172,21 @@ begin
                         where created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'));
 end $$;
 
+-- Do-not-reply list (family, suppliers ...). p_forget = also delete what was saved for that number.
+create or replace function public.wa_admin_ignore(p_phone text, p_label text, p_forget boolean)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_phone text := private.wa_digits(p_phone);
+begin
+  if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
+  if v_phone !~ '^[0-9]{10,15}$' then return jsonb_build_object('ok', false, 'msg', 'ಮೊಬೈಲ್ ನಂಬರ್ ಸರಿಯಿಲ್ಲ'); end if;
+  insert into public.wa_ignore (phone, label) values (v_phone, nullif(trim(coalesce(p_label,'')),''))
+  on conflict (phone) do update set label = coalesce(excluded.label, public.wa_ignore.label);
+  if coalesce(p_forget, false) then
+    delete from public.wa_customers where phone = v_phone;   -- cascades to chats, messages, drafts
+  end if;
+  return jsonb_build_object('ok', true, 'phone', v_phone);
+end $$;
+
 -- ---------------------------------------------------------------------
 -- 12. Grants: bot RPCs callable with the publishable key (token checked
 --     inside), admin RPCs only for logged-in users (admin checked inside)
@@ -1075,6 +1197,7 @@ revoke all on function private.wa_catalog() from public, anon, authenticated;
 revoke all on function private.wa_maintain() from public, anon, authenticated;
 revoke all on function private.wa_followups() from public, anon, authenticated;
 revoke all on function private.wa_weekly_data(int) from public, anon, authenticated;
+revoke all on function private.wa_new_arrivals(int) from public, anon, authenticated;
 
 do $$
 declare f text;
@@ -1086,7 +1209,7 @@ begin
   end loop;
   foreach f in array array['wa_admin_today()','wa_admin_report(int)','wa_admin_mark_unmet(uuid,text,text,text)',
                            'wa_admin_add_order(uuid,text,numeric,text,text)','wa_admin_new_bot_token()',
-                           'wa_admin_set_webhook_secret(text)','wa_admin_bot_status()'] loop
+                           'wa_admin_set_webhook_secret(text)','wa_admin_bot_status()','wa_admin_ignore(text,text,boolean)'] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
