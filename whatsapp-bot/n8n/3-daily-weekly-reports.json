@@ -12,7 +12,7 @@
           ]
         }
       },
-      "id": "edefe1f3-eb0c-4949-bb96-d8b3d4e1c0f2",
+      "id": "6055fcec-4684-4174-b192-1de0b994d7ec",
       "name": "Every Day 8 AM",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -32,7 +32,7 @@
           ]
         }
       },
-      "id": "4a73f09f-0e27-4cd5-abeb-f861200a0c35",
+      "id": "9f60ff30-a1d4-4aa0-b2dd-23fab1f103de",
       "name": "Every Monday 9 AM",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -43,7 +43,7 @@
     },
     {
       "parameters": {},
-      "id": "3dcc71ba-53b2-4086-a87a-7b051d1ad29b",
+      "id": "9fb11ab4-74e0-4152-a179-7ac4f92e0c54",
       "name": "Run Now (test button)",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -58,43 +58,43 @@
         "assignments": {
           "assignments": [
             {
-              "id": "eb9615fb-dbda-426c-9558-3589038a1d66",
+              "id": "1afdbfa6-400a-4c8e-a2b5-280777d14197",
               "name": "SUPABASE_URL",
               "value": "https://gfvyasgyceysfprvxysj.supabase.co",
               "type": "string"
             },
             {
-              "id": "c8d84091-0066-485a-8a78-3db95ec02c67",
+              "id": "1d927ab8-d7dc-4695-8a7c-43084923dbfd",
               "name": "SUPABASE_PUBLISHABLE_KEY",
               "value": "sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU",
               "type": "string"
             },
             {
-              "id": "90353c9d-2cbc-4ff0-a01f-464bd571c9bf",
+              "id": "443bdcff-03ed-42da-afe7-dbe43c1ad5ed",
               "name": "ANTHROPIC_URL",
               "value": "https://api.anthropic.com/v1/messages",
               "type": "string"
             },
             {
-              "id": "4037de9a-55f0-4439-b2b1-672c017a7ba8",
+              "id": "fa709647-e659-4fce-a168-e8356e7ba479",
               "name": "AI_MODEL",
               "value": "claude-haiku-5-5",
               "type": "string"
             },
             {
-              "id": "6c7c0c15-aa1c-4def-b54a-712b6e78c68d",
+              "id": "9dc81d75-a468-4a49-bf90-b2a13bcc5c3b",
               "name": "YCLOUD_URL",
               "value": "https://api.ycloud.com/v2",
               "type": "string"
             },
             {
-              "id": "1a3f4cd2-356b-4f21-8d8c-f8a9a9b46651",
+              "id": "59014e0a-cd4b-4ec1-b50e-ec207a565b12",
               "name": "TELEGRAM_URL",
               "value": "https://api.telegram.org",
               "type": "string"
             },
             {
-              "id": "15ff8da6-3dfe-4a91-80f4-1a2a1ead1ed3",
+              "id": "0472656b-7446-4984-a6b4-ef3e16d49452",
               "name": "PAGE_URL",
               "value": "https://sagargarments.in/whatsapp.html",
               "type": "string"
@@ -104,7 +104,7 @@
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "77a8e5e1-0647-4275-9a18-54c49b0e5fc2",
+      "id": "d535ede5-0b6d-4452-9542-5a45afb66173",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -139,7 +139,7 @@
           "timeout": 20000
         }
       },
-      "id": "84715bc9-cbfc-4a46-b41a-223869b6d6a1",
+      "id": "db121e58-57a1-4951-9fb4-305ad6682962",
       "name": "Keys",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -161,7 +161,7 @@
       "parameters": {
         "jsCode": "\n// Daily trigger -> daily list, Monday trigger -> weekly report, test button -> both.\nconst out = [];\nconst ran = (n) => { try { return $(n).isExecuted; } catch (e) { return false; } };\nif (ran('Every Day 8 AM') || ran('Run Now (test button)')) out.push({ json: { report: 'daily' } });\nif (ran('Every Monday 9 AM') || ran('Run Now (test button)')) out.push({ json: { report: 'weekly' } });\nreturn out;\n"
       },
-      "id": "9b8f75b1-df65-42b9-a9f4-45b0ecc2b02c",
+      "id": "2d82cb89-b2ea-4af2-809c-73a3200ff7ca",
       "name": "Which Report?",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -184,7 +184,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "048a865f-f0da-491b-9882-df54b5d19bb9",
+                    "id": "f708f610-86aa-4f4e-9ad7-0a23bafc6641",
                     "leftValue": "={{ $json.report }}",
                     "rightValue": "daily",
                     "operator": {
@@ -208,7 +208,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "96af2a23-f61b-44f4-988e-1e586e8c0b55",
+                    "id": "1f5cdf39-d034-43b1-9c85-573a3e8e3eee",
                     "leftValue": "={{ $json.report }}",
                     "rightValue": "weekly",
                     "operator": {
@@ -227,7 +227,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "d19e8099-a971-4b4f-ba67-3c46dc76c13d",
+      "id": "6a4e2bce-47d7-4c4f-9b1f-7f82e3820235",
       "name": "Daily Or Weekly",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -262,7 +262,7 @@
           "timeout": 20000
         }
       },
-      "id": "9fe4cf3a-4fbd-493f-bcec-e46ee71443a6",
+      "id": "ac5a06b8-e3b6-4652-967d-ef72f5d4309d",
       "name": "Daily List",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -282,9 +282,9 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst fmtPhone = (p) => { p = String(p || ''); return p.length === 12 && p.startsWith('91') ? '+91 ' + p.slice(2, 7) + ' ' + p.slice(7) : '+' + p; };\n\nconst d = $input.first().json; const cfg = $('Config').first().json;\nif (!d.telegram_chat_id) return [];\nconst line = (x, extra) => `• <b>${esc(x.who)}</b> ${fmtPhone(x.phone)}${x.repeat ? ' 🔁' : ''}${x.source === 'ad' ? ' 📣' : ''}` +\n  (x.wants ? `\\n   ${esc(x.wants)}` : '') + (extra ? `\\n   ${extra}` : '') +\n  `\\n   👉 https://wa.me/${x.phone}`;\nconst sec = (title, arr, fn, max = 12) => arr && arr.length ?\n  `\\n\\n<b>${title} (${arr.length})</b>\\n` + arr.slice(0, max).map(fn).join('\\n') + (arr.length > max ? `\\n…ಇನ್ನೂ ${arr.length - max}` : '') : '';\nlet text = `🌅 <b>ಇಂದಿನ WhatsApp Follow-up</b> · ${esc(d.generated_at)}`;\ntext += sec('📦 ಬಲ್ಕ್ ಆರ್ಡರ್ (ಮೊದಲು ನೋಡಿ)', d.bulk, x => line(x, (x.qty ? '<b>' + x.qty + ' ಪೀಸ್</b> · ' : '') + esc(x.summary || '') + (x.waiting ? ' · ⏳ ಉತ್ತರ ಬಾಕಿ' : '')));\ntext += sec('⚠️ ನೀವೇ ಉತ್ತರಿಸಬೇಕು', d.needs_you, x => line(x, esc(x.reason || x.summary || '')));\ntext += sec('⏳ ಉತ್ತರ ಬಾಕಿ', d.waiting, x => line(x, esc(x.summary || '')));\ntext += sec('🔔 Follow-up ಮಾಡಿ (ಉತ್ತರಿಸಿಲ್ಲ)', d.follow_up, x => line(x, 'ಕೊನೆಯ ಉತ್ತರ: ' + esc(x.last_reply)));\ntext += sec('📦 ಸ್ಟಾಕ್ ಬಂದಿದೆ – ಇವರಿಗೆ ತಿಳಿಸಿ', d.restock, x =>\n  `• <b>${esc(x.who)}</b> ${fmtPhone(x.phone)}\\n   ಕೇಳಿದ್ದು: ${esc(x.asked_for)} ${esc(x.size || '')} (${esc(x.asked)})\\n   ಈಗ: ${esc(x.now_available)} ₹${esc(x.price)}\\n   👉 https://wa.me/${x.phone}?text=${encodeURIComponent('Namaskara sir 🙏 Neevu keliddha ' + (x.asked_for || '') + ' ' + (x.size || '') + ' size stock bandide. Order: ' + x.link)}`);\nif (!(d.bulk || []).length && !d.needs_you.length && !d.waiting.length && !d.follow_up.length && !d.restock.length) text += '\\n\\n✅ ಇಂದು ಬಾಕಿ ಏನೂ ಇಲ್ಲ.';\ntext += `\\n\\n📋 ಪೂರ್ಣ ಲಿಸ್ಟ್: ${cfg.PAGE_URL}`;\nreturn [{ json: { chat_id: d.telegram_chat_id, text: text.slice(0, 4000) } }];\n"
+        "jsCode": "\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst fmtPhone = (p) => { p = String(p || ''); return p.length === 12 && p.startsWith('91') ? '+91 ' + p.slice(2, 7) + ' ' + p.slice(7) : '+' + p; };\n\nconst d = $input.first().json; const cfg = $('Config').first().json;\nif (!d.telegram_chat_id) return [];\nconst line = (x, extra) => `• <b>${esc(x.who)}</b> ${fmtPhone(x.phone)}${x.repeat ? ' 🔁' : ''}${x.source === 'ad' ? ' 📣' : ''}` +\n  (x.wants ? `\\n   ${esc(x.wants)}` : '') + (extra ? `\\n   ${extra}` : '') +\n  `\\n   👉 https://wa.me/${x.phone}`;\nconst sec = (title, arr, fn, max = 12) => arr && arr.length ?\n  `\\n\\n<b>${title} (${arr.length})</b>\\n` + arr.slice(0, max).map(fn).join('\\n') + (arr.length > max ? `\\n…and ${arr.length - max} more` : '') : '';\nlet text = `🌅 <b>Today's WhatsApp follow-ups</b> · ${esc(d.generated_at)}`;\ntext += sec('📦 Bulk orders (check first)', d.bulk, x => line(x, (x.qty ? '<b>' + x.qty + ' pcs</b> · ' : '') + esc(x.summary || '') + (x.waiting ? ' · ⏳ waiting for reply' : '')));\ntext += sec('⚠️ Needs your reply', d.needs_you, x => line(x, esc(x.reason || x.summary || '')));\ntext += sec('⏳ Waiting for reply', d.waiting, x => line(x, esc(x.summary || '')));\ntext += sec('🔔 Follow up (no answer yet)', d.follow_up, x => line(x, 'Last reply: ' + esc(x.last_reply)));\ntext += sec('📦 Back in stock – notify these customers', d.restock, x =>\n  `• <b>${esc(x.who)}</b> ${fmtPhone(x.phone)}\\n   Asked for: ${esc(x.asked_for)} ${esc(x.size || '')} (${esc(x.asked)})\\n   Now: ${esc(x.now_available)} ₹${esc(x.price)}\\n   👉 https://wa.me/${x.phone}?text=${encodeURIComponent('Namaskara sir 🙏 Neevu keliddha ' + (x.asked_for || '') + ' ' + (x.size || '') + ' size stock bandide. Order: ' + x.link)}`);\nif (!(d.bulk || []).length && !d.needs_you.length && !d.waiting.length && !d.follow_up.length && !d.restock.length) text += '\\n\\n✅ All clear today.';\ntext += `\\n\\n📋 Full list: ${cfg.PAGE_URL}`;\nreturn [{ json: { chat_id: d.telegram_chat_id, text: text.slice(0, 4000) } }];\n"
       },
-      "id": "c67cf623-7ed1-402d-9198-4d42b8ae6f12",
+      "id": "3df61958-dc5e-4f9c-9747-f77d4f72b107",
       "name": "Format Daily List",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -304,7 +304,7 @@
           "timeout": 20000
         }
       },
-      "id": "2d9bf0d0-2821-4e40-a97c-3ad9cf896182",
+      "id": "5b8f92d6-ece6-4ac6-8e50-6f30f7800408",
       "name": "Telegram: Daily List",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -340,7 +340,7 @@
           "timeout": 20000
         }
       },
-      "id": "cdaeefaf-e85d-4657-848d-486586bc0757",
+      "id": "9769f673-b2db-4aa1-a4bb-55d2779a0ea7",
       "name": "Weekly Report",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -360,9 +360,9 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst fmtPhone = (p) => { p = String(p || ''); return p.length === 12 && p.startsWith('91') ? '+91 ' + p.slice(2, 7) + ' ' + p.slice(7) : '+' + p; };\n\nconst d = $input.first().json; const cfg = $('Config').first().json;\nif (!d.telegram_chat_id) return [];\nconst src = { ad: '📣 Instagram Ad', organic: '🙂 ನೇರ (organic)', unknown: '❓ ಗೊತ್ತಿಲ್ಲ' };\nconst st = d.by_status || {};\nlet t = `📊 <b>ವಾರದ WhatsApp ರಿಪೋರ್ಟ್</b> · ${esc(d.from)} – ${esc(d.to)}\\n\\n`;\nt += `ಒಟ್ಟು ಚಾಟ್: <b>${d.chats}</b> · 🔥 Hot ${st.hot || 0} · 🙂 Warm ${st.warm || 0} · 🧊 Cold ${st.cold || 0} · ✅ Bought ${st.bought || 0} · ❌ Lost ${st.lost || 0}\\n`;\nt += `🔁 ಹಳೆಯ ಗ್ರಾಹಕರು: ${d.repeat_customers} · 📦 ಬಲ್ಕ್ ವಿಚಾರಣೆ: ${d.bulk_chats || 0} · 💰 WhatsApp ಮಾರಾಟ: ₹${d.sales_total}\\n`;\nt += `\\n<b>ಎಲ್ಲಿಂದ ಬಂದರು</b>\\n` + (d.by_source || []).map(s =>\n  `• ${src[s.source] || s.source}: ${s.chats} ಚಾಟ್ → ${s.bought} ಖರೀದಿ (${s.chats ? Math.round(100 * s.bought / s.chats) : 0}%) ₹${s.sales}`).join('\\n');\nt += `\\n\\n<b>ಹೆಚ್ಚು ಕೇಳಿದ ಪ್ರಾಡಕ್ಟ್</b>\\n` + ((d.top_products || []).map(p => `• ${esc(p.product)} – ${p.asks}`).join('\\n') || '—');\nt += `\\n\\n<b>ಹೆಚ್ಚು ಕೇಳಿದ ಸೈಜ್</b>\\n` + ((d.top_sizes || []).map(p => `${esc(p.size)} (${p.asks})`).join(' · ') || '—');\nt += `\\n\\n<b>ಸ್ಟಾಕ್ ಇಲ್ಲದೆ ಕಳೆದುಕೊಂಡದ್ದು (Unmet demand)</b>\\n` + ((d.unmet || []).map(u => `• ${esc(u.product)} ${esc(u.size || '')} – ${u.people} ಜನ`).join('\\n') || '—');\nt += `\\n\\n📋 ${cfg.PAGE_URL}`;\nreturn [{ json: { chat_id: d.telegram_chat_id, text: t.slice(0, 4000) } }];\n"
+        "jsCode": "\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst fmtPhone = (p) => { p = String(p || ''); return p.length === 12 && p.startsWith('91') ? '+91 ' + p.slice(2, 7) + ' ' + p.slice(7) : '+' + p; };\n\nconst d = $input.first().json; const cfg = $('Config').first().json;\nif (!d.telegram_chat_id) return [];\nconst src = { ad: '📣 Instagram Ad', organic: '🙂 Direct', unknown: '❓ Unknown' };\nconst st = d.by_status || {};\nlet t = `📊 <b>Weekly WhatsApp report</b> · ${esc(d.from)} – ${esc(d.to)}\\n\\n`;\nt += `Total chats: <b>${d.chats}</b> · 🔥 Hot ${st.hot || 0} · 🙂 Warm ${st.warm || 0} · 🧊 Cold ${st.cold || 0} · ✅ Bought ${st.bought || 0} · ❌ Lost ${st.lost || 0}\\n`;\nt += `🔁 Returning: ${d.repeat_customers} · 📦 Bulk inquiries: ${d.bulk_chats || 0} · 💰 WhatsApp sales: ₹${d.sales_total}\\n`;\nt += `\\n<b>Where customers came from</b>\\n` + (d.by_source || []).map(s =>\n  `• ${src[s.source] || s.source}: ${s.chats} chats → ${s.bought} bought (${s.chats ? Math.round(100 * s.bought / s.chats) : 0}%) ₹${s.sales}`).join('\\n');\nt += `\\n\\n<b>Most asked products</b>\\n` + ((d.top_products || []).map(p => `• ${esc(p.product)} – ${p.asks}`).join('\\n') || '—');\nt += `\\n\\n<b>Most asked sizes</b>\\n` + ((d.top_sizes || []).map(p => `${esc(p.size)} (${p.asks})`).join(' · ') || '—');\nt += `\\n\\n<b>Lost sales – out of stock</b>\\n` + ((d.unmet || []).map(u => `• ${esc(u.product)} ${esc(u.size || '')} – ${u.people} people`).join('\\n') || '—');\nt += `\\n\\n📋 ${cfg.PAGE_URL}`;\nreturn [{ json: { chat_id: d.telegram_chat_id, text: t.slice(0, 4000) } }];\n"
       },
-      "id": "f44c15e7-a636-4ca1-9ee0-7a81173aff9c",
+      "id": "e4d18407-ba28-418b-9026-34d85a18adab",
       "name": "Format Weekly Report",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -382,7 +382,7 @@
           "timeout": 20000
         }
       },
-      "id": "f4cbfaad-a70a-4d88-94fa-79fb6fce3601",
+      "id": "41ddc360-9927-42e3-b5f1-970ff161ba68",
       "name": "Telegram: Weekly Report",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,

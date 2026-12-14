@@ -10,7 +10,7 @@
           "responseCode": 200
         }
       },
-      "id": "c81c8005-140b-4e04-a6e0-7876ab0aa24c",
+      "id": "44cbcd3d-2c74-4bbc-bc98-2696bb43e9fa",
       "name": "Telegram Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -18,7 +18,7 @@
         0,
         300
       ],
-      "webhookId": "49b4343e-90c9-40e5-970e-f47f6ee1210d"
+      "webhookId": "aeba1ee3-3f39-450e-9340-b0f763e2cf8c"
     },
     {
       "parameters": {
@@ -26,43 +26,43 @@
         "assignments": {
           "assignments": [
             {
-              "id": "f1a7e11e-aab4-4c61-9689-f74fb64258d1",
+              "id": "72dde690-34ab-4f1f-9c0a-ee0fc6f050f0",
               "name": "SUPABASE_URL",
               "value": "https://gfvyasgyceysfprvxysj.supabase.co",
               "type": "string"
             },
             {
-              "id": "c174c74b-cd92-4cbc-9699-6853f907353c",
+              "id": "e188281f-e8d9-48c5-b09e-cf6ee5580551",
               "name": "SUPABASE_PUBLISHABLE_KEY",
               "value": "sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU",
               "type": "string"
             },
             {
-              "id": "d6f0c2dc-5f2d-472a-b7fb-ef1a5d77be2c",
+              "id": "6177c2cc-5520-499b-9c17-e20ae971cab0",
               "name": "ANTHROPIC_URL",
               "value": "https://api.anthropic.com/v1/messages",
               "type": "string"
             },
             {
-              "id": "0d761156-f2f2-4525-8b99-f5045e57f854",
+              "id": "f8d37ab8-6262-4dac-991b-ad4f763b163e",
               "name": "AI_MODEL",
               "value": "claude-haiku-5-5",
               "type": "string"
             },
             {
-              "id": "2f779a73-6984-433d-acbf-6c598ba9db9e",
+              "id": "5facbab0-f3f0-4ae3-b7b4-e23ccffc0550",
               "name": "YCLOUD_URL",
               "value": "https://api.ycloud.com/v2",
               "type": "string"
             },
             {
-              "id": "2b684ba5-2c4e-4581-91f8-595b1b13ec43",
+              "id": "3c8937fc-ca0c-44a7-a886-97c42e931192",
               "name": "TELEGRAM_URL",
               "value": "https://api.telegram.org",
               "type": "string"
             },
             {
-              "id": "1f30bac4-5094-4874-803d-31e6513fcf8d",
+              "id": "8e7d5f8c-7b93-446b-bb29-5374b3d55d5f",
               "name": "PAGE_URL",
               "value": "https://sagargarments.in/whatsapp.html",
               "type": "string"
@@ -72,7 +72,7 @@
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "186a3daf-3828-44f4-976f-264d045784be",
+      "id": "fc94a458-410a-4955-9e9d-0caef7a41303",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -107,7 +107,7 @@
           "timeout": 20000
         }
       },
-      "id": "b4e9ef9b-41ad-4432-bd09-30527110a235",
+      "id": "68ea1897-9150-4921-ba72-7456c8e8af65",
       "name": "Keys",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -129,7 +129,7 @@
       "parameters": {
         "jsCode": "\n// Only Telegram knows the secret header (set by the database when the owner saved the token).\nconst hook = $('Telegram Webhook').first().json;\nconst k = $('Keys').first().json;\nconst h = hook.headers || {};\nif (!k.telegram_secret || h['x-telegram-bot-api-secret-token'] !== k.telegram_secret) return [];\nconst u = hook.body || {};\nif (u.callback_query) {\n  const cq = u.callback_query;\n  const [act, id] = String(cq.data || '').split(':');\n  return [{ json: { type: 'button', act, draft_id: id || null, chat_id: String(cq.message.chat.id),\n                    query_id: cq.id, message_id: cq.message.message_id, old_text: cq.message.text || '' } }];\n}\nif (u.message) {\n  const m = u.message;\n  const st = String(m.text || '').match(/^\\/start(?:\\s+(\\S+))?/);\n  return [{ json: { type: st ? 'start' : 'other', code: st && st[1] ? st[1] : '', chat_id: String(m.chat.id),\n                    name: [m.from && m.from.first_name, m.from && m.from.last_name].filter(Boolean).join(' ') } }];\n}\nreturn [];\n"
       },
-      "id": "2f952df4-ad2c-4df5-8e9e-91ade227e4cd",
+      "id": "b39749d6-724d-499d-b172-02a33b07fc86",
       "name": "Route",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -152,7 +152,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "a79b9ee1-2954-4653-a81f-f4846d484334",
+                    "id": "c7ad08dd-b485-4140-9b27-bab36f4df75a",
                     "leftValue": "={{ $json.type }}",
                     "rightValue": "start",
                     "operator": {
@@ -176,7 +176,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "e0841549-cfcd-49cb-b29e-488fc0d9f8b1",
+                    "id": "2b8d9a39-74da-4057-a827-c885098d00de",
                     "leftValue": "={{ $json.type }}",
                     "rightValue": "button",
                     "operator": {
@@ -200,7 +200,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "e33e81df-e317-4fb8-ba8f-8e7ea9d6c3a5",
+                    "id": "f753e019-d4bc-42b6-841f-60f859a4113a",
                     "leftValue": "={{ $json.type }}",
                     "rightValue": "other",
                     "operator": {
@@ -219,7 +219,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "c7e1912e-f453-44f0-b2c0-0b466a104a9f",
+      "id": "1466ba25-606c-461c-aff4-419b491dadc2",
       "name": "Message Type",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -254,7 +254,7 @@
           "timeout": 20000
         }
       },
-      "id": "d8ba48e4-6e6b-41b9-9078-b94698413186",
+      "id": "7b7f3f5d-f62b-4ef4-bcef-dba537cbcf29",
       "name": "Link Owner Telegram",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -276,7 +276,7 @@
       "parameters": {
         "jsCode": "\nconst r = $input.first().json; const R = $('Route').first().json;\nreturn [{ json: { chat_id: R.chat_id, text: r.msg || 'OK' } }];\n"
       },
-      "id": "ae4ddb04-7b2c-4738-a4cd-6c9c204c5689",
+      "id": "b31c8744-892e-4594-ae2c-b71fcabd7fbc",
       "name": "Start Reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -296,7 +296,7 @@
           "timeout": 20000
         }
       },
-      "id": "35eed2a3-03ad-4b20-ba1f-d27c1840cfc7",
+      "id": "f6ade0be-b2d6-4811-a3c1-5e575d8382b4",
       "name": "Telegram: Start Reply",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -308,9 +308,9 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst R = $('Route').first().json; const cfg = $('Config').first().json;\nreturn [{ json: { chat_id: R.chat_id, text: 'ಈ ಬಾಟ್ WhatsApp ಸೂಚನೆಗಳಿಗೆ ಮಾತ್ರ. ಪೂರ್ಣ ಲಿಸ್ಟ್: ' + cfg.PAGE_URL } }];\n"
+        "jsCode": "\nconst R = $('Route').first().json; const cfg = $('Config').first().json;\nreturn [{ json: { chat_id: R.chat_id, text: 'This bot only sends WhatsApp alerts. Full list: ' + cfg.PAGE_URL } }];\n"
       },
-      "id": "2096be32-e46a-4c4f-92f4-54ac1b2b46f8",
+      "id": "da427a8e-37b9-4350-8fa7-e6e5434376dc",
       "name": "Other Reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -330,7 +330,7 @@
           "timeout": 20000
         }
       },
-      "id": "5372734c-1aa9-4d53-b39f-f5b0d5d260e4",
+      "id": "bf03eca7-0cf0-4ecd-9415-9d190ac882e9",
       "name": "Telegram: Other Reply",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -366,7 +366,7 @@
           "timeout": 20000
         }
       },
-      "id": "f7e4e4fa-3e81-4f67-a68e-ff4653d75df6",
+      "id": "41b3e087-e212-4ed0-8246-664f65b5a931",
       "name": "Take Draft",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -395,7 +395,7 @@
           },
           "conditions": [
             {
-              "id": "7b2f01ee-a2e2-4c62-b4b3-5f3325169549",
+              "id": "87799e17-1ae8-4fef-a63c-d7acd850f0fa",
               "leftValue": "={{ $json.ok === true && $json.do === 'send' }}",
               "rightValue": "",
               "operator": {
@@ -410,7 +410,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "dead0e97-f471-407c-93d1-83a3acd4cbf0",
+      "id": "b86cd81d-1eb8-4483-bbd1-01558343e206",
       "name": "Send Now?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -439,7 +439,7 @@
           "timeout": 20000
         }
       },
-      "id": "c2c6107d-aff7-4196-8073-5ce9d104e367",
+      "id": "9d602af9-9fc2-4437-b573-d68d522c98d6",
       "name": "Send Via WhatsApp API",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -453,7 +453,7 @@
       "parameters": {
         "jsCode": "\nconst r = $input.first().json; const R = $('Route').first().json;\nconst ok = !r.error && r.status !== 'failed' && (r.id || r.wamid);\nreturn [{ json: { p: { draft_id: R.draft_id, ok: !!ok, wa_message_id: r.wamid || r.id || null,\n                       error: ok ? null : JSON.stringify(r.error || r).slice(0, 400) } } }];\n"
       },
-      "id": "23d31ec4-7f68-4949-9149-a3a837492759",
+      "id": "de253713-1c50-4533-8560-0535088d2a84",
       "name": "Send Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -488,7 +488,7 @@
           "timeout": 20000
         }
       },
-      "id": "747f9fa5-8ee1-4ef3-9f6c-a9cab9fed614",
+      "id": "5407694c-b343-43a1-a339-ce1087cbe049",
       "name": "Log Sent Reply",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -508,9 +508,9 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst R = $('Route').first().json; const ok = $('Send Result').first().json.p.ok;\nconst now = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });\nreturn [{ json: { query_id: R.query_id, chat_id: R.chat_id, message_id: R.message_id,\n  answer: ok ? '✅ ಕಳುಹಿಸಲಾಗಿದೆ' : '⚠️ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ. WhatsApp app ಇಂದ ಕಳುಹಿಸಿ.',\n  new_text: (R.old_text + '\\n\\n' + (ok ? '✅ ಕಳುಹಿಸಲಾಗಿದೆ ' + now : '⚠️ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ')).slice(0, 4000) } }];\n"
+        "jsCode": "\nconst R = $('Route').first().json; const ok = $('Send Result').first().json.p.ok;\nconst now = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });\nreturn [{ json: { query_id: R.query_id, chat_id: R.chat_id, message_id: R.message_id,\n  answer: ok ? '✅ Sent' : '⚠️ Could not send. Send it from your WhatsApp app.',\n  new_text: (R.old_text + '\\n\\n' + (ok ? '✅ Sent ' + now : '⚠️ Could not send')).slice(0, 4000) } }];\n"
       },
-      "id": "99aae26a-8423-4573-bafd-747bf88edf84",
+      "id": "f683c0cb-d290-420f-a601-7d805313e576",
       "name": "Sent Text",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -521,9 +521,9 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst r = $input.first().json; const R = $('Route').first().json;\nconst skipped = r.ok === true && r.do === 'skip';\nreturn [{ json: { query_id: R.query_id, chat_id: R.chat_id, message_id: R.message_id,\n  answer: String(r.msg || 'OK').slice(0, 190),\n  new_text: (R.old_text + '\\n\\n' + (skipped ? '✖️ ಬಿಡಲಾಗಿದೆ' : 'ℹ️ ' + (r.msg || ''))).slice(0, 4000) } }];\n"
+        "jsCode": "\nconst r = $input.first().json; const R = $('Route').first().json;\nconst skipped = r.ok === true && r.do === 'skip';\nreturn [{ json: { query_id: R.query_id, chat_id: R.chat_id, message_id: R.message_id,\n  answer: String(r.msg || 'OK').slice(0, 190),\n  new_text: (R.old_text + '\\n\\n' + (skipped ? '✖️ Skipped' : 'ℹ️ ' + (r.msg || ''))).slice(0, 4000) } }];\n"
       },
-      "id": "e87d5f9c-0bf0-4068-9854-23e525f86a35",
+      "id": "a7cb4e1f-a592-4edd-b3c1-ac7e4e33eecb",
       "name": "Not Sent Text",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -543,7 +543,7 @@
           "timeout": 20000
         }
       },
-      "id": "533c4c75-a1e6-47ca-a5a2-5255dd589043",
+      "id": "b59288e6-9b29-4eb6-8248-3df8f0b5be8d",
       "name": "Answer Button",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -557,7 +557,7 @@
       "parameters": {
         "jsCode": "\n// The answer node returns Telegram's reply; take our texts from whichever branch ran.\nconst src = $('Sent Text').isExecuted ? $('Sent Text').first().json : $('Not Sent Text').first().json;\nreturn [{ json: src }];\n"
       },
-      "id": "31035aef-f99e-46b8-8dfb-77618c3257ff",
+      "id": "4b2ad5c6-89e7-4273-b0e4-69ae35c95a46",
       "name": "Keep Text",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -577,7 +577,7 @@
           "timeout": 20000
         }
       },
-      "id": "fb3d3846-4df0-472f-bd9b-5b2da1075b05",
+      "id": "f25904a3-5d0c-4722-9bd8-51288ddb5db1",
       "name": "Update Telegram Message",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,

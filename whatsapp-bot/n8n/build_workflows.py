@@ -117,8 +117,8 @@ def tg_send(wf, name, pos, buttons=False):
     kb = ""
     if buttons:
         kb = (", reply_markup: { inline_keyboard: ["
-              "[{ text: '✅ ಕಳುಹಿಸಿ (Send)', callback_data: 'send:' + $json.draft_id }, { text: '✖️ ಬೇಡ', callback_data: 'skip:' + $json.draft_id }],"
-              "[{ text: '📱 WhatsApp ನಲ್ಲಿ ತೆರೆಯಿರಿ', url: $json.wa_link }]] }")
+              "[{ text: '✅ Send', callback_data: 'send:' + $json.draft_id }, { text: '✖️ Skip', callback_data: 'skip:' + $json.draft_id }],"
+              "[{ text: '📱 Open in WhatsApp', url: $json.wa_link }]] }")
     return tg_call(wf, name, "sendMessage",
                    "{ chat_id: $json.chat_id, text: $json.text, parse_mode: 'HTML', disable_web_page_preview: true" + kb + " }", pos)
 
@@ -265,9 +265,9 @@ try {
 if (!ai) {
   ai = { name: null, product: null, product_id: null, category: null, brand: null, size: null, colour: null,
          budget: null, language: 'mixed', intent: 'other', status: 'warm', needs_human: true,
-         handover_reason: 'AI ಉತ್ತರ ಸಿಗಲಿಲ್ಲ (' + err + ')', image_description: null,
+         handover_reason: 'No AI answer (' + err + ')', image_description: null,
          reply_topic: 'handover', reply_text: null,
-         summary_kannada: 'ಹೊಸ ಮೆಸೇಜ್ ಬಂದಿದೆ. ದಯವಿಟ್ಟು ನೀವೇ ನೋಡಿ.' };
+         summary_kannada: 'New message. Please check it yourself.' };
 }
 return [{ json: { p: { message_id: P.message_id, ai } } }];
 """, [2860, 300])
@@ -287,7 +287,7 @@ const s = $('Save AI Result').first().json;
 const sent = $('Auto Send Result').first().json.p.ok;
 if (!s.telegram_chat_id) return [];
 const n = s.notify || {};
-const text = `${sent ? '🤖 ಬಾಟ್ ಉತ್ತರ ಕಳುಹಿಸಿದೆ' : '⚠️ ಬಾಟ್ ಉತ್ತರ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ'}\n` +
+const text = `${sent ? '🤖 Bot replied' : '⚠️ Bot reply could not be sent'}\n` +
   `👤 ${esc(n.customer)} (${fmtPhone(n.phone)})\n💬 ${esc(n.customer_text)}\n\n↪️ ${esc(s.reply_text)}`;
 return [{ json: { chat_id: s.telegram_chat_id, text } }];
 """, [4180, 120])
@@ -298,16 +298,16 @@ const s = $input.first().json;
 if (!s.telegram_chat_id) return [];
 const n = s.notify || {};
 const head = [
-  n.bulk ? '📦📦 <b>ಬಲ್ಕ್ ಆರ್ಡರ್' + (n.qty ? ' – ' + n.qty + ' ಪೀಸ್' : '') + '</b>' : null,
+  n.bulk ? '📦📦 <b>BULK ORDER' + (n.qty ? ' – ' + n.qty + ' pcs' : '') + '</b>' : null,
   n.status === 'hot' ? '🔥 HOT' : '🙂 WARM',
   n.source === 'ad' ? '📣 Ad' : null,
-  n.repeat ? '🔁 ಹಳೆಯ ಗ್ರಾಹಕ' : '🆕 ಹೊಸ ಗ್ರಾಹಕ',
+  n.repeat ? '🔁 Returning customer' : '🆕 New customer',
 ].filter(Boolean).join(' · ');
 let stock = '';
-if (n.product && n.in_stock === false) stock = `\n📦 ${esc(n.product)} ${esc(n.size || '')}: ❌ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಸ್ಟಾಕ್ ಇಲ್ಲ → Restock ಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ`;
-else if (n.product && n.in_stock === true) stock = `\n📦 ${esc(n.product)} ${esc(n.size || '')}: ✅ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಸ್ಟಾಕ್ ಇದೆ`;
-const human = s.action === 'handover' ? `\n⚠️ <b>ನೀವೇ ನೋಡಬೇಕು:</b> ${esc(n.reason || '')}` : '';
-const draft = s.reply_text ? `\n\n✍️ <b>ಡ್ರಾಫ್ಟ್ ಉತ್ತರ:</b>\n${esc(s.reply_text)}${s.image_url ? '\n📷 + ವೆಬ್‌ಸೈಟ್ ಪ್ರಾಡಕ್ಟ್ ಫೋಟೋ' : ''}` : '';
+if (n.product && n.in_stock === false) stock = `\n📦 ${esc(n.product)} ${esc(n.size || '')}: ❌ out of stock on website → added to Restock list`;
+else if (n.product && n.in_stock === true) stock = `\n📦 ${esc(n.product)} ${esc(n.size || '')}: ✅ in stock on website`;
+const human = s.action === 'handover' ? `\n⚠️ <b>Needs you:</b> ${esc(n.reason || '')}` : '';
+const draft = s.reply_text ? `\n\n✍️ <b>Suggested reply:</b>\n${esc(s.reply_text)}${s.image_url ? '\n📷 + website product photo' : ''}` : '';
 const text = (`${head}\n👤 <b>${esc(n.customer)}</b> (${fmtPhone(n.phone)})\n💬 ${esc(n.customer_text)}` +
   `\n📝 ${esc(n.summary || '')}${stock}${human}${draft}`).slice(0, 3900);
 const wa_link = 'https://wa.me/' + n.phone + (s.reply_text ? '?text=' + encodeURIComponent(String(s.reply_text).slice(0, 1500)) : '');
@@ -369,7 +369,7 @@ return [{ json: { chat_id: R.chat_id, text: r.msg || 'OK' } }];
 tg_send(t, "Telegram: Start Reply", [1320, 100])
 code(t, "Other Reply", r"""
 const R = $('Route').first().json; const cfg = $('Config').first().json;
-return [{ json: { chat_id: R.chat_id, text: 'ಈ ಬಾಟ್ WhatsApp ಸೂಚನೆಗಳಿಗೆ ಮಾತ್ರ. ಪೂರ್ಣ ಲಿಸ್ಟ್: ' + cfg.PAGE_URL } }];
+return [{ json: { chat_id: R.chat_id, text: 'This bot only sends WhatsApp alerts. Full list: ' + cfg.PAGE_URL } }];
 """, [880, 520])
 tg_send(t, "Telegram: Other Reply", [1100, 520])
 rpc(t, "Take Draft", "wa_take_draft", "={{ JSON.stringify({ p_draft: $json.draft_id, p_chat: $json.chat_id, p_do: $json.act === 'send' ? 'send' : 'skip' }) }}", [880, 300])
@@ -386,15 +386,15 @@ code(t, "Sent Text", r"""
 const R = $('Route').first().json; const ok = $('Send Result').first().json.p.ok;
 const now = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
 return [{ json: { query_id: R.query_id, chat_id: R.chat_id, message_id: R.message_id,
-  answer: ok ? '✅ ಕಳುಹಿಸಲಾಗಿದೆ' : '⚠️ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ. WhatsApp app ಇಂದ ಕಳುಹಿಸಿ.',
-  new_text: (R.old_text + '\n\n' + (ok ? '✅ ಕಳುಹಿಸಲಾಗಿದೆ ' + now : '⚠️ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ')).slice(0, 4000) } }];
+  answer: ok ? '✅ Sent' : '⚠️ Could not send. Send it from your WhatsApp app.',
+  new_text: (R.old_text + '\n\n' + (ok ? '✅ Sent ' + now : '⚠️ Could not send')).slice(0, 4000) } }];
 """, [1980, 220])
 code(t, "Not Sent Text", r"""
 const r = $input.first().json; const R = $('Route').first().json;
 const skipped = r.ok === true && r.do === 'skip';
 return [{ json: { query_id: R.query_id, chat_id: R.chat_id, message_id: R.message_id,
   answer: String(r.msg || 'OK').slice(0, 190),
-  new_text: (R.old_text + '\n\n' + (skipped ? '✖️ ಬಿಡಲಾಗಿದೆ' : 'ℹ️ ' + (r.msg || ''))).slice(0, 4000) } }];
+  new_text: (R.old_text + '\n\n' + (skipped ? '✖️ Skipped' : 'ℹ️ ' + (r.msg || ''))).slice(0, 4000) } }];
 """, [1320, 400])
 tg_call(t, "Answer Button", "answerCallbackQuery",
         "{ callback_query_id: $json.query_id, text: $json.answer, show_alert: false }", [2200, 300])
@@ -445,16 +445,16 @@ const line = (x, extra) => `• <b>${esc(x.who)}</b> ${fmtPhone(x.phone)}${x.rep
   (x.wants ? `\n   ${esc(x.wants)}` : '') + (extra ? `\n   ${extra}` : '') +
   `\n   👉 https://wa.me/${x.phone}`;
 const sec = (title, arr, fn, max = 12) => arr && arr.length ?
-  `\n\n<b>${title} (${arr.length})</b>\n` + arr.slice(0, max).map(fn).join('\n') + (arr.length > max ? `\n…ಇನ್ನೂ ${arr.length - max}` : '') : '';
-let text = `🌅 <b>ಇಂದಿನ WhatsApp Follow-up</b> · ${esc(d.generated_at)}`;
-text += sec('📦 ಬಲ್ಕ್ ಆರ್ಡರ್ (ಮೊದಲು ನೋಡಿ)', d.bulk, x => line(x, (x.qty ? '<b>' + x.qty + ' ಪೀಸ್</b> · ' : '') + esc(x.summary || '') + (x.waiting ? ' · ⏳ ಉತ್ತರ ಬಾಕಿ' : '')));
-text += sec('⚠️ ನೀವೇ ಉತ್ತರಿಸಬೇಕು', d.needs_you, x => line(x, esc(x.reason || x.summary || '')));
-text += sec('⏳ ಉತ್ತರ ಬಾಕಿ', d.waiting, x => line(x, esc(x.summary || '')));
-text += sec('🔔 Follow-up ಮಾಡಿ (ಉತ್ತರಿಸಿಲ್ಲ)', d.follow_up, x => line(x, 'ಕೊನೆಯ ಉತ್ತರ: ' + esc(x.last_reply)));
-text += sec('📦 ಸ್ಟಾಕ್ ಬಂದಿದೆ – ಇವರಿಗೆ ತಿಳಿಸಿ', d.restock, x =>
-  `• <b>${esc(x.who)}</b> ${fmtPhone(x.phone)}\n   ಕೇಳಿದ್ದು: ${esc(x.asked_for)} ${esc(x.size || '')} (${esc(x.asked)})\n   ಈಗ: ${esc(x.now_available)} ₹${esc(x.price)}\n   👉 https://wa.me/${x.phone}?text=${encodeURIComponent('Namaskara sir 🙏 Neevu keliddha ' + (x.asked_for || '') + ' ' + (x.size || '') + ' size stock bandide. Order: ' + x.link)}`);
-if (!(d.bulk || []).length && !d.needs_you.length && !d.waiting.length && !d.follow_up.length && !d.restock.length) text += '\n\n✅ ಇಂದು ಬಾಕಿ ಏನೂ ಇಲ್ಲ.';
-text += `\n\n📋 ಪೂರ್ಣ ಲಿಸ್ಟ್: ${cfg.PAGE_URL}`;
+  `\n\n<b>${title} (${arr.length})</b>\n` + arr.slice(0, max).map(fn).join('\n') + (arr.length > max ? `\n…and ${arr.length - max} more` : '') : '';
+let text = `🌅 <b>Today's WhatsApp follow-ups</b> · ${esc(d.generated_at)}`;
+text += sec('📦 Bulk orders (check first)', d.bulk, x => line(x, (x.qty ? '<b>' + x.qty + ' pcs</b> · ' : '') + esc(x.summary || '') + (x.waiting ? ' · ⏳ waiting for reply' : '')));
+text += sec('⚠️ Needs your reply', d.needs_you, x => line(x, esc(x.reason || x.summary || '')));
+text += sec('⏳ Waiting for reply', d.waiting, x => line(x, esc(x.summary || '')));
+text += sec('🔔 Follow up (no answer yet)', d.follow_up, x => line(x, 'Last reply: ' + esc(x.last_reply)));
+text += sec('📦 Back in stock – notify these customers', d.restock, x =>
+  `• <b>${esc(x.who)}</b> ${fmtPhone(x.phone)}\n   Asked for: ${esc(x.asked_for)} ${esc(x.size || '')} (${esc(x.asked)})\n   Now: ${esc(x.now_available)} ₹${esc(x.price)}\n   👉 https://wa.me/${x.phone}?text=${encodeURIComponent('Namaskara sir 🙏 Neevu keliddha ' + (x.asked_for || '') + ' ' + (x.size || '') + ' size stock bandide. Order: ' + x.link)}`);
+if (!(d.bulk || []).length && !d.needs_you.length && !d.waiting.length && !d.follow_up.length && !d.restock.length) text += '\n\n✅ All clear today.';
+text += `\n\n📋 Full list: ${cfg.PAGE_URL}`;
 return [{ json: { chat_id: d.telegram_chat_id, text: text.slice(0, 4000) } }];
 """, [880, 200])
 tg_send(r, "Telegram: Daily List", [1100, 200])
@@ -462,16 +462,16 @@ rpc(r, "Weekly Report", "wa_weekly", "={{ JSON.stringify({}) }}", [660, 460])
 code(r, "Format Weekly Report", JS_ESC + r"""
 const d = $input.first().json; const cfg = $('Config').first().json;
 if (!d.telegram_chat_id) return [];
-const src = { ad: '📣 Instagram Ad', organic: '🙂 ನೇರ (organic)', unknown: '❓ ಗೊತ್ತಿಲ್ಲ' };
+const src = { ad: '📣 Instagram Ad', organic: '🙂 Direct', unknown: '❓ Unknown' };
 const st = d.by_status || {};
-let t = `📊 <b>ವಾರದ WhatsApp ರಿಪೋರ್ಟ್</b> · ${esc(d.from)} – ${esc(d.to)}\n\n`;
-t += `ಒಟ್ಟು ಚಾಟ್: <b>${d.chats}</b> · 🔥 Hot ${st.hot || 0} · 🙂 Warm ${st.warm || 0} · 🧊 Cold ${st.cold || 0} · ✅ Bought ${st.bought || 0} · ❌ Lost ${st.lost || 0}\n`;
-t += `🔁 ಹಳೆಯ ಗ್ರಾಹಕರು: ${d.repeat_customers} · 📦 ಬಲ್ಕ್ ವಿಚಾರಣೆ: ${d.bulk_chats || 0} · 💰 WhatsApp ಮಾರಾಟ: ₹${d.sales_total}\n`;
-t += `\n<b>ಎಲ್ಲಿಂದ ಬಂದರು</b>\n` + (d.by_source || []).map(s =>
-  `• ${src[s.source] || s.source}: ${s.chats} ಚಾಟ್ → ${s.bought} ಖರೀದಿ (${s.chats ? Math.round(100 * s.bought / s.chats) : 0}%) ₹${s.sales}`).join('\n');
-t += `\n\n<b>ಹೆಚ್ಚು ಕೇಳಿದ ಪ್ರಾಡಕ್ಟ್</b>\n` + ((d.top_products || []).map(p => `• ${esc(p.product)} – ${p.asks}`).join('\n') || '—');
-t += `\n\n<b>ಹೆಚ್ಚು ಕೇಳಿದ ಸೈಜ್</b>\n` + ((d.top_sizes || []).map(p => `${esc(p.size)} (${p.asks})`).join(' · ') || '—');
-t += `\n\n<b>ಸ್ಟಾಕ್ ಇಲ್ಲದೆ ಕಳೆದುಕೊಂಡದ್ದು (Unmet demand)</b>\n` + ((d.unmet || []).map(u => `• ${esc(u.product)} ${esc(u.size || '')} – ${u.people} ಜನ`).join('\n') || '—');
+let t = `📊 <b>Weekly WhatsApp report</b> · ${esc(d.from)} – ${esc(d.to)}\n\n`;
+t += `Total chats: <b>${d.chats}</b> · 🔥 Hot ${st.hot || 0} · 🙂 Warm ${st.warm || 0} · 🧊 Cold ${st.cold || 0} · ✅ Bought ${st.bought || 0} · ❌ Lost ${st.lost || 0}\n`;
+t += `🔁 Returning: ${d.repeat_customers} · 📦 Bulk inquiries: ${d.bulk_chats || 0} · 💰 WhatsApp sales: ₹${d.sales_total}\n`;
+t += `\n<b>Where customers came from</b>\n` + (d.by_source || []).map(s =>
+  `• ${src[s.source] || s.source}: ${s.chats} chats → ${s.bought} bought (${s.chats ? Math.round(100 * s.bought / s.chats) : 0}%) ₹${s.sales}`).join('\n');
+t += `\n\n<b>Most asked products</b>\n` + ((d.top_products || []).map(p => `• ${esc(p.product)} – ${p.asks}`).join('\n') || '—');
+t += `\n\n<b>Most asked sizes</b>\n` + ((d.top_sizes || []).map(p => `${esc(p.size)} (${p.asks})`).join(' · ') || '—');
+t += `\n\n<b>Lost sales – out of stock</b>\n` + ((d.unmet || []).map(u => `• ${esc(u.product)} ${esc(u.size || '')} – ${u.people} people`).join('\n') || '—');
 t += `\n\n📋 ${cfg.PAGE_URL}`;
 return [{ json: { chat_id: d.telegram_chat_id, text: t.slice(0, 4000) } }];
 """, [880, 460])
