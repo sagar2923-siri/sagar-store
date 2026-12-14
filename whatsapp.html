@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#075e54">
+<title>WhatsApp ಗ್ರಾಹಕರು · Sagar Garments</title>
+<link rel="icon" href="icons/admin-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { --g:#075e54; --g2:#25d366; --ink:#1b1f4b; --mut:#64748b; --bg:#f1f5f9; --line:#e2e8f0; --hot:#dc2626; --warm:#d97706; --cold:#2563eb; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Noto Sans Kannada","Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); padding-bottom:76px; }
+  header { position:sticky; top:0; z-index:5; background:var(--g); color:#fff; padding:12px 14px; display:flex; align-items:center; gap:10px; }
+  header h1 { font-size:17px; margin:0; flex:1; }
+  header a { color:#fff; text-decoration:none; font-size:13px; opacity:.9; }
+  main { padding:12px; max-width:720px; margin:0 auto; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px; margin:0 0 10px; }
+  .sec { font-weight:800; font-size:15px; margin:16px 2px 8px; display:flex; align-items:center; gap:6px; }
+  .sec .n { background:var(--ink); color:#fff; border-radius:99px; font-size:12px; padding:1px 8px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .who { font-weight:800; }
+  .mut { color:var(--mut); font-size:13px; }
+  .pill { display:inline-block; font-size:11px; font-weight:800; border-radius:99px; padding:2px 8px; margin-right:4px; background:#e2e8f0; color:#334155; }
+  .p-hot { background:#fee2e2; color:var(--hot); } .p-warm { background:#fef3c7; color:var(--warm); }
+  .p-cold { background:#dbeafe; color:var(--cold); } .p-bought { background:#dcfce7; color:#15803d; } .p-lost { background:#f1f5f9; color:#64748b; }
+  .p-ad { background:#ede9fe; color:#6d28d9; } .p-rep { background:#e0f2fe; color:#0369a1; }
+  .draft { background:#f0fdf4; border:1px dashed #86efac; border-radius:10px; padding:8px 10px; margin-top:8px; white-space:pre-wrap; font-size:14px; }
+  .warn { background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:6px 10px; margin-top:6px; font-size:13px; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button, .btn { font:inherit; font-weight:800; font-size:14px; border:0; border-radius:10px; padding:10px 12px; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; justify-content:center; }
+  .b-wa { background:var(--g2); color:#fff; flex:1; } .b-dark { background:var(--ink); color:#fff; } .b-light { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .b-red { background:#fee2e2; color:#b91c1c; } .b-sm { padding:6px 10px; font-size:13px; }
+  input, select, textarea { font:inherit; width:100%; border:1px solid #cbd5e1; border-radius:10px; padding:10px; background:#fff; color:var(--ink); }
+  label { display:block; font-weight:700; font-size:13px; margin:10px 0 4px; }
+  .chips { display:flex; gap:6px; overflow-x:auto; padding:2px 0 8px; }
+  .chip { background:#fff; border:1px solid var(--line); color:var(--ink); border-radius:99px; padding:6px 12px; font-size:13px; white-space:nowrap; }
+  .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  nav { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--line); display:flex; z-index:6; padding-bottom:env(safe-area-inset-bottom); }
+  nav button { flex:1; background:none; border-radius:0; flex-direction:column; gap:0; padding:8px 2px; font-size:11px; color:var(--mut); }
+  nav button span { font-size:20px; } nav button.on { color:var(--g); }
+  .empty { text-align:center; color:var(--mut); padding:18px; }
+  .sheet { position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:20; display:none; align-items:flex-end; }
+  .sheet.on { display:flex; }
+  .sheet > div { background:var(--bg); width:100%; max-width:720px; margin:0 auto; max-height:92vh; overflow:auto; border-radius:18px 18px 0 0; padding:14px; }
+  .msg { max-width:85%; border-radius:12px; padding:7px 10px; margin:6px 0; white-space:pre-wrap; font-size:14px; }
+  .m-in { background:#fff; border:1px solid var(--line); } .m-out { background:#dcf8c6; margin-left:auto; }
+  .m-meta { font-size:11px; color:var(--mut); margin-top:2px; }
+  .toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:99px; z-index:30; font-weight:700; display:none; max-width:90%; text-align:center; }
+  .stat { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .stat div { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; }
+  .stat b { display:block; font-size:20px; }
+  .switch { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .switch:last-child { border:0; }
+  .tok { font-family:ui-monospace,monospace; word-break:break-all; background:#0f172a; color:#a7f3d0; padding:10px; border-radius:10px; font-size:13px; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>💬 WhatsApp ಗ್ರಾಹಕರು</h1>
+  <a href="admin.html">Admin ›</a>
+</header>
+
+<main>
+  <!-- LOGIN -->
+  <section id="vLogin" class="hidden">
+    <div class="card">
+      <p class="who">Admin ಲಾಗಿನ್</p>
+      <p class="mut">Admin ಪೇಜ್‌ನ ಅದೇ ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್.</p>
+      <label>Email</label><input id="lgEmail" type="email" autocomplete="username">
+      <label>Password</label><input id="lgPass" type="password" autocomplete="current-password">
+      <div class="btns"><button class="b-dark" style="flex:1" onclick="login()">ಲಾಗಿನ್</button></div>
+      <p id="lgErr" class="warn hidden"></p>
+    </div>
+  </section>
+
+  <!-- TODAY -->
+  <section id="vToday" class="hidden">
+    <div class="row"><p class="mut" style="flex:1;margin:4px 2px" id="todayAt"></p><button class="b-light b-sm" onclick="loadToday()">↻ Refresh</button></div>
+    <div id="todayBody"></div>
+  </section>
+
+  <!-- CHATS -->
+  <section id="vChats" class="hidden">
+    <input id="chatSearch" placeholder="🔍 ಹೆಸರು ಅಥವಾ ಮೊಬೈಲ್ ನಂಬರ್" oninput="debounceChats()">
+    <div class="chips" id="chatChips" style="margin-top:8px"></div>
+    <div id="chatList"></div>
+  </section>
+
+  <!-- RESTOCK -->
+  <section id="vRestock" class="hidden">
+    <p class="mut">ಗ್ರಾಹಕರು ಕೇಳಿದ, ಆದರೆ ಸ್ಟಾಕ್ ಇಲ್ಲದ ಪ್ರಾಡಕ್ಟ್‌ಗಳು. ಸ್ಟಾಕ್ ಬಂದ ಮೇಲೆ "ತಿಳಿಸಿ" ಒತ್ತಿ – WhatsApp app ಇಂದ ಉಚಿತವಾಗಿ ಹೋಗುತ್ತದೆ.</p>
+    <div id="restockBody"></div>
+  </section>
+
+  <!-- REPORT -->
+  <section id="vReport" class="hidden">
+    <div class="chips" id="repChips"></div>
+    <div id="repBody"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="vSettings" class="hidden">
+    <div class="card">
+      <p class="who">🤖 ಬಾಟ್</p>
+      <div class="switch"><div><b>ಬಾಟ್ ಆನ್</b><div class="mut">ಆಫ್ ಮಾಡಿದರೆ ಮೆಸೇಜ್ ಸೇವ್ ಆಗುತ್ತದೆ, ಆದರೆ AI ಉತ್ತರ/ಡ್ರಾಫ್ಟ್ ಇಲ್ಲ</div></div><input type="checkbox" id="sBot" style="width:auto;transform:scale(1.4)"></div>
+      <div class="switch"><div><b>ಉತ್ತರದ ಲೆವೆಲ್</b><div class="mut">Level 1: ಎಲ್ಲಾ ಉತ್ತರ ನಿಮಗೆ ಡ್ರಾಫ್ಟ್ ಆಗಿ ಬರುತ್ತದೆ, ನೀವೇ ಕಳುಹಿಸುತ್ತೀರಿ.<br>Level 2: ಸುರಕ್ಷಿತ ಪ್ರಶ್ನೆಗಳಿಗೆ (ವಿಳಾಸ, ಬ್ರಾಂಡ್, ಆಫರ್, ಯಾವ ಸೈಜ್ ಬೇಕು, ಅಡ್ರೆಸ್ ಕೇಳುವುದು) ಬಾಟ್ ತಾನೇ ಉತ್ತರಿಸುತ್ತದೆ. ಬೆಲೆ ಚೌಕಾಸಿ, ಪೇಮೆಂಟ್, ದೂರು, ರಿಟರ್ನ್ ಯಾವಾಗಲೂ ನಿಮಗೆ.</div></div>
+        <select id="sLevel" style="width:110px"><option value="1">Level 1</option><option value="2">Level 2</option></select></div>
+      <div class="switch"><div><b>ವೆಬ್‌ಸೈಟ್ ಬೆಲೆ/ಸ್ಟಾಕ್ ಲೈನ್</b><div class="mut">ಆನ್ ಮಾಡಿದರೆ ಉತ್ತರದ ಕೆಳಗೆ ವೆಬ್‌ಸೈಟ್‌ನ ನಿಜವಾದ ಬೆಲೆ, ಸೈಜ್ ಮತ್ತು ಆರ್ಡರ್ ಲಿಂಕ್ ಸೇರುತ್ತದೆ (AI ಬರೆಯುವುದಿಲ್ಲ, ಡೇಟಾಬೇಸ್‌ನಿಂದ). ವೆಬ್‌ಸೈಟ್ ಸ್ಟಾಕ್ ಸರಿಯಾಗಿದ್ದರೆ ಮಾತ್ರ ಆನ್ ಮಾಡಿ.</div></div><input type="checkbox" id="sCatalog" style="width:auto;transform:scale(1.4)"></div>
+    </div>
+    <div class="card">
+      <p class="who">🏪 ಅಂಗಡಿ ಮಾಹಿತಿ (ಬಾಟ್ ಇದನ್ನೇ ಹೇಳುತ್ತದೆ)</p>
+      <label>ಅಂಗಡಿ ಸಮಯ (Shop timing)</label><input id="sTiming" placeholder="Mon–Sun 10 AM – 9 PM">
+      <label>ವಿಳಾಸ</label><input id="sAddress">
+      <label>Google Maps ಲಿಂಕ್</label><input id="sMaps" placeholder="https://maps.app.goo.gl/...">
+      <label>ಆಫರ್</label><textarea id="sOffer" rows="2"></textarea>
+      <label>ಬ್ರಾಂಡ್ / ಪ್ರಾಡಕ್ಟ್</label><textarea id="sBrands" rows="2"></textarea>
+      <label>ಎಷ್ಟು ಗಂಟೆ ಉತ್ತರ ಬರದಿದ್ದರೆ COLD</label><input id="sCold" type="number" min="12" max="240">
+      <div class="btns"><button class="b-dark" style="flex:1" onclick="saveSettings()">💾 Save</button></div>
+    </div>
+    <div class="card">
+      <p class="who">🔔 Telegram ಸೂಚನೆಗಳು</p>
+      <p class="mut" id="tgStatus"></p>
+      <div class="btns"><button class="b-red b-sm hidden" id="tgReset" onclick="resetTelegram()">ಬೇರೆ Telegram ಗೆ ಬದಲಾಯಿಸಿ</button></div>
+    </div>
+    <div class="card">
+      <p class="who">🔐 n8n ಸಂಪರ್ಕ (Setup)</p>
+      <p class="mut" id="botStatus"></p>
+      <label>1. n8n ಗೆ Bot Token</label>
+      <p class="mut">"ಹೊಸ Token" ಒತ್ತಿ, Copy ಮಾಡಿ, n8n › Credentials › <b>SG Supabase Bot Token</b> › Value ಗೆ ಪೇಸ್ಟ್ ಮಾಡಿ. Token ಒಂದೇ ಸಲ ಕಾಣುತ್ತದೆ. ಹೊಸದು ಮಾಡಿದರೆ ಹಳೆಯದು ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ.</p>
+      <div id="tokBox" class="hidden"><div class="tok" id="tokVal"></div><div class="btns"><button class="b-dark b-sm" onclick="copyText(document.getElementById('tokVal').textContent)">📋 Copy</button></div></div>
+      <div class="btns"><button class="b-light b-sm" onclick="newToken()">🔑 ಹೊಸ Token ಮಾಡಿ</button></div>
+      <label>2. YCloud Webhook URL (YCloud ನಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ)</label>
+      <div class="tok" id="hookUrl">https://n8n.sagargarments.in/webhook/sg-whatsapp-in</div>
+      <div class="btns"><button class="b-dark b-sm" onclick="copyText(document.getElementById('hookUrl').textContent)">📋 Copy</button></div>
+      <label>3. YCloud Webhook Secret</label>
+      <input id="whSecret" placeholder="YCloud › Developers › Webhooks › Secret" autocomplete="off">
+      <div class="btns"><button class="b-dark b-sm" onclick="saveSecret()">💾 Secret Save</button></div>
+    </div>
+    <div class="btns"><button class="b-light" style="flex:1" onclick="logout()">🚪 Logout</button></div>
+  </section>
+</main>
+
+<nav id="nav" class="hidden">
+  <button data-v="Today" class="on" onclick="go('Today')"><span>📋</span>ಇಂದು</button>
+  <button data-v="Chats" onclick="go('Chats')"><span>💬</span>ಚಾಟ್‌ಗಳು</button>
+  <button data-v="Restock" onclick="go('Restock')"><span>📦</span>ಸ್ಟಾಕ್ ಬಾಕಿ</button>
+  <button data-v="Report" onclick="go('Report')"><span>📊</span>ರಿಪೋರ್ಟ್</button>
+  <button data-v="Settings" onclick="go('Settings')"><span>⚙️</span>ಸೆಟ್ಟಿಂಗ್ಸ್</button>
+</nav>
+
+<div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = "https://gfvyasgyceysfprvxysj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const ST = { hot:"🔥 Hot", warm:"🙂 Warm", cold:"🧊 Cold", bought:"✅ ಖರೀದಿಸಿದರು", lost:"❌ Lost" };
+const SRC = { ad:"📣 Ad", organic:"🙂 ನೇರ", unknown:"❓" };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const fmtPhone = (p) => { p = String(p || ""); return p.length === 12 && p.startsWith("91") ? "+91 " + p.slice(2, 7) + " " + p.slice(7) : "+" + p; };
+const waLink = (phone, text) => "https://wa.me/" + phone + (text ? "?text=" + encodeURIComponent(text) : "");
+const when = (iso) => iso ? new Date(iso).toLocaleString("en-IN", { timeZone:"Asia/Kolkata", day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" }) : "";
+function toast(t) { const el = document.getElementById("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast._t); toast._t = setTimeout(() => el.style.display = "none", 2600); }
+function copyText(t) { navigator.clipboard.writeText(t).then(() => toast("📋 Copy ಆಯಿತು"), () => toast("Copy ಆಗಲಿಲ್ಲ – ಒತ್ತಿ ಹಿಡಿದು Copy ಮಾಡಿ")); }
+function fail(e) { console.error(e); toast("⚠️ " + (e && (e.message || e.error_description) || "Error")); }
+
+// ---------- auth ----------
+async function boot() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return show("Login");
+  document.getElementById("nav").classList.remove("hidden");
+  const v = (location.hash || "").replace("#", "");
+  go(["Today","Chats","Restock","Report","Settings"].includes(v) ? v : "Today");
+}
+async function login() {
+  const e = document.getElementById("lgErr"); e.classList.add("hidden");
+  const { error } = await sb.auth.signInWithPassword({ email: lgEmail.value.trim(), password: lgPass.value });
+  if (error) { e.textContent = "ಲಾಗಿನ್ ಆಗಲಿಲ್ಲ: " + error.message; e.classList.remove("hidden"); return; }
+  boot();
+}
+async function logout() { await sb.auth.signOut(); location.hash = ""; location.reload(); }
+
+function show(v) {
+  for (const s of document.querySelectorAll("main > section")) s.classList.add("hidden");
+  document.getElementById("v" + v).classList.remove("hidden");
+}
+function go(v) {
+  show(v); location.hash = v;
+  for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.v === v);
+  ({ Today: loadToday, Chats: loadChats, Restock: loadRestock, Report: () => loadReport(7), Settings: loadSettings })[v]();
+  window.scrollTo(0, 0);
+}
+
+// ---------- TODAY ----------
+function pills(x) {
+  return (x.status ? `<span class="pill p-${x.status}">${ST[x.status] || x.status}</span>` : "") +
+    (x.source === "ad" ? `<span class="pill p-ad">📣 Ad</span>` : "") +
+    (x.repeat ? `<span class="pill p-rep">🔁 ಹಳೆಯ ಗ್ರಾಹಕ</span>` : "");
+}
+function personCard(x, extra) {
+  return `<div class="card">
+    <div class="row"><div style="flex:1"><div class="who">${esc(x.who)}</div><div class="mut">${fmtPhone(x.phone)}${x.since ? " · " + esc(x.since) : ""}</div></div>
+      <button class="b-light b-sm" onclick="openChat('${x.conversation_id}')">ಚಾಟ್ ›</button></div>
+    <div style="margin-top:4px">${pills(x)}</div>
+    ${x.wants ? `<div style="margin-top:6px">🛍️ ${esc(x.wants)}</div>` : ""}
+    ${x.summary ? `<div class="mut" style="margin-top:2px">📝 ${esc(x.summary)}</div>` : ""}
+    ${extra || ""}
+  </div>`;
+}
+function restockCard(x) {
+  const text = `Namaskara sir 🙏 Neevu keliddha ${x.asked_for || ""}${x.size ? " " + x.size + " size" : ""} ee-ga stock bandide ✅\n${x.now_available || ""} – ₹${x.price}\nOrder: ${x.link}\n- Sagar Garments`;
+  return `<div class="card">
+    <div class="who">${esc(x.who)} <span class="mut">${fmtPhone(x.phone)}</span></div>
+    <div>ಕೇಳಿದ್ದು: <b>${esc(x.asked_for)} ${esc(x.size || "")}</b> ${x.colour ? "· " + esc(x.colour) : ""} <span class="mut">(${esc(x.asked)})</span></div>
+    <div>ಈಗ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ: ✅ ${esc(x.now_available)} ₹${esc(x.price)}</div>
+    <div class="btns"><a class="btn b-wa" href="${waLink(x.phone, text)}" target="_blank" onclick="markNotified('${x.unmet_id}')">📲 ತಿಳಿಸಿ</a></div>
+  </div>`;
+}
+async function loadToday() {
+  const box = document.getElementById("todayBody"); box.innerHTML = `<p class="empty">ಲೋಡ್ ಆಗುತ್ತಿದೆ…</p>`;
+  const { data, error } = await sb.rpc("wa_admin_today");
+  if (error) { box.innerHTML = `<p class="warn">${esc(error.message)}</p>`; return; }
+  document.getElementById("todayAt").textContent = "🕘 " + (data.generated_at || "");
+  const sec = (title, arr, fn) => `<div class="sec">${title} <span class="n">${arr.length}</span></div>` +
+    (arr.length ? arr.map(fn).join("") : `<p class="empty">ಏನೂ ಬಾಕಿ ಇಲ್ಲ ✅</p>`);
+  box.innerHTML =
+    sec("⚠️ ನೀವೇ ಉತ್ತರಿಸಬೇಕು", data.needs_you || [], (x) => personCard(x,
+      `<div class="warn">⚠️ ${esc(x.reason || "")}</div><div class="btns"><a class="btn b-wa" href="${waLink(x.phone)}" target="_blank">📱 WhatsApp ತೆರೆಯಿರಿ</a></div>`)) +
+    sec("⏳ ಉತ್ತರ ಬಾಕಿ", data.waiting || [], (x) => personCard(x,
+      (x.draft ? `<div class="draft">✍️ ${esc(x.draft)}</div>` : "") +
+      `<div class="btns"><a class="btn b-wa" href="${waLink(x.phone, x.draft)}" target="_blank">📲 ${x.draft ? "ಡ್ರಾಫ್ಟ್ ಕಳುಹಿಸಿ" : "WhatsApp ತೆರೆಯಿರಿ"}</a></div>`)) +
+    sec("🔔 Follow-up ಮಾಡಿ", data.follow_up || [], (x) => {
+      const t = `Namaskara sir 🙏 Neevu keliddha ${x.wants || "item"} bagge nenapisalu message maadide. Bekidre heli, naavu kalsthivi. - Sagar Garments`;
+      return personCard(x, `<div class="mut">ಕೊನೆಯ ಉತ್ತರ: ${esc(x.last_reply)} – ಗ್ರಾಹಕ ಮತ್ತೆ ಉತ್ತರಿಸಿಲ್ಲ</div>
+        <div class="btns"><a class="btn b-wa" href="${waLink(x.phone, t)}" target="_blank">📲 Follow-up ಕಳುಹಿಸಿ</a>
+        <button class="b-light b-sm" onclick="setStatus('${x.conversation_id}','lost',loadToday)">❌ Lost</button></div>`);
+    }) +
+    sec("📦 ಸ್ಟಾಕ್ ಬಂದಿದೆ – ತಿಳಿಸಿ", data.restock || [], restockCard);
+}
+async function markNotified(id) {
+  const { error } = await sb.from("wa_unmet_demand").update({ notified: true, notified_at: new Date().toISOString() }).eq("id", id);
+  if (error) return fail(error);
+  toast("✅ ತಿಳಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ");
+  setTimeout(() => { if (location.hash === "#Today") loadToday(); else if (location.hash === "#Restock") loadRestock(); }, 800);
+}
+
+// ---------- CHATS ----------
+let chatFilter = "open", chatTimer = null;
+const FILTERS = [["open","ಚಾಲ್ತಿ"],["hot","🔥 Hot"],["warm","🙂 Warm"],["cold","🧊 Cold"],["bought","✅ Bought"],["lost","❌ Lost"],["human","⚠️ ನೀವೇ"],["all","ಎಲ್ಲಾ"]];
+function debounceChats() { clearTimeout(chatTimer); chatTimer = setTimeout(loadChats, 350); }
+async function loadChats() {
+  document.getElementById("chatChips").innerHTML = FILTERS.map(([k, l]) =>
+    `<button class="chip ${k === chatFilter ? "on" : ""}" onclick="chatFilter='${k}';loadChats()">${l}</button>`).join("");
+  const box = document.getElementById("chatList"); box.innerHTML = `<p class="empty">ಲೋಡ್…</p>`;
+  let q = sb.from("wa_conversations")
+    .select("id,status,source,is_repeat,needs_human,handover_reason,summary_kannada,last_message_at,last_in_at,last_out_at,wa_customers!inner(id,phone,name,wa_profile_name)")
+    .order("last_message_at", { ascending: false }).limit(100);
+  if (chatFilter === "open") q = q.in("status", ["hot","warm","cold"]);
+  else if (chatFilter === "human") q = q.eq("needs_human", true);
+  else if (chatFilter !== "all") q = q.eq("status", chatFilter);
+  const s = document.getElementById("chatSearch").value.trim();
+  if (s) {
+    const digits = s.replace(/\D/g, "");
+    q = digits.length >= 4 ? q.ilike("wa_customers.phone", "%" + digits + "%")
+                           : q.or(`name.ilike.%${s.replace(/[%,()]/g, "")}%,wa_profile_name.ilike.%${s.replace(/[%,()]/g, "")}%`, { foreignTable: "wa_customers" });
+  }
+  const { data, error } = await q;
+  if (error) { box.innerHTML = `<p class="warn">${esc(error.message)}</p>`; return; }
+  if (!data.length) { box.innerHTML = `<p class="empty">ಯಾವ ಚಾಟ್ ಇಲ್ಲ</p>`; return; }
+  box.innerHTML = data.map((c) => {
+    const cu = c.wa_customers; const waiting = c.last_in_at && (!c.last_out_at || c.last_in_at > c.last_out_at);
+    return `<div class="card" onclick="openChat('${c.id}')" style="cursor:pointer">
+      <div class="row"><div style="flex:1"><span class="who">${esc(cu.name || cu.wa_profile_name || fmtPhone(cu.phone))}</span>
+        <div class="mut">${fmtPhone(cu.phone)} · ${when(c.last_message_at)}</div></div>${waiting ? `<span class="pill p-hot">ಉತ್ತರ ಬಾಕಿ</span>` : ""}</div>
+      <div style="margin-top:4px">${pills({ status: c.status, source: c.source, repeat: c.is_repeat })}${c.needs_human ? `<span class="pill" style="background:#fff7ed;color:#c2410c">⚠️ ನೀವೇ</span>` : ""}</div>
+      ${c.summary_kannada ? `<div class="mut" style="margin-top:4px">📝 ${esc(c.summary_kannada)}</div>` : ""}
+    </div>`;
+  }).join("");
+}
+
+async function openChat(id) {
+  const sh = document.getElementById("sheetBody"); sh.innerHTML = `<p class="empty">ಲೋಡ್…</p>`;
+  document.getElementById("sheet").classList.add("on");
+  const [cv, msgs, inq, drafts] = await Promise.all([
+    sb.from("wa_conversations").select("*,wa_customers(*)").eq("id", id).single(),
+    sb.from("wa_messages").select("direction,sender,text,media_type,created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(60),
+    sb.from("wa_inquiries").select("product,category,brand,size,colour,budget,is_in_stock,price_on_site,created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(10),
+    sb.from("wa_drafts").select("id,reply_text,mode,status,created_at").eq("conversation_id", id).eq("status", "pending").order("created_at", { ascending: false }).limit(1),
+  ]);
+  if (cv.error) { sh.innerHTML = `<p class="warn">${esc(cv.error.message)}</p>`; return; }
+  const c = cv.data, cu = c.wa_customers;
+  const [unmet, orders] = await Promise.all([
+    sb.from("wa_unmet_demand").select("id,product,category,size,colour,asked_at,notified").eq("customer_id", cu.id).order("asked_at", { ascending: false }),
+    sb.from("wa_orders").select("invoice_no,amount,payment_mode,utr,status,created_at").eq("customer_id", cu.id).order("created_at", { ascending: false }),
+  ]);
+  const d = (drafts.data || [])[0];
+  sh.innerHTML = `
+    <div class="row"><div style="flex:1"><div class="who" style="font-size:18px">${esc(cu.name || cu.wa_profile_name || fmtPhone(cu.phone))}</div>
+      <div class="mut">${fmtPhone(cu.phone)} · ಮೊದಲ ಬಾರಿ ${when(cu.first_seen)} · ${cu.conversation_count} ಸಲ ಬಂದಿದ್ದಾರೆ</div></div>
+      <button class="b-light b-sm" onclick="closeSheet()">✕</button></div>
+    <div style="margin:6px 0">${pills({ status: c.status, source: c.source, repeat: c.is_repeat })}</div>
+    ${c.source === "ad" && c.ad_headline ? `<div class="mut">📣 Ad: ${esc(c.ad_headline)}</div>` : ""}
+    ${c.needs_human ? `<div class="warn">⚠️ ${esc(c.handover_reason || "ನೀವೇ ನೋಡಬೇಕು")}</div>` : ""}
+    ${c.summary_kannada ? `<div style="margin-top:6px">📝 ${esc(c.summary_kannada)}</div>` : ""}
+    ${d && d.reply_text ? `<div class="draft">✍️ ${esc(d.reply_text)}</div>` : ""}
+    <div class="btns"><a class="btn b-wa" href="${waLink(cu.phone, d && d.reply_text)}" target="_blank">📲 WhatsApp${d && d.reply_text ? " (ಡ್ರಾಫ್ಟ್ ಜೊತೆ)" : ""}</a>
+      <a class="btn b-light" href="tel:+${cu.phone}">📞</a></div>
+
+    <div class="sec">ಸ್ಥಿತಿ ಬದಲಿಸಿ</div>
+    <div class="chips">${Object.keys(ST).map((k) => `<button class="chip ${k === c.status ? "on" : ""}" onclick="setStatus('${c.id}','${k}',()=>openChat('${c.id}'))">${ST[k]}</button>`).join("")}</div>
+    ${c.needs_human ? `<button class="b-light b-sm" onclick="clearHuman('${c.id}')">✔️ ನೋಡಿದ್ದೇನೆ (⚠️ ತೆಗೆಯಿರಿ)</button>` : ""}
+
+    <div class="sec">🛍️ ಕೇಳಿದ್ದು</div>
+    ${(inq.data || []).length ? inq.data.map((i) => `<div class="card" style="padding:8px 10px">${esc(i.product || i.category || "-")} ${i.size ? "· <b>" + esc(i.size) + "</b>" : ""} ${i.colour ? "· " + esc(i.colour) : ""} ${i.budget ? "· ₹" + esc(i.budget) + " ಬಜೆಟ್" : ""}
+      <span class="mut">${i.is_in_stock === true ? "✅ ಸ್ಟಾಕ್ ಇದೆ" : i.is_in_stock === false ? "❌ ಸ್ಟಾಕ್ ಇಲ್ಲ" : ""} · ${when(i.created_at)}</span></div>`).join("") : `<p class="mut">—</p>`}
+
+    <div class="sec">📦 ಸ್ಟಾಕ್ ಇಲ್ಲದೆ ಕಾಯುತ್ತಿರುವುದು</div>
+    ${(unmet.data || []).map((u) => `<div class="card" style="padding:8px 10px">${esc(u.product || u.category)} ${esc(u.size || "")} ${esc(u.colour || "")} <span class="mut">· ${when(u.asked_at)} · ${u.notified ? "✅ ತಿಳಿಸಲಾಗಿದೆ" : "⏳ ಬಾಕಿ"}</span></div>`).join("") || `<p class="mut">—</p>`}
+    <details class="card"><summary><b>➕ "ಸ್ಟಾಕ್ ಇಲ್ಲ" ಎಂದು ಸೇರಿಸಿ</b></summary>
+      <label>ಪ್ರಾಡಕ್ಟ್</label><input id="uProd" placeholder="ZEEL rain suit">
+      <div class="row"><div style="flex:1"><label>ಸೈಜ್</label><input id="uSize" placeholder="L"></div><div style="flex:1"><label>ಬಣ್ಣ</label><input id="uCol"></div></div>
+      <div class="btns"><button class="b-dark" style="flex:1" onclick="addUnmet('${c.id}')">ಸೇರಿಸಿ</button></div></details>
+
+    <div class="sec">💰 ಮಾರಾಟ</div>
+    ${(orders.data || []).map((o) => `<div class="card" style="padding:8px 10px">₹${esc(o.amount)} · ${esc(o.payment_mode || "")} ${o.invoice_no ? "· #" + esc(o.invoice_no) : ""} ${o.utr ? "· UTR " + esc(o.utr) : ""} <span class="mut">· ${when(o.created_at)}</span></div>`).join("") || `<p class="mut">—</p>`}
+    <details class="card"><summary><b>➕ WhatsApp ಮಾರಾಟ ಸೇರಿಸಿ (ಬಿಲ್)</b></summary>
+      <div class="row"><div style="flex:1"><label>ಬಿಲ್ ನಂ.</label><input id="oInv"></div><div style="flex:1"><label>ಮೊತ್ತ ₹</label><input id="oAmt" type="number" inputmode="decimal"></div></div>
+      <div class="row"><div style="flex:1"><label>ಪೇಮೆಂಟ್</label><select id="oMode"><option value="upi">UPI</option><option value="online">Online</option><option value="cod">COD</option><option value="cash">Cash</option><option value="card">Card</option><option value="other">Other</option></select></div>
+        <div style="flex:1"><label>UTR (ಇದ್ದರೆ)</label><input id="oUtr"></div></div>
+      <div class="btns"><button class="b-dark" style="flex:1" onclick="addOrder('${c.id}')">ಸೇರಿಸಿ → ✅ ಖರೀದಿಸಿದರು</button></div></details>
+
+    <div class="sec">👤 ಗ್ರಾಹಕರ ವಿವರ</div>
+    <div class="card"><label>ಹೆಸರು</label><input id="cName" value="${esc(cu.name || "")}">
+      <label>ಊರು</label><input id="cCity" value="${esc(cu.city || "")}">
+      <label>ಟಿಪ್ಪಣಿ</label><textarea id="cNotes" rows="2">${esc(cu.notes || "")}</textarea>
+      <div class="btns"><button class="b-dark" style="flex:1" onclick="saveCustomer('${cu.id}','${c.id}')">💾 Save</button></div></div>
+
+    <div class="sec">💬 ಮೆಸೇಜ್‌ಗಳು</div>
+    ${(msgs.data || []).slice().reverse().map((m) => `<div class="msg ${m.direction === "in" ? "m-in" : "m-out"}">${esc(m.text || "")}${m.media_type ? ` <i>[${esc(m.media_type)}]</i>` : ""}
+      <div class="m-meta">${m.sender === "bot" ? "🤖 ಬಾಟ್" : m.sender === "customer" ? "" : "👤 ನೀವು"} ${when(m.created_at)}</div></div>`).join("") || `<p class="mut">—</p>`}
+  `;
+}
+function closeSheet() { document.getElementById("sheet").classList.remove("on"); if (location.hash === "#Chats") loadChats(); }
+async function setStatus(id, status, after) {
+  const patch = { status }; if (status === "lost" || status === "bought") { patch.closed_at = new Date().toISOString(); patch.needs_human = false; }
+  else patch.closed_at = null;
+  const { error } = await sb.from("wa_conversations").update(patch).eq("id", id);
+  if (error) return fail(error); toast("✅ " + ST[status]); after && after();
+}
+async function clearHuman(id) {
+  const { error } = await sb.from("wa_conversations").update({ needs_human: false }).eq("id", id);
+  if (error) return fail(error); openChat(id);
+}
+async function addUnmet(convId) {
+  const p = uProd.value.trim(); if (!p) return toast("ಪ್ರಾಡಕ್ಟ್ ಹೆಸರು ಬರೆಯಿರಿ");
+  const { error } = await sb.rpc("wa_admin_mark_unmet", { p_conversation: convId, p_product: p, p_size: uSize.value, p_colour: uCol.value });
+  if (error) return fail(error); toast("📦 ಸ್ಟಾಕ್ ಬಾಕಿ ಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ"); openChat(convId);
+}
+async function addOrder(convId) {
+  const amt = parseFloat(oAmt.value); if (!(amt >= 0)) return toast("ಮೊತ್ತ ಬರೆಯಿರಿ");
+  const { error } = await sb.rpc("wa_admin_add_order", { p_conversation: convId, p_invoice: oInv.value, p_amount: amt, p_mode: oMode.value, p_utr: oUtr.value });
+  if (error) return fail(error); toast("✅ ಮಾರಾಟ ಸೇರಿಸಲಾಗಿದೆ"); openChat(convId);
+}
+async function saveCustomer(cid, convId) {
+  const { error } = await sb.from("wa_customers").update({ name: cName.value.trim() || null, city: cCity.value.trim() || null, notes: cNotes.value.trim() || null }).eq("id", cid);
+  if (error) return fail(error); toast("💾 Save ಆಯಿತು"); openChat(convId);
+}
+
+// ---------- RESTOCK ----------
+async function loadRestock() {
+  const box = document.getElementById("restockBody"); box.innerHTML = `<p class="empty">ಲೋಡ್…</p>`;
+  const [today, open] = await Promise.all([
+    sb.rpc("wa_admin_today"),
+    sb.from("wa_unmet_demand").select("id,product,category,size,colour,asked_at,source,wa_customers(phone,name,wa_profile_name)").eq("notified", false).order("asked_at", { ascending: false }).limit(300),
+  ]);
+  if (today.error || open.error) { box.innerHTML = `<p class="warn">${esc((today.error || open.error).message)}</p>`; return; }
+  const ready = today.data.restock || [];
+  const readyIds = new Set(ready.map((r) => r.unmet_id));
+  const waiting = (open.data || []).filter((u) => !readyIds.has(u.id));
+  const groups = {};
+  for (const u of waiting) { const k = `${u.product || u.category || "?"} ${u.size || ""}`.trim(); (groups[k] = groups[k] || []).push(u); }
+  box.innerHTML =
+    `<div class="sec">✅ ಸ್ಟಾಕ್ ಬಂದಿದೆ – ತಿಳಿಸಿ <span class="n">${ready.length}</span></div>` +
+    (ready.length ? ready.map(restockCard).join("") : `<p class="empty">ಇನ್ನೂ ಸ್ಟಾಕ್ ಬಂದಿಲ್ಲ</p>`) +
+    `<div class="sec">⏳ ಇನ್ನೂ ಸ್ಟಾಕ್ ಇಲ್ಲ <span class="n">${waiting.length}</span></div>` +
+    (Object.keys(groups).length ? Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([k, arr]) => `<div class="card">
+      <div class="row"><b style="flex:1">${esc(k)}</b><span class="pill p-hot">${arr.length} ಜನ</span></div>
+      ${arr.map((u) => { const cu = u.wa_customers || {}; const t = `Namaskara sir 🙏 Neevu keliddha ${u.product || u.category || ""}${u.size ? " " + u.size + " size" : ""} ee-ga stock bandide ✅ Shop ge banni athava order maadi: https://sagargarments.in\n- Sagar Garments`;
+        return `<div class="row" style="margin-top:8px"><div style="flex:1">${esc(cu.name || cu.wa_profile_name || fmtPhone(cu.phone))}<div class="mut">${fmtPhone(cu.phone)} · ${when(u.asked_at)}</div></div>
+          <a class="btn b-wa b-sm" style="flex:0" href="${waLink(cu.phone, t)}" target="_blank" onclick="markNotified('${u.id}')">📲 ತಿಳಿಸಿ</a></div>`; }).join("")}
+    </div>`).join("") : `<p class="empty">—</p>`);
+}
+
+// ---------- REPORT ----------
+async function loadReport(days) {
+  document.getElementById("repChips").innerHTML = [[7,"7 ದಿನ"],[30,"30 ದಿನ"],[90,"90 ದಿನ"]].map(([d, l]) =>
+    `<button class="chip ${d === days ? "on" : ""}" onclick="loadReport(${d})">${l}</button>`).join("");
+  const box = document.getElementById("repBody"); box.innerHTML = `<p class="empty">ಲೋಡ್…</p>`;
+  const { data: d, error } = await sb.rpc("wa_admin_report", { p_days: days });
+  if (error) { box.innerHTML = `<p class="warn">${esc(error.message)}</p>`; return; }
+  const st = d.by_status || {};
+  box.innerHTML = `<p class="mut">${esc(d.from)} – ${esc(d.to)}</p>
+    <div class="stat"><div><b>${d.chats}</b>ಚಾಟ್</div><div><b>${st.bought || 0}</b>ಖರೀದಿ</div><div><b>₹${d.sales_total}</b>ಮಾರಾಟ</div>
+      <div><b>${st.hot || 0}</b>🔥 Hot</div><div><b>${st.cold || 0}</b>🧊 Cold</div><div><b>${d.repeat_customers}</b>🔁 ಹಳೆಯವರು</div></div>
+    <div class="sec">📣 Ad vs ನೇರ</div>
+    ${(d.by_source || []).map((s) => `<div class="card"><b>${SRC[s.source] || s.source}</b> · ${s.chats} ಚಾಟ್ → ${s.bought} ಖರೀದಿ (${s.chats ? Math.round(100 * s.bought / s.chats) : 0}%) · ₹${s.sales}</div>`).join("") || `<p class="mut">—</p>`}
+    <div class="sec">🛍️ ಹೆಚ್ಚು ಕೇಳಿದ ಪ್ರಾಡಕ್ಟ್</div>
+    ${(d.top_products || []).map((p) => `<div class="card row"><span style="flex:1">${esc(p.product)}</span><b>${p.asks}</b></div>`).join("") || `<p class="mut">—</p>`}
+    <div class="sec">📏 ಹೆಚ್ಚು ಕೇಳಿದ ಸೈಜ್</div>
+    <div class="card">${(d.top_sizes || []).map((p) => `<span class="pill">${esc(p.size)} · ${p.asks}</span>`).join("") || "—"}</div>
+    <div class="sec">📦 ಸ್ಟಾಕ್ ಇಲ್ಲದೆ ಕಳೆದುಕೊಂಡದ್ದು</div>
+    ${(d.unmet || []).map((u) => `<div class="card row"><span style="flex:1">${esc(u.product)} ${esc(u.size || "")}</span><b>${u.people} ಜನ</b></div>`).join("") || `<p class="mut">—</p>`}`;
+}
+
+// ---------- SETTINGS ----------
+async function loadSettings() {
+  const [{ data: s, error }, st] = await Promise.all([sb.from("wa_settings").select("*").eq("id", 1).single(), sb.rpc("wa_admin_bot_status")]);
+  if (error) return fail(error);
+  sBot.checked = s.bot_enabled; sLevel.value = String(s.reply_level); sCatalog.checked = s.catalog_replies;
+  sTiming.value = s.shop_timing || ""; sAddress.value = s.shop_address || ""; sMaps.value = s.shop_maps_url || "";
+  sOffer.value = s.offer_text || ""; sBrands.value = s.brands_text || ""; sCold.value = s.cold_after_hours;
+  document.getElementById("tgStatus").innerHTML = s.telegram_chat_id
+    ? `✅ ಜೋಡಿಸಲಾಗಿದೆ: <b>${esc(s.telegram_name || s.telegram_chat_id)}</b>`
+    : `❌ ಇನ್ನೂ ಜೋಡಿಸಿಲ್ಲ. Telegram ನಲ್ಲಿ ನಿಮ್ಮ ಬಾಟ್ ತೆರೆದು <b>Start</b> ಒತ್ತಿ.`;
+  document.getElementById("tgReset").classList.toggle("hidden", !s.telegram_chat_id);
+  const b = st.data || {};
+  document.getElementById("botStatus").innerHTML =
+    `${b.token_set ? "✅ Token ಇದೆ (" + esc(b.token_updated) + ")" : "❌ Token ಇಲ್ಲ"} · ${b.webhook_secret_set ? "✅ Secret ಇದೆ" : "❌ Secret ಇಲ್ಲ"}<br>` +
+    `ಕೊನೆಯ ಮೆಸೇಜ್: ${esc(b.last_message || "—")} · ಇಂದು ${b.messages_today || 0} ಮೆಸೇಜ್`;
+}
+async function saveSettings() {
+  const patch = { bot_enabled: sBot.checked, reply_level: parseInt(sLevel.value, 10), catalog_replies: sCatalog.checked,
+    shop_timing: sTiming.value.trim() || null, shop_address: sAddress.value.trim() || "Goaves Circle, Shahapur, Belagavi 590003",
+    shop_maps_url: sMaps.value.trim() || null, offer_text: sOffer.value.trim(), brands_text: sBrands.value.trim(),
+    cold_after_hours: Math.min(240, Math.max(12, parseInt(sCold.value, 10) || 48)), updated_at: new Date().toISOString() };
+  if (patch.reply_level === 2 && !confirm("Level 2: ಸುರಕ್ಷಿತ ಪ್ರಶ್ನೆಗಳಿಗೆ ಬಾಟ್ ತಾನೇ ಗ್ರಾಹಕರಿಗೆ ಉತ್ತರ ಕಳುಹಿಸುತ್ತದೆ. ಸರಿಯೇ?")) return;
+  const { error } = await sb.from("wa_settings").update(patch).eq("id", 1);
+  if (error) return fail(error); toast("💾 Save ಆಯಿತು"); loadSettings();
+}
+async function resetTelegram() {
+  if (!confirm("Telegram ಸಂಪರ್ಕ ತೆಗೆಯಬೇಕೇ? ನಂತರ ಹೊಸ Telegram ನಲ್ಲಿ ಬಾಟ್‌ಗೆ Start ಒತ್ತಿ.")) return;
+  const { error } = await sb.from("wa_settings").update({ telegram_chat_id: null, telegram_name: null }).eq("id", 1);
+  if (error) return fail(error); loadSettings();
+}
+async function newToken() {
+  if (!confirm("ಹೊಸ Token ಮಾಡಿದರೆ n8n ನಲ್ಲಿ ಹಳೆಯ Token ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ಮುಂದುವರಿಯಬೇಕೇ?")) return;
+  const { data, error } = await sb.rpc("wa_admin_new_bot_token");
+  if (error) return fail(error);
+  document.getElementById("tokVal").textContent = data; document.getElementById("tokBox").classList.remove("hidden");
+  toast("🔑 Token ತಯಾರಾಗಿದೆ – Copy ಮಾಡಿ"); loadSettings();
+}
+async function saveSecret() {
+  const v = whSecret.value.trim(); if (v.length < 16) return toast("Secret ಸರಿಯಾಗಿ ಪೇಸ್ಟ್ ಮಾಡಿ");
+  const { data, error } = await sb.rpc("wa_admin_set_webhook_secret", { p_secret: v });
+  if (error) return fail(error); if (!data.ok) return toast(data.msg);
+  whSecret.value = ""; toast("💾 Secret Save ಆಯಿತು"); loadSettings();
+}
+
+boot();
+</script>
+</body>
+</html>

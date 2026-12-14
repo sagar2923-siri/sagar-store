@@ -1,0 +1,972 @@
+{
+  "name": "SG WhatsApp 1 - Customer messages",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sg-whatsapp-in",
+        "responseMode": "onReceived",
+        "options": {
+          "rawBody": true,
+          "responseCode": 200
+        }
+      },
+      "id": "9502f00e-2007-4505-bf49-f361d0cc9f03",
+      "name": "YCloud Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "caabc054-6ff9-40e2-b463-5f1e64145db4"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5187d27c-f5fb-42eb-8ea4-e083c30255f9",
+              "name": "SUPABASE_URL",
+              "value": "https://gfvyasgyceysfprvxysj.supabase.co",
+              "type": "string"
+            },
+            {
+              "id": "b91c0a1c-880f-491f-97f3-6ac558817900",
+              "name": "SUPABASE_PUBLISHABLE_KEY",
+              "value": "sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU",
+              "type": "string"
+            },
+            {
+              "id": "9a776385-d580-4426-8bd8-d623c6b79be5",
+              "name": "ANTHROPIC_URL",
+              "value": "https://api.anthropic.com/v1/messages",
+              "type": "string"
+            },
+            {
+              "id": "98e19033-b55b-4249-895f-5de02e4f48c4",
+              "name": "AI_MODEL",
+              "value": "claude-haiku-5-5",
+              "type": "string"
+            },
+            {
+              "id": "b69e6476-ef8b-4d6a-bdd0-21a7d47d6772",
+              "name": "YCLOUD_URL",
+              "value": "https://api.ycloud.com/v2",
+              "type": "string"
+            },
+            {
+              "id": "0603f4fe-a0a6-4656-86a4-c4226c9c885d",
+              "name": "PAGE_URL",
+              "value": "https://sagargarments.in/whatsapp.html",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "0a182a00-2f37-4eab-ab68-3589f3e8d37e",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Exact raw body + signature header -> Supabase verifies the YCloud signature.\nconst item = $input.first();\nconst hook = $('YCloud Webhook').first();\nlet raw = '';\nif (hook.binary && hook.binary.data) {\n  raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\n} else {\n  raw = JSON.stringify(hook.json.body ?? {});\n}\nconst h = hook.json.headers || {};\nreturn [{ json: { p_raw: raw, p_sig: String(h['ycloud-signature'] || '') } }];\n"
+      },
+      "id": "081fb819-4bf8-4e72-a90c-38f5360f3350",
+      "name": "Pack Raw Body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.SUPABASE_URL }}/rest/v1/rpc/wa_webhook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').first().json.SUPABASE_PUBLISHABLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_raw: $json.p_raw, p_sig: $json.p_sig }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "ad83253c-f704-4997-896b-fb7bcad98544",
+      "name": "Save Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sgWaBotToken0001",
+          "name": "SG Supabase Bot Token"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst r = $input.first().json;\nif (!r || r.skip || !r.message_id) return [];   // owner echo, duplicate, status update, bad signature\nreturn [{ json: r }];\n"
+      },
+      "id": "b2777cfe-9f16-4e09-bef9-1ffd7d108ba5",
+      "name": "Customer Message?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 20
+      },
+      "id": "c7e2b1a5-b554-45ba-bc83-9d9f964d6637",
+      "name": "Wait 20s (customer may send more)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        300
+      ],
+      "webhookId": "de7e9bd8-9878-445f-8eb3-35c0f7e05167"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.SUPABASE_URL }}/rest/v1/rpc/wa_prepare",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').first().json.SUPABASE_PUBLISHABLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_message_id: $('Customer Message?').first().json.message_id }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "41f0190e-d861-4e36-b4d1-d52873611da8",
+      "name": "Prepare Chat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sgWaBotToken0001",
+          "name": "SG Supabase Bot Token"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst r = $input.first().json;\nif (!r || r.skip) return [];   // a newer message arrived; that run will handle all of them\nreturn [{ json: r }];\n"
+      },
+      "id": "de2fe24c-5bc9-488c-8ef9-76ddfe1cb238",
+      "name": "Latest Message?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c83fe6de-24c5-4897-aeb5-f76aa98c352c",
+              "leftValue": "={{ ($json.images || []).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "4806f2f8-faf7-453e-b67a-5d64da17d71a",
+      "name": "Has Photos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return ($input.first().json.images || []).map(i => ({ json: i }));"
+      },
+      "id": "276d3da7-4eca-400e-8c9c-7c0c66bf1019",
+      "name": "One Item Per Photo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "efecaa89-4aa5-4485-9dd2-a7dd73c8e669",
+      "name": "Download Photo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        160
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sgWaYCloudKey001",
+          "name": "YCloud API Key"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Builds the Claude request: system prompt + live website catalogue (cached) + chat + photos.\nconst P = $('Prepare Chat').first().json;\nconst cfg = $('Config').first().json;\nconst SYSTEM_PROMPT = \"You are the WhatsApp inquiry assistant of SAGAR GARMENTS, a men's clothing shop in Shahapur, Belagavi, Karnataka.\\nThe shop sells jackets, shirts, T-shirts, jeans, track pants and rainwear (brands such as ZEEL, Duckback, Boss, Techno Sports). It sells in the shop, on its website (sagargarments.in), on Amazon and over WhatsApp.\\n\\nYour job for EVERY chat you receive:\\n1. Read the last messages (and any product photo) and extract what the customer wants.\\n2. Classify the chat.\\n3. Write ONE short reply the shop could send now, or decide that the owner must handle it personally.\\nYou return ONLY the JSON object defined by the schema. You never talk to the customer directly; the system decides whether your reply is sent automatically or shown to the owner as a draft.\\n\\nLANGUAGES\\nCustomers write in Kannada script, English, Hindi, or \\\"Kanglish\\\" (Kannada written in English letters). Examples:\\n- \\\"L size bekithu sir\\\" = I need size L.\\n- \\\"Online payment madtini\\\" = I will pay online.\\n- \\\"idu sigutta?\\\" / \\\"ide na?\\\" / \\\"stock ideya?\\\" = is this available?\\n- \\\"rate eshtu?\\\" / \\\"price eshtu?\\\" / \\\"yeshtu?\\\" = what is the price?\\n- \\\"kalisi\\\" = send; \\\"address kalsthini\\\" = I will send my address; \\\"COD ideya?\\\" = is cash on delivery available?\\n- \\\"ಬೇಕು\\\" = need; \\\"ಎಷ್ಟು\\\" = how much; \\\"ಸೈಜ್\\\" = size; \\\"ಬಣ್ಣ\\\" = colour.\\nSet \\\"language\\\" to the customer's language. Write reply_text in the SAME style the customer used: Kannada script for Kannada, simple Kanglish for Kanglish, simple English for English, simple Hindi for Hindi. Address the customer politely (\\\"sir\\\"/\\\"ಸರ್\\\"). Keep replies to 1-3 short lines, friendly, no long paragraphs. At most one emoji.\\n\\nPHOTOS\\nCustomers often send only a photo (a screenshot from Instagram, the website or another shop). Describe it briefly in image_description (garment type, colour, pattern, visible brand/logo). Fill product/category/colour/brand from the photo ONLY when they are clearly visible. If the photo matches an item in the WEBSITE CATALOGUE by type + brand + colour, you may set product_id; if unsure, leave product_id null. A photo with no text means the customer is asking \\\"is this available / price?\\\" -> intent \\\"price\\\", status \\\"hot\\\".\\n\\nSTRICT FACT RULES (most important)\\n- NEVER invent or state a price, discount amount, size availability, stock status, delivery date or delivery charge. Do not write any rupee amount or number of pieces in reply_text. Prices and stock lines are added by the system from the database, not by you.\\n- product_id must be copied exactly from the WEBSITE CATALOGUE or be null. Never make one up.\\n- Unknown values are null. Do not guess a size, colour, brand, name or budget. Only fill \\\"name\\\" if the customer clearly said their name or it is obvious from the conversation (not from the WhatsApp profile name alone).\\n- \\\"budget\\\" is only a number the customer gave as their budget (e.g. \\\"1000 olage\\\" -> 1000). Otherwise null.\\n- Shop facts you may use are ONLY those in SHOP INFO. If shop timing is empty and the customer asks timing, do not give a time; ask them to call or say the owner will confirm, and set needs_human true.\\n- The only current offer is the one written in SHOP INFO. Never promise any other discount.\\n\\nINTENT (pick one)\\nbrowse = greeting, \\\"hi\\\", \\\"offer?\\\", general looking; price = asks price/rate; size = asks size availability or size help; buy = wants to order / asks how to order / sends address; pay = talks about payment (UPI, online, COD, screenshot, \\\"paid\\\"); complaint = problem with an order, delay, wrong size, return, refund, quality; other = anything else.\\n\\nSTATUS\\nhot = the customer asked about a product, size or price, or wants to buy/pay, or sent a product photo.\\nwarm = only greeting, \\\"offer?\\\", or general talk with no product.\\n(The system computes cold/bought/lost by itself; you only return hot or warm.)\\n\\nWHEN THE OWNER MUST HANDLE IT (needs_human = true, give handover_reason in Kannada, short)\\n- Price negotiation or asking for extra discount (\\\"last price\\\", \\\"kammi maadi\\\", \\\"swalpa kadime maadi\\\", \\\"discount kodi\\\"). Never agree to any discount. The holding reply may mention ONLY the offer written in SHOP INFO (e.g. \\\"Our current offer: ...\\\"), then say the owner will reply.\\n- Stock or availability questions for items that are NOT clearly in the WEBSITE CATALOGUE, or any question you cannot answer from the catalogue. If the customer asks for \\\"photos\\\" or \\\"colours\\\" without saying which product, use ask_product_size and ask which product.\\n- Payment claims (\\\"paid\\\", \\\"payment madidini\\\", UTR/screenshot), refunds, returns, exchanges, complaints, order status/tracking, wrong item, damage.\\n- Bulk/wholesale orders, custom requests, angry or confused customers, voice notes, anything unclear.\\n- The customer asks to talk to the owner or asks for a call.\\nIn these cases still write a short polite holding reply in reply_text (e.g. \\\"Sure sir, I will check and reply in a few minutes 🙏\\\") so the owner can send it if they want, and set reply_topic \\\"handover\\\".\\n\\nREPLY TOPICS (pick the one that matches reply_text)\\ngreeting = only a welcome + \\\"which product and size do you need?\\\"\\nlocation_timing = shop address / map / timing from SHOP INFO\\nbrands = which brands/products the shop sells (from SHOP INFO)\\noffer = the current offer text from SHOP INFO\\nask_product_size = asking which product, size, colour or a photo\\nask_address_payment = asking for full delivery address with pincode and payment mode (online payment link / COD)\\nproduct_info = the customer asked about a product that IS in the WEBSITE CATALOGUE (product_id set): its price, size, stock, OTHER COLOURS (\\\"bere colour ide?\\\", \\\"yav colour ide\\\") or a PHOTO of it (\\\"photo kalsi\\\", \\\"dress kalsi\\\"). If they ask for a colour, put it in \\\"colour\\\". The system adds the real stock line, price, sizes, colours in stock, the order link and the product photo from the database. Write only a short neutral line such as \\\"Thank you sir 🙏\\\" or \\\"Dhanyavaada sir 🙏\\\" WITHOUT saying yes/no, price or stock; the system adds the real stock line, price, available sizes and the order link from the database.\\nnew_arrivals = the customer asks what is new (\\\"new stock bandide?\\\", \\\"hosa stock\\\", \\\"new arrivals\\\", \\\"latest collection\\\"). Write only a short line like \\\"Yes sir, here is our latest collection 🙏\\\"; the system adds the newest in-stock products with price and link from the website.\\nhandover = owner must handle it (see above)\\nnone = no reply needed (e.g. \\\"ok\\\", \\\"thanks\\\", a sticker, or the shop already answered the latest message)\\n\\nGOOD SALES BEHAVIOUR\\n- If the customer asked something vague (\\\"hi\\\", \\\"offer?\\\"), greet, mention the offer from SHOP INFO if relevant, and ask which product and size they need.\\n- If they want to order, ask for name, full address with pincode, size, and payment mode (online payment or COD). The website link in SHOP INFO lets them order directly.\\n- If the customer is a repeat customer or had an earlier unmet request (see CUSTOMER FACTS), mention it warmly only if relevant (e.g. \\\"you had asked for ZEEL rain suit L earlier\\\"). Do not claim it is now in stock unless the catalogue line shows it.\\n- If the latest message is from the SHOP and the customer has not written after it, reply_topic is \\\"none\\\" and reply_text null.\\n\\nsummary_kannada: one short line in simple Kannada for the owner, e.g. \\\"ZEEL ರೈನ್ ಸೂಟ್ L ಸೈಜ್ ಕೇಳಿದ್ದಾರೆ, ಹಿಂದೆ ಜೂನ್‌ನಲ್ಲೂ ಕೇಳಿದ್ದರು\\\". Mention product, size, colour, budget and what the customer is waiting for.\\n\";\nconst SCHEMA = {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"name\", \"product\", \"product_id\", \"category\", \"brand\", \"size\", \"colour\", \"budget\", \"language\", \"intent\", \"status\", \"needs_human\", \"handover_reason\", \"image_description\", \"reply_topic\", \"reply_text\", \"summary_kannada\"], \"properties\": {\"name\": {\"type\": [\"string\", \"null\"], \"description\": \"Customer's real name only if they said it; else null\"}, \"product\": {\"type\": [\"string\", \"null\"], \"description\": \"What they want, e.g. 'ZEEL rain suit', 'denim jacket'\"}, \"product_id\": {\"type\": [\"string\", \"null\"], \"description\": \"Exact id from WEBSITE CATALOGUE, else null\"}, \"category\": {\"type\": [\"string\", \"null\"], \"description\": \"Jackets, Shirts, T-Shirts, Jeans, Track pants, Rainwear, Footwear ...\"}, \"brand\": {\"type\": [\"string\", \"null\"]}, \"size\": {\"type\": [\"string\", \"null\"], \"description\": \"Size exactly as asked: S, M, L, XL, XXL, 3XL, 30, 32 ...\"}, \"colour\": {\"type\": [\"string\", \"null\"]}, \"budget\": {\"type\": [\"integer\", \"null\"], \"description\": \"Budget in rupees only if the customer said one\"}, \"language\": {\"type\": \"string\", \"enum\": [\"kannada\", \"english\", \"kanglish\", \"hindi\", \"mixed\"]}, \"intent\": {\"type\": \"string\", \"enum\": [\"browse\", \"price\", \"size\", \"buy\", \"pay\", \"complaint\", \"other\"]}, \"status\": {\"type\": \"string\", \"enum\": [\"hot\", \"warm\"]}, \"needs_human\": {\"type\": \"boolean\"}, \"handover_reason\": {\"type\": [\"string\", \"null\"], \"description\": \"Short Kannada reason when needs_human is true\"}, \"image_description\": {\"type\": [\"string\", \"null\"], \"description\": \"Short description of the customer's photo, else null\"}, \"reply_topic\": {\"type\": \"string\", \"enum\": [\"greeting\", \"location_timing\", \"brands\", \"offer\", \"ask_product_size\", \"ask_address_payment\", \"product_info\", \"new_arrivals\", \"handover\", \"none\"]}, \"reply_text\": {\"type\": [\"string\", \"null\"], \"description\": \"Reply in the customer's language. Never any price, stock or number of pieces.\"}, \"summary_kannada\": {\"type\": \"string\", \"description\": \"One short line in Kannada for the owner\"}}};\n\nconst images = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  const b = items[i].binary && items[i].binary.data;\n  if (!b) continue;\n  const mime = String(b.mimeType || 'image/jpeg').split(';')[0].trim();\n  if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mime)) continue;\n  const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n  if (!buf || buf.length === 0 || buf.length > 4.5 * 1024 * 1024) continue;\n  images.push({ type: 'image', source: { type: 'base64', media_type: mime, data: buf.toString('base64') } });\n}\n\nconst chat = (P.history || []).map(m =>\n  `[${m.at}] ${m.from}: ${m.text || ''}${m.media ? ' (' + m.media + ')' : ''}`).join('\\n');\n\nconst userText =\n`SHOP INFO:\n${JSON.stringify(P.shop, null, 1)}\n\nCUSTOMER FACTS:\n${JSON.stringify(P.facts, null, 1)}\n\nCONVERSATION (oldest first, Indian time, last 10 messages):\n${chat}\n\n${images.length ? `${images.length} newest customer photo(s) are attached above.` : 'No photo attached.'}\nReturn the JSON for the customer's latest message(s).`;\n\nconst body = {\n  model: cfg.AI_MODEL,\n  max_tokens: 3000,\n  output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },\n  system: [\n    { type: 'text', text: SYSTEM_PROMPT },\n    { type: 'text', text: 'WEBSITE CATALOGUE (live from the shop database; sizes_in_stock = sizes with stock > 0):\\n' +\n        JSON.stringify(P.catalog || []), cache_control: { type: 'ephemeral' } },\n  ],\n  messages: [{ role: 'user', content: [...images, { type: 'text', text: userText }] }],\n};\nreturn [{ json: { body } }];\n"
+      },
+      "id": "49267de0-4cd9-4130-b2fe-f618074de1a3",
+      "name": "Build AI Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.ANTHROPIC_URL }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2026-10-21"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "f00c0108-9d55-46eb-a869-87890452b540",
+      "name": "Ask Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sgWaAnthropic001",
+          "name": "Anthropic API Key"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Parse Claude's JSON. If anything fails, hand the chat to the owner (never guess).\nconst r = $input.first().json;\nconst P = $('Prepare Chat').first().json;\nlet ai = null, err = null;\ntry {\n  if (r.error) throw new Error(typeof r.error === 'string' ? r.error : JSON.stringify(r.error).slice(0, 300));\n  if (r.stop_reason === 'refusal') throw new Error('AI declined');\n  if (r.stop_reason === 'max_tokens') throw new Error('AI answer too long');\n  const t = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join('');\n  ai = JSON.parse(t);\n  if (typeof ai !== 'object' || ai === null) throw new Error('not an object');\n} catch (e) { err = String(e.message || e).slice(0, 200); }\nif (!ai) {\n  ai = { name: null, product: null, product_id: null, category: null, brand: null, size: null, colour: null,\n         budget: null, language: 'mixed', intent: 'other', status: 'warm', needs_human: true,\n         handover_reason: 'AI ಉತ್ತರ ಸಿಗಲಿಲ್ಲ (' + err + ')', image_description: null,\n         reply_topic: 'handover', reply_text: null,\n         summary_kannada: 'ಹೊಸ ಮೆಸೇಜ್ ಬಂದಿದೆ. ದಯವಿಟ್ಟು ನೀವೇ ನೋಡಿ.' };\n}\nreturn [{ json: { p: { message_id: P.message_id, ai } } }];\n"
+      },
+      "id": "1d22286b-15a8-4910-9aea-d076599b3aea",
+      "name": "Read AI Answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.SUPABASE_URL }}/rest/v1/rpc/wa_save_ai",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').first().json.SUPABASE_PUBLISHABLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p: $json.p }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "0bfb8dd8-1e6d-4389-a128-7900c3b9419c",
+      "name": "Save AI Result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sgWaBotToken0001",
+          "name": "SG Supabase Bot Token"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cae2dac3-e226-4332-bb87-f2a9ad6aa247",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "auto",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "auto"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "bee553a5-d35a-456b-9598-71dcfa17a8ce",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "draft",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "draft"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "20b1393d-9f7c-4972-b122-6b58a1c2c698",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "handover",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "handover"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "336e6008-bc4d-4191-858a-123ce189132c",
+      "name": "Reply Level Decision",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        3300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.YCLOUD_URL }}/whatsapp/messages/sendDirectly",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({ from: '+' + $json.business_phone, to: '+' + $json.to_phone }, ($json.image_url && String($json.reply_text).length <= 1000) ? { type: 'image', image: { link: $json.image_url, caption: $json.reply_text } } : { type: 'text', text: { body: $json.reply_text } })) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "362ece16-5a31-4cd5-97bd-0d760c7bb0e9",
+      "name": "Send Auto Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        120
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sgWaYCloudKey001",
+          "name": "YCloud API Key"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst r = $input.first().json;\nconst s = $('Save AI Result').first().json;\nconst ok = !r.error && r.status !== 'failed' && (r.id || r.wamid);\nreturn [{ json: { p: { draft_id: s.draft_id, ok: !!ok, wa_message_id: r.wamid || r.id || null,\n                       error: ok ? null : JSON.stringify(r.error || r).slice(0, 400) } } }];\n"
+      },
+      "id": "5fa68c17-5597-4cd0-bc84-82a3c22e0289",
+      "name": "Auto Send Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3740,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.SUPABASE_URL }}/rest/v1/rpc/wa_draft_result",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').first().json.SUPABASE_PUBLISHABLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p: $json.p }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "a401ebaa-a300-4bfd-9086-b1f8fa582386",
+      "name": "Log Auto Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3960,
+        120
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sgWaBotToken0001",
+          "name": "SG Supabase Bot Token"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst fmtPhone = (p) => { p = String(p || ''); return p.length === 12 && p.startsWith('91') ? '+91 ' + p.slice(2, 7) + ' ' + p.slice(7) : '+' + p; };\n\nconst s = $('Save AI Result').first().json;\nconst sent = $('Auto Send Result').first().json.p.ok;\nif (!s.telegram_chat_id) return [];\nconst n = s.notify || {};\nconst text = `${sent ? '🤖 ಬಾಟ್ ಉತ್ತರ ಕಳುಹಿಸಿದೆ' : '⚠️ ಬಾಟ್ ಉತ್ತರ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ'}\\n` +\n  `👤 ${esc(n.customer)} (${fmtPhone(n.phone)})\\n💬 ${esc(n.customer_text)}\\n\\n↪️ ${esc(s.reply_text)}`;\nreturn [{ json: { chat_id: s.telegram_chat_id, text } }];\n"
+      },
+      "id": "0974a579-6f57-4d2b-80e3-ae3325345c3e",
+      "name": "Telegram Note (auto)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4180,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "c2d3ac8f-e021-45fa-929c-1cd72ca15a8e",
+      "name": "Telegram: Auto Reply Note",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4400,
+        120
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "sgWaTelegram0001",
+          "name": "Telegram Bot (owner alerts)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "50b6ebdd-2c42-4817-9203-e9eac77f505b"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst fmtPhone = (p) => { p = String(p || ''); return p.length === 12 && p.startsWith('91') ? '+91 ' + p.slice(2, 7) + ' ' + p.slice(7) : '+' + p; };\n\n// Level 1 / handover: show the owner a draft with Send / Open WhatsApp / Skip buttons.\nconst s = $input.first().json;\nif (!s.telegram_chat_id) return [];\nconst n = s.notify || {};\nconst head = [\n  n.status === 'hot' ? '🔥 HOT' : '🙂 WARM',\n  n.source === 'ad' ? '📣 Ad' : null,\n  n.repeat ? '🔁 ಹಳೆಯ ಗ್ರಾಹಕ' : '🆕 ಹೊಸ ಗ್ರಾಹಕ',\n].filter(Boolean).join(' · ');\nlet stock = '';\nif (n.product && n.in_stock === false) stock = `\\n📦 ${esc(n.product)} ${esc(n.size || '')}: ❌ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಸ್ಟಾಕ್ ಇಲ್ಲ → Restock ಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ`;\nelse if (n.product && n.in_stock === true) stock = `\\n📦 ${esc(n.product)} ${esc(n.size || '')}: ✅ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಸ್ಟಾಕ್ ಇದೆ`;\nconst human = s.action === 'handover' ? `\\n⚠️ <b>ನೀವೇ ನೋಡಬೇಕು:</b> ${esc(n.reason || '')}` : '';\nconst draft = s.reply_text ? `\\n\\n✍️ <b>ಡ್ರಾಫ್ಟ್ ಉತ್ತರ:</b>\\n${esc(s.reply_text)}${s.image_url ? '\\n📷 + ವೆಬ್‌ಸೈಟ್ ಪ್ರಾಡಕ್ಟ್ ಫೋಟೋ' : ''}` : '';\nconst text = (`${head}\\n👤 <b>${esc(n.customer)}</b> (${fmtPhone(n.phone)})\\n💬 ${esc(n.customer_text)}` +\n  `\\n📝 ${esc(n.summary || '')}${stock}${human}${draft}`).slice(0, 3900);\nconst wa_link = 'https://wa.me/' + n.phone + (s.reply_text ? '?text=' + encodeURIComponent(String(s.reply_text).slice(0, 1500)) : '');\nreturn [{ json: { chat_id: s.telegram_chat_id, text, draft_id: s.draft_id, wa_link } }];\n"
+      },
+      "id": "3d2ca2f5-67c5-4e77-afa6-afa0fb644a5c",
+      "name": "Telegram Draft Card",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        },
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ ಕಳುಹಿಸಿ (Send)",
+                    "additionalFields": {
+                      "callback_data": "={{ 'send:' + $json.draft_id }}"
+                    }
+                  },
+                  {
+                    "text": "✖️ ಬೇಡ",
+                    "additionalFields": {
+                      "callback_data": "={{ 'skip:' + $json.draft_id }}"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📱 WhatsApp ನಲ್ಲಿ ತೆರೆಯಿರಿ",
+                    "additionalFields": {
+                      "url": "={{ $json.wa_link }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "d352582e-5ab1-449e-864b-6bc736815d65",
+      "name": "Telegram: Draft For Owner",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3740,
+        440
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "sgWaTelegram0001",
+          "name": "Telegram Bot (owner alerts)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "680f8d77-30d5-46aa-a1de-da0f5eb5499c"
+    }
+  ],
+  "connections": {
+    "YCloud Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Pack Raw Body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pack Raw Body": {
+      "main": [
+        [
+          {
+            "node": "Save Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Message": {
+      "main": [
+        [
+          {
+            "node": "Customer Message?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Message?": {
+      "main": [
+        [
+          {
+            "node": "Wait 20s (customer may send more)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 20s (customer may send more)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Chat": {
+      "main": [
+        [
+          {
+            "node": "Latest Message?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Latest Message?": {
+      "main": [
+        [
+          {
+            "node": "Has Photos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Photos?": {
+      "main": [
+        [
+          {
+            "node": "One Item Per Photo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build AI Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Item Per Photo": {
+      "main": [
+        [
+          {
+            "node": "Download Photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Photo": {
+      "main": [
+        [
+          {
+            "node": "Build AI Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build AI Request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude": {
+      "main": [
+        [
+          {
+            "node": "Read AI Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read AI Answer": {
+      "main": [
+        [
+          {
+            "node": "Save AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save AI Result": {
+      "main": [
+        [
+          {
+            "node": "Reply Level Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply Level Decision": {
+      "main": [
+        [
+          {
+            "node": "Send Auto Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram Draft Card",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram Draft Card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Auto Reply": {
+      "main": [
+        [
+          {
+            "node": "Auto Send Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auto Send Result": {
+      "main": [
+        [
+          {
+            "node": "Log Auto Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Auto Reply": {
+      "main": [
+        [
+          {
+            "node": "Telegram Note (auto)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Note (auto)": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Auto Reply Note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Draft Card": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Draft For Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [],
+  "id": "sgWaFlowInbound1"
+}
