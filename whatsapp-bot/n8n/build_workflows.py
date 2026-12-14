@@ -78,14 +78,17 @@ def rpc(wf, name, fn, body_expr, pos, on_error=None):
     if on_error: extra["onError"] = on_error
     return wf.add(name, "n8n-nodes-base.httpRequest", 4.2, params, pos, **extra)
 
-def ycloud_send(wf, name, phone_from, phone_to, text, pos):
+def ycloud_send(wf, name, phone_from, phone_to, text, pos, image="$json.image_url"):
+    # with a website photo (jpg/png): one image message, the reply as its caption (max 1024 chars)
+    img_cond = "(" + image + " && String(" + text + ").length <= 1000)"
     return wf.add(name, "n8n-nodes-base.httpRequest", 4.2, {
         "method": "POST",
         "url": "={{ $('Config').first().json.YCLOUD_URL }}/whatsapp/messages/sendDirectly",
         "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth",
         "sendBody": True, "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ from: '+' + " + phone_from + ", to: '+' + " + phone_to +
-                    ", type: 'text', text: { body: " + text + " } }) }}",
+        "jsonBody": "={{ JSON.stringify(Object.assign({ from: '+' + " + phone_from + ", to: '+' + " + phone_to + " }, " +
+                    img_cond + " ? { type: 'image', image: { link: " + image + ", caption: " + text + " } }" +
+                    " : { type: 'text', text: { body: " + text + " } })) }}",
         "options": {"timeout": 20000}}, pos,
         credentials={"httpHeaderAuth": CRED["ycloud"]}, onError="continueRegularOutput")
 
@@ -293,7 +296,7 @@ let stock = '';
 if (n.product && n.in_stock === false) stock = `\n📦 ${esc(n.product)} ${esc(n.size || '')}: ❌ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಸ್ಟಾಕ್ ಇಲ್ಲ → Restock ಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ`;
 else if (n.product && n.in_stock === true) stock = `\n📦 ${esc(n.product)} ${esc(n.size || '')}: ✅ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಸ್ಟಾಕ್ ಇದೆ`;
 const human = s.action === 'handover' ? `\n⚠️ <b>ನೀವೇ ನೋಡಬೇಕು:</b> ${esc(n.reason || '')}` : '';
-const draft = s.reply_text ? `\n\n✍️ <b>ಡ್ರಾಫ್ಟ್ ಉತ್ತರ:</b>\n${esc(s.reply_text)}` : '';
+const draft = s.reply_text ? `\n\n✍️ <b>ಡ್ರಾಫ್ಟ್ ಉತ್ತರ:</b>\n${esc(s.reply_text)}${s.image_url ? '\n📷 + ವೆಬ್‌ಸೈಟ್ ಪ್ರಾಡಕ್ಟ್ ಫೋಟೋ' : ''}` : '';
 const text = (`${head}\n👤 <b>${esc(n.customer)}</b> (${fmtPhone(n.phone)})\n💬 ${esc(n.customer_text)}` +
   `\n📝 ${esc(n.summary || '')}${stock}${human}${draft}`).slice(0, 3900);
 const wa_link = 'https://wa.me/' + n.phone + (s.reply_text ? '?text=' + encodeURIComponent(String(s.reply_text).slice(0, 1500)) : '');

@@ -12,7 +12,7 @@
           ]
         }
       },
-      "id": "7a42a00f-19ee-4661-bdec-7763f167ad75",
+      "id": "061f4fbb-e2a1-425d-8fca-dfbe6f581d1a",
       "name": "Every Day 8 AM",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -32,7 +32,7 @@
           ]
         }
       },
-      "id": "9c072738-83b4-4d5e-9883-8fd4df08f862",
+      "id": "b64e9283-7c97-4a11-8849-d821b51b4e70",
       "name": "Every Monday 9 AM",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -43,7 +43,7 @@
     },
     {
       "parameters": {},
-      "id": "ec4865fc-6c29-48f1-86cc-c28c685ce34a",
+      "id": "3ad25bdd-10ae-4220-b532-a0d8ec0fa4bb",
       "name": "Run Now (test button)",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -58,37 +58,37 @@
         "assignments": {
           "assignments": [
             {
-              "id": "490ee84f-e915-4b12-8507-3739a21d2eb4",
+              "id": "e2c22293-22d2-4bea-ab4d-44e7a2bf2b86",
               "name": "SUPABASE_URL",
               "value": "https://gfvyasgyceysfprvxysj.supabase.co",
               "type": "string"
             },
             {
-              "id": "073584c1-5af2-4e1f-82ae-cbac64346d3f",
+              "id": "2c60e272-6ab6-4196-a3af-3c7d6a407f45",
               "name": "SUPABASE_PUBLISHABLE_KEY",
               "value": "sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU",
               "type": "string"
             },
             {
-              "id": "60c3bb65-8999-40ca-bcf3-280e6160ceca",
+              "id": "84a6c04b-ba25-40df-a36f-b3857a4388d9",
               "name": "ANTHROPIC_URL",
               "value": "https://api.anthropic.com/v1/messages",
               "type": "string"
             },
             {
-              "id": "6c82c834-0f73-4576-907f-f71daae812f2",
+              "id": "2b732e77-8f51-4370-8bf6-ed5ad84a867d",
               "name": "AI_MODEL",
               "value": "claude-haiku-5-5",
               "type": "string"
             },
             {
-              "id": "7e30d3f4-599e-470f-9e90-0ab806dc8c32",
+              "id": "8a3f150d-4426-45b6-ab3e-2f5de34e7f48",
               "name": "YCLOUD_URL",
               "value": "https://api.ycloud.com/v2",
               "type": "string"
             },
             {
-              "id": "80ec841c-7cdc-40c2-8d59-5472d7c3f7d5",
+              "id": "2c18e00a-e8ed-4a95-8406-a8ea687ecfc9",
               "name": "PAGE_URL",
               "value": "https://sagargarments.in/whatsapp.html",
               "type": "string"
@@ -98,7 +98,7 @@
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "8dbcfd35-74f2-4ec6-84a5-1884ad384cbd",
+      "id": "f89b795b-6a85-4880-8d5b-e21d6a03f1ff",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -111,7 +111,7 @@
       "parameters": {
         "jsCode": "\n// Daily trigger -> daily list, Monday trigger -> weekly report, test button -> both.\nconst out = [];\nconst ran = (n) => { try { return $(n).isExecuted; } catch (e) { return false; } };\nif (ran('Every Day 8 AM') || ran('Run Now (test button)')) out.push({ json: { report: 'daily' } });\nif (ran('Every Monday 9 AM') || ran('Run Now (test button)')) out.push({ json: { report: 'weekly' } });\nreturn out;\n"
       },
-      "id": "da81747d-44ea-46aa-8703-7ebddefa67b0",
+      "id": "f0f453a4-ca6e-43be-a126-52175f0f8559",
       "name": "Which Report?",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -134,7 +134,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "213a1c1e-ede5-4fa2-8c82-07ef1821d8b8",
+                    "id": "da650073-7752-4cb0-8f34-cea34295d613",
                     "leftValue": "={{ $json.report }}",
                     "rightValue": "daily",
                     "operator": {
@@ -158,7 +158,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "506aa3aa-3cf7-4169-816f-a1fe9972700f",
+                    "id": "6aee6df2-dab5-4f95-8ad7-fb9a67aa1181",
                     "leftValue": "={{ $json.report }}",
                     "rightValue": "weekly",
                     "operator": {
@@ -177,7 +177,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "8f54eca9-bd9c-4bef-bb61-d444882405ca",
+      "id": "595fef14-f5d1-41bc-8412-ef860884461a",
       "name": "Daily Or Weekly",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -212,7 +212,7 @@
           "timeout": 20000
         }
       },
-      "id": "cb928e6e-bd20-4acb-9303-c7717fff58e8",
+      "id": "eeaa8dd5-e337-4884-a8e0-4697464308a5",
       "name": "Daily List",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -234,7 +234,7 @@
       "parameters": {
         "jsCode": "\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst fmtPhone = (p) => { p = String(p || ''); return p.length === 12 && p.startsWith('91') ? '+91 ' + p.slice(2, 7) + ' ' + p.slice(7) : '+' + p; };\n\nconst d = $input.first().json; const cfg = $('Config').first().json;\nif (!d.telegram_chat_id) return [];\nconst line = (x, extra) => `• <b>${esc(x.who)}</b> ${fmtPhone(x.phone)}${x.repeat ? ' 🔁' : ''}${x.source === 'ad' ? ' 📣' : ''}` +\n  (x.wants ? `\\n   ${esc(x.wants)}` : '') + (extra ? `\\n   ${extra}` : '') +\n  `\\n   👉 https://wa.me/${x.phone}`;\nconst sec = (title, arr, fn, max = 12) => arr && arr.length ?\n  `\\n\\n<b>${title} (${arr.length})</b>\\n` + arr.slice(0, max).map(fn).join('\\n') + (arr.length > max ? `\\n…ಇನ್ನೂ ${arr.length - max}` : '') : '';\nlet text = `🌅 <b>ಇಂದಿನ WhatsApp Follow-up</b> · ${esc(d.generated_at)}`;\ntext += sec('⚠️ ನೀವೇ ಉತ್ತರಿಸಬೇಕು', d.needs_you, x => line(x, esc(x.reason || x.summary || '')));\ntext += sec('⏳ ಉತ್ತರ ಬಾಕಿ', d.waiting, x => line(x, esc(x.summary || '')));\ntext += sec('🔔 Follow-up ಮಾಡಿ (ಉತ್ತರಿಸಿಲ್ಲ)', d.follow_up, x => line(x, 'ಕೊನೆಯ ಉತ್ತರ: ' + esc(x.last_reply)));\ntext += sec('📦 ಸ್ಟಾಕ್ ಬಂದಿದೆ – ಇವರಿಗೆ ತಿಳಿಸಿ', d.restock, x =>\n  `• <b>${esc(x.who)}</b> ${fmtPhone(x.phone)}\\n   ಕೇಳಿದ್ದು: ${esc(x.asked_for)} ${esc(x.size || '')} (${esc(x.asked)})\\n   ಈಗ: ${esc(x.now_available)} ₹${esc(x.price)}\\n   👉 https://wa.me/${x.phone}?text=${encodeURIComponent('Namaskara sir 🙏 Neevu keliddha ' + (x.asked_for || '') + ' ' + (x.size || '') + ' size stock bandide. Order: ' + x.link)}`);\nif (!d.needs_you.length && !d.waiting.length && !d.follow_up.length && !d.restock.length) text += '\\n\\n✅ ಇಂದು ಬಾಕಿ ಏನೂ ಇಲ್ಲ.';\ntext += `\\n\\n📋 ಪೂರ್ಣ ಲಿಸ್ಟ್: ${cfg.PAGE_URL}`;\nreturn [{ json: { chat_id: d.telegram_chat_id, text: text.slice(0, 4000) } }];\n"
       },
-      "id": "3398b1fc-e93d-4c99-8966-45f28e065951",
+      "id": "d37c447d-6796-4f7d-bea5-88cd095f69b2",
       "name": "Format Daily List",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -253,7 +253,7 @@
           "disable_web_page_preview": true
         }
       },
-      "id": "20c906e4-0e59-4446-8d70-7e6abc55191d",
+      "id": "088b10a1-f0f1-4a62-b904-b944818f4f19",
       "name": "Telegram: Daily List",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -268,7 +268,7 @@
         }
       },
       "onError": "continueRegularOutput",
-      "webhookId": "2437728f-493a-4933-a8ed-14ae6ad060f4"
+      "webhookId": "6371d7ca-b84a-4740-a745-fe21ac47e65b"
     },
     {
       "parameters": {
@@ -296,7 +296,7 @@
           "timeout": 20000
         }
       },
-      "id": "e49b3f1c-0e33-4cf2-b41a-47e33fc9b098",
+      "id": "2232fb04-c823-4fb8-a261-ad8e12445e3f",
       "name": "Weekly Report",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -318,7 +318,7 @@
       "parameters": {
         "jsCode": "\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst fmtPhone = (p) => { p = String(p || ''); return p.length === 12 && p.startsWith('91') ? '+91 ' + p.slice(2, 7) + ' ' + p.slice(7) : '+' + p; };\n\nconst d = $input.first().json; const cfg = $('Config').first().json;\nif (!d.telegram_chat_id) return [];\nconst src = { ad: '📣 Instagram Ad', organic: '🙂 ನೇರ (organic)', unknown: '❓ ಗೊತ್ತಿಲ್ಲ' };\nconst st = d.by_status || {};\nlet t = `📊 <b>ವಾರದ WhatsApp ರಿಪೋರ್ಟ್</b> · ${esc(d.from)} – ${esc(d.to)}\\n\\n`;\nt += `ಒಟ್ಟು ಚಾಟ್: <b>${d.chats}</b> · 🔥 Hot ${st.hot || 0} · 🙂 Warm ${st.warm || 0} · 🧊 Cold ${st.cold || 0} · ✅ Bought ${st.bought || 0} · ❌ Lost ${st.lost || 0}\\n`;\nt += `🔁 ಹಳೆಯ ಗ್ರಾಹಕರು: ${d.repeat_customers} · 💰 WhatsApp ಮಾರಾಟ: ₹${d.sales_total}\\n`;\nt += `\\n<b>ಎಲ್ಲಿಂದ ಬಂದರು</b>\\n` + (d.by_source || []).map(s =>\n  `• ${src[s.source] || s.source}: ${s.chats} ಚಾಟ್ → ${s.bought} ಖರೀದಿ (${s.chats ? Math.round(100 * s.bought / s.chats) : 0}%) ₹${s.sales}`).join('\\n');\nt += `\\n\\n<b>ಹೆಚ್ಚು ಕೇಳಿದ ಪ್ರಾಡಕ್ಟ್</b>\\n` + ((d.top_products || []).map(p => `• ${esc(p.product)} – ${p.asks}`).join('\\n') || '—');\nt += `\\n\\n<b>ಹೆಚ್ಚು ಕೇಳಿದ ಸೈಜ್</b>\\n` + ((d.top_sizes || []).map(p => `${esc(p.size)} (${p.asks})`).join(' · ') || '—');\nt += `\\n\\n<b>ಸ್ಟಾಕ್ ಇಲ್ಲದೆ ಕಳೆದುಕೊಂಡದ್ದು (Unmet demand)</b>\\n` + ((d.unmet || []).map(u => `• ${esc(u.product)} ${esc(u.size || '')} – ${u.people} ಜನ`).join('\\n') || '—');\nt += `\\n\\n📋 ${cfg.PAGE_URL}`;\nreturn [{ json: { chat_id: d.telegram_chat_id, text: t.slice(0, 4000) } }];\n"
       },
-      "id": "d1e2ec71-c846-4427-b17f-b3bc6cac2ccf",
+      "id": "5f506588-e4cf-4fac-bd32-5827a86efbeb",
       "name": "Format Weekly Report",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -337,7 +337,7 @@
           "disable_web_page_preview": true
         }
       },
-      "id": "cc51c8f0-76ac-43c4-b8f4-28d787f9c65c",
+      "id": "092794ef-a16b-48b3-a008-f5e3f68f4efb",
       "name": "Telegram: Weekly Report",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -352,7 +352,7 @@
         }
       },
       "onError": "continueRegularOutput",
-      "webhookId": "b5f6bcb7-55b0-4e41-9aed-bd02b2993e50"
+      "webhookId": "5e492a84-5d4e-49eb-b681-6d546fd439e6"
     }
   ],
   "connections": {

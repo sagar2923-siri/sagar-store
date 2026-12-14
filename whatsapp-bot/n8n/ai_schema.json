@@ -17,7 +17,7 @@
     "needs_human":       {"type": "boolean"},
     "handover_reason":   {"type": ["string","null"], "description": "Short Kannada reason when needs_human is true"},
     "image_description": {"type": ["string","null"], "description": "Short description of the customer's photo, else null"},
-    "reply_topic":       {"type": "string", "enum": ["greeting","location_timing","brands","offer","ask_product_size","ask_address_payment","product_info","handover","none"]},
+    "reply_topic":       {"type": "string", "enum": ["greeting","location_timing","brands","offer","ask_product_size","ask_address_payment","product_info","new_arrivals","handover","none"]},
     "reply_text":        {"type": ["string","null"], "description": "Reply in the customer's language. Never any price, stock or number of pieces."},
     "summary_kannada":   {"type": "string", "description": "One short line in Kannada for the owner"}
   }

@@ -28,7 +28,7 @@ create table if not exists public.wa_settings (
   id                int primary key default 1 check (id = 1),
   bot_enabled       boolean not null default true,
   reply_level       int     not null default 1 check (reply_level in (1,2)),
-  catalog_replies   boolean not null default false,  -- Level 2 may send website price/stock lines
+  catalog_replies   boolean not null default true,   -- add website price/stock/colour lines + photo to replies
   business_phone    text    not null default '919740403332',
   shop_name         text    not null default 'Sagar Garments',
   shop_address      text    not null default 'Goaves Circle, Shahapur, Belagavi 590003',
@@ -153,6 +153,7 @@ create table if not exists public.wa_drafts (
   created_at      timestamptz not null default now(),
   sent_at         timestamptz
 );
+alter table public.wa_drafts add column if not exists image_url text;   -- website product photo (jpg/png) sent with the reply
 
 -- ---------------------------------------------------------------------
 -- 2. Indexes
@@ -218,6 +219,7 @@ returns jsonb language plpgsql stable security definer set search_path = '' as $
 declare
   r public.sg_products%rowtype;
   v jsonb; v_rows jsonb; v_avail text[]; v_stock int; v_price numeric; v_mrp numeric;
+  v_cols text[]; v_img text;
   v_size text := upper(nullif(trim(coalesce(p_size,'')),''));
   v_col  text := lower(nullif(trim(coalesce(p_colour,'')),''));
 begin
@@ -232,6 +234,14 @@ begin
     select array_agg(distinct upper(e->>'size') order by upper(e->>'size'))
       into v_avail from jsonb_array_elements(coalesce(v_rows,'[]'::jsonb)) e
      where coalesce((e->>'stock')::int,0) > 0;
+    -- colours that have stock (all colours of the product, not only the asked one)
+    select array_agg(distinct initcap(trim(e->>'color')) order by initcap(trim(e->>'color')))
+      into v_cols from jsonb_array_elements(v) e
+     where coalesce((e->>'stock')::int,0) > 0 and coalesce(trim(e->>'color'),'') <> '';
+    -- photo of the asked colour (WhatsApp images must be jpg/png)
+    select e->>'img' into v_img from jsonb_array_elements(coalesce(v_rows,'[]'::jsonb)) e
+     where coalesce(e->>'img','') ~* '^https://.*\.(jpe?g|png)(\?.*)?$'
+     order by coalesce((e->>'stock')::int,0) > 0 desc limit 1;
     if v_size is not null then
       select coalesce(sum(coalesce((e->>'stock')::int,0)),0), max((e->>'price')::numeric), max((e->>'mrp')::numeric)
         into v_stock, v_price, v_mrp
@@ -256,6 +266,9 @@ begin
     'stock', coalesce(v_stock,0),
     'price', coalesce(v_price, r.price), 'mrp', coalesce(v_mrp, r.mrp),
     'sizes_in_stock', to_jsonb(coalesce(v_avail,'{}'::text[])),
+    'colours_in_stock', to_jsonb(coalesce(v_cols,'{}'::text[])),
+    'colour_found', (v_col is null or jsonb_array_length(coalesce(v_rows,'[]'::jsonb)) > 0),
+    'img', coalesce(v_img, case when coalesce(r.img,'') ~* '^https://.*\.(jpe?g|png)(\?.*)?$' then r.img end),
     'link', 'https://sagargarments.in/?p=' || r.id);
 end $$;
 
@@ -265,7 +278,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(x order by x->>'category', x->>'name'), '[]'::jsonb) from (
     select jsonb_build_object(
       'id', p.id, 'name', p.name, 'brand', p.brand, 'category', p.category,
-      'price', p.price, 'mrp', p.mrp,
+      'price', p.price, 'mrp', p.mrp, 'added', p.created_at::date,
       'colours', (select coalesce(jsonb_agg(distinct e->>'color'), '[]'::jsonb)
                     from jsonb_array_elements(case when coalesce(p.variants_json,'') like '[%' then p.variants_json::jsonb else '[]'::jsonb end) e
                    where coalesce(e->>'color','') <> ''),
@@ -273,6 +286,23 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     from public.sg_products p
     order by p.created_at desc
     limit 300) s
+$$;
+
+-- Newest products that have stock (for "new stock bandide?") - website data only
+create or replace function private.wa_new_arrivals(p_limit int default 5)
+returns text language sql stable security definer set search_path = '' as $$
+  select string_agg(format(E'• %s – ₹%s%s\n  %s', y.name, y.price,
+                           case when jsonb_array_length(y.s->'sizes_in_stock') > 0
+                                then ' – Sizes ' || (select string_agg(z, ', ') from jsonb_array_elements_text(y.s->'sizes_in_stock') z)
+                                else '' end,
+                           y.s->>'link'), E'\n' order by y.created_at desc)
+    from (select x.* from (
+            select p.name, p.price, p.created_at, private.wa_stock(p.id, null, null) s
+              from public.sg_products p
+             order by p.created_at desc limit 40) x
+           where (x.s->>'in_stock')::boolean
+           order by x.created_at desc
+           limit greatest(1, least(coalesce(p_limit, 5), 10))) y
 $$;
 
 -- Words the owner uses when something is NOT in stock (English, Kanglish, Kannada, Hindi)
@@ -560,7 +590,7 @@ declare
   v_human boolean := coalesce((ai->>'needs_human')::boolean, true);
   v_reason text := nullif(ai->>'handover_reason','');
   v_intent text := coalesce(ai->>'intent','other');
-  v_action text; v_draft uuid; v_fact text; v_unmet boolean := false;
+  v_action text; v_draft uuid; v_fact text; v_unmet boolean := false; v_img text; v_cols text;
   v_budget numeric;
   v_owner_recent boolean;
 begin
@@ -638,27 +668,45 @@ begin
     return jsonb_build_object('action','none','status',v_status);
   end if;
 
-  -- 7. website fact line (built here, never written by the AI)
+  -- 7. website fact line + photo (built here from sg_products, never written by the AI)
   if v_stock is not null and s.catalog_replies then
+    v_cols := case when jsonb_array_length(v_stock->'colours_in_stock') > 0 then
+                E'\n🎨 Colours: ' || (select string_agg(x, ', ') from jsonb_array_elements_text(v_stock->'colours_in_stock') x)
+              else '' end;
     v_fact := case
+      -- asked colour does not exist / has no stock
+      when nullif(ai->>'colour','') is not null and (not (v_stock->>'colour_found')::boolean
+             or (v_in_stock is null and jsonb_array_length(v_stock->'sizes_in_stock') = 0)) then
+        format(E'\n\n❌ %s – %s colour is not available right now.%s\n🛒 %s',
+               v_stock->>'name', ai->>'colour', v_cols, v_stock->>'link')
       when v_in_stock is true then
-        format(E'\n\n✅ %s%s – ₹%s%s\n🛒 Order: %s', v_stock->>'name',
+        format(E'\n\n✅ %s%s%s – ₹%s%s%s\n🛒 Order: %s', v_stock->>'name',
+               coalesce(' – ' || nullif(ai->>'colour',''), ''),
                coalesce(' – Size ' || (v_stock->>'size'), ''),
                v_stock->>'price',
                case when (v_stock->>'mrp')::numeric > (v_stock->>'price')::numeric
                     then format(' (MRP ₹%s)', v_stock->>'mrp') else '' end,
-               v_stock->>'link')
+               v_cols, v_stock->>'link')
       when v_in_stock is false then
-        format(E'\n\n❌ %s – Size %s is out of stock right now.%s\n🔔 We will message you as soon as it is back.',
+        format(E'\n\n❌ %s – Size %s is out of stock right now.%s%s\n🔔 We will message you as soon as it is back.',
                v_stock->>'name', v_stock->>'size',
                case when jsonb_array_length(v_stock->'sizes_in_stock') > 0 then
                  E'\nAvailable sizes: ' || (select string_agg(x, ', ') from jsonb_array_elements_text(v_stock->'sizes_in_stock') x)
-                 || E'\n🛒 ' || (v_stock->>'link') else '' end)
+                 || E'\n🛒 ' || (v_stock->>'link') else '' end,
+               v_cols)
       when v_in_stock is null and jsonb_array_length(v_stock->'sizes_in_stock') > 0 then
-        format(E'\n\n%s – ₹%s\nSizes available: %s\n🛒 %s', v_stock->>'name', v_stock->>'price',
+        format(E'\n\n%s – ₹%s\n📏 Sizes available: %s%s\n🛒 %s', v_stock->>'name', v_stock->>'price',
                (select string_agg(x, ', ') from jsonb_array_elements_text(v_stock->'sizes_in_stock') x),
-               v_stock->>'link')
+               v_cols, v_stock->>'link')
       else null end;
+    if v_topic = 'product_info' and v_fact is not null then v_img := v_stock->>'img'; end if;
+  end if;
+  -- "new stock bandide?" -> newest in-stock products from the website
+  if v_topic = 'new_arrivals' and s.catalog_replies then
+    v_fact := (select E'\n\n🆕 New arrivals:\n' || t from private.wa_new_arrivals(5) t where t is not null);
+    if v_fact is null then v_topic := 'handover'; v_human := true; v_reason := coalesce(v_reason, 'ಹೊಸ ಸ್ಟಾಕ್ ಕೇಳಿದ್ದಾರೆ, ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಸ್ಟಾಕ್ ಇರುವ ಪ್ರಾಡಕ್ಟ್ ಇಲ್ಲ');
+      update public.wa_conversations set needs_human = true, handover_reason = v_reason where id = cv.id;
+    end if;
   end if;
 
   -- 8. decide: auto (Level 2 safe topics only) / draft / handover
@@ -668,20 +716,22 @@ begin
     when s.reply_level = 2 and not v_owner_recent and v_reply is not null
          and v_reply !~* '(₹|rs\.?\s*[0-9]|[0-9]+\s*(rs|rupees|/-))'           -- AI must never write prices
          and (v_topic in ('location_timing','brands','offer','ask_product_size','ask_address_payment','greeting')
-              or (v_topic = 'product_info' and s.catalog_replies and v_in_stock is true))
+              or (v_topic = 'product_info' and s.catalog_replies and v_in_stock is true)
+              or (v_topic = 'new_arrivals' and v_fact is not null))
          and not (v_topic = 'location_timing' and s.shop_timing is null
                   and v_reply ~* '(\m(time|timing|open|opens|close|closes|am|pm)\M|[0-9]\s*(am|pm)|ಸಮಯ|ಗಂಟೆ)')
       then 'auto'
     else 'draft' end;
 
-  insert into public.wa_drafts (conversation_id, message_id, reply_text, reply_topic, mode, status)
+  insert into public.wa_drafts (conversation_id, message_id, reply_text, reply_topic, mode, status, image_url)
   values (cv.id, m.id, coalesce(v_reply, '') || coalesce(v_fact, ''), v_topic, v_action,
-          case when v_action = 'auto' then 'sending' else 'pending' end)
+          case when v_action = 'auto' then 'sending' else 'pending' end, v_img)
   returning id into v_draft;
 
   return jsonb_build_object(
     'action', v_action, 'draft_id', v_draft,
     'reply_text', nullif(coalesce(v_reply, '') || coalesce(v_fact, ''), ''),
+    'image_url', v_img,
     'to_phone', c.phone, 'business_phone', s.business_phone,
     'telegram_chat_id', s.telegram_chat_id,
     'status', v_status,
@@ -755,7 +805,7 @@ begin
   end if;
   update public.wa_drafts set status = 'sending' where id = d.id;
   return jsonb_build_object('ok', true, 'do', 'send', 'to_phone', c.phone,
-                            'business_phone', s.business_phone, 'text', d.reply_text);
+                            'business_phone', s.business_phone, 'text', d.reply_text, 'image_url', d.image_url);
 end $$;
 
 create or replace function public.wa_set_telegram(p_chat text, p_name text)
