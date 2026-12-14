@@ -1,0 +1,783 @@
+{
+  "name": "SG WhatsApp 2 - Telegram buttons",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "id": "62b354b2-3194-4748-b9f7-2dad2a2f021e",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "sgWaTelegram0001",
+          "name": "Telegram Bot (owner alerts)"
+        }
+      },
+      "webhookId": "9ab1ef8c-6036-4919-9111-df4c1100c0bd"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1c890ab-66e2-4b7c-a71a-df436b35ef89",
+              "name": "SUPABASE_URL",
+              "value": "https://gfvyasgyceysfprvxysj.supabase.co",
+              "type": "string"
+            },
+            {
+              "id": "5d47b4c4-db8e-4796-b866-dd82183601ff",
+              "name": "SUPABASE_PUBLISHABLE_KEY",
+              "value": "sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU",
+              "type": "string"
+            },
+            {
+              "id": "6ff91a1a-9bbd-4930-b794-3655385ddc40",
+              "name": "ANTHROPIC_URL",
+              "value": "https://api.anthropic.com/v1/messages",
+              "type": "string"
+            },
+            {
+              "id": "824c42b1-4d23-4db0-bb57-010f89efbc41",
+              "name": "AI_MODEL",
+              "value": "claude-haiku-5-5",
+              "type": "string"
+            },
+            {
+              "id": "90c2d493-256c-4bde-98c6-d37f7893c7b7",
+              "name": "YCLOUD_URL",
+              "value": "https://api.ycloud.com/v2",
+              "type": "string"
+            },
+            {
+              "id": "ff44f6e8-5907-4886-b9a2-73318f4609ac",
+              "name": "PAGE_URL",
+              "value": "https://sagargarments.in/whatsapp.html",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "c2939fc5-fcfa-4e20-837b-ec10cf5c6cc5",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst u = $('Telegram Trigger').first().json;\nif (u.callback_query) {\n  const cq = u.callback_query;\n  const [act, id] = String(cq.data || '').split(':');\n  return [{ json: { type: 'button', act, draft_id: id || null, chat_id: String(cq.message.chat.id),\n                    query_id: cq.id, message_id: cq.message.message_id, old_text: cq.message.text || '' } }];\n}\nif (u.message) {\n  const m = u.message;\n  const isStart = /^\\/start\\b/.test(m.text || '');\n  return [{ json: { type: isStart ? 'start' : 'other', chat_id: String(m.chat.id),\n                    name: [m.from && m.from.first_name, m.from && m.from.last_name].filter(Boolean).join(' ') } }];\n}\nreturn [];\n"
+      },
+      "id": "d9cbe413-65a5-4655-b1a2-6e779ef95db2",
+      "name": "Route",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "36b8a95d-4480-4b62-afa5-425624c987c4",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "start",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "start"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "441a2785-1fb8-4d92-9c2f-b2fce6946464",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "button",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "button"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2420bea0-e32d-4de3-81cd-3df5dbe7dbba",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "other",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "other"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8fa12590-e5c9-454b-9852-db0d1fe9bd8d",
+      "name": "Message Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.SUPABASE_URL }}/rest/v1/rpc/wa_set_telegram",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').first().json.SUPABASE_PUBLISHABLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_chat: $json.chat_id, p_name: $json.name }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "03a5fd5c-9cbd-40d8-8f1f-8e78d04e0d93",
+      "name": "Link Owner Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sgWaBotToken0001",
+          "name": "SG Supabase Bot Token"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst r = $input.first().json; const R = $('Route').first().json;\nreturn [{ json: { chat_id: R.chat_id, text: r.msg || 'OK' } }];\n"
+      },
+      "id": "b3dd9ae0-6d38-4e99-9b6f-432624fb49f3",
+      "name": "Start Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "58d9dd36-b02f-4ed9-8946-572fd51a1935",
+      "name": "Telegram: Start Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        100
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "sgWaTelegram0001",
+          "name": "Telegram Bot (owner alerts)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "3221cda9-abed-40a7-a049-7d5f794a0983"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst R = $('Route').first().json; const cfg = $('Config').first().json;\nreturn [{ json: { chat_id: R.chat_id, text: 'ಈ ಬಾಟ್ WhatsApp ಸೂಚನೆಗಳಿಗೆ ಮಾತ್ರ. ಪೂರ್ಣ ಲಿಸ್ಟ್: ' + cfg.PAGE_URL } }];\n"
+      },
+      "id": "979b1c9c-7d35-4394-87e2-4ee6212656fe",
+      "name": "Other Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "2bcb01ff-f5b5-466b-b9f2-f893e8028377",
+      "name": "Telegram: Other Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        520
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "sgWaTelegram0001",
+          "name": "Telegram Bot (owner alerts)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "7ef03dd8-5813-44d8-824d-6aaf758218c2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.SUPABASE_URL }}/rest/v1/rpc/wa_take_draft",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').first().json.SUPABASE_PUBLISHABLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_draft: $json.draft_id, p_chat: $json.chat_id, p_do: $json.act === 'send' ? 'send' : 'skip' }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "52a73017-5acc-423d-839f-fa33d6eec8c3",
+      "name": "Take Draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sgWaBotToken0001",
+          "name": "SG Supabase Bot Token"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f2d46d13-8e95-45f8-8ac3-69477368f440",
+              "leftValue": "={{ $json.ok === true && $json.do === 'send' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "1fa8b0fc-fbb3-4afb-bf8e-4a47d39bf654",
+      "name": "Send Now?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.YCLOUD_URL }}/whatsapp/messages/sendDirectly",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ from: '+' + $json.business_phone, to: '+' + $json.to_phone, type: 'text', text: { body: $json.text } }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "957be135-1dbf-41da-ab4b-f36d915b38e3",
+      "name": "Send Via WhatsApp API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sgWaYCloudKey001",
+          "name": "YCloud API Key"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst r = $input.first().json; const R = $('Route').first().json;\nconst ok = !r.error && r.status !== 'failed' && (r.id || r.wamid);\nreturn [{ json: { p: { draft_id: R.draft_id, ok: !!ok, wa_message_id: r.wamid || r.id || null,\n                       error: ok ? null : JSON.stringify(r.error || r).slice(0, 400) } } }];\n"
+      },
+      "id": "a5266e75-57f7-4d64-af67-41056b220ce8",
+      "name": "Send Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.SUPABASE_URL }}/rest/v1/rpc/wa_draft_result",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').first().json.SUPABASE_PUBLISHABLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p: $json.p }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "966cb7f1-8cc9-4940-b2f8-b3068ae4c5c6",
+      "name": "Log Sent Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sgWaBotToken0001",
+          "name": "SG Supabase Bot Token"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst R = $('Route').first().json; const ok = $('Send Result').first().json.p.ok;\nconst now = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });\nreturn [{ json: { query_id: R.query_id, chat_id: R.chat_id, message_id: R.message_id,\n  answer: ok ? '✅ ಕಳುಹಿಸಲಾಗಿದೆ' : '⚠️ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ. WhatsApp app ಇಂದ ಕಳುಹಿಸಿ.',\n  new_text: (R.old_text + '\\n\\n' + (ok ? '✅ ಕಳುಹಿಸಲಾಗಿದೆ ' + now : '⚠️ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ')).slice(0, 4000) } }];\n"
+      },
+      "id": "ac082429-6580-4dbf-b501-2ebf79b5377f",
+      "name": "Sent Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst r = $input.first().json; const R = $('Route').first().json;\nconst skipped = r.ok === true && r.do === 'skip';\nreturn [{ json: { query_id: R.query_id, chat_id: R.chat_id, message_id: R.message_id,\n  answer: String(r.msg || 'OK').slice(0, 190),\n  new_text: (R.old_text + '\\n\\n' + (skipped ? '✖️ ಬಿಡಲಾಗಿದೆ' : 'ℹ️ ' + (r.msg || ''))).slice(0, 4000) } }];\n"
+      },
+      "id": "32bcad11-e55c-421d-b4ab-bc54b97d57ed",
+      "name": "Not Sent Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "callback",
+        "operation": "answerQuery",
+        "queryId": "={{ $json.query_id }}",
+        "additionalFields": {
+          "text": "={{ $json.answer }}",
+          "show_alert": false
+        }
+      },
+      "id": "20244194-97cd-4e70-ad0f-27a51fb04502",
+      "name": "Answer Button",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2200,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "sgWaTelegram0001",
+          "name": "Telegram Bot (owner alerts)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "33b6ed74-1114-43d5-898f-18c4087a8cc2"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// The answer node returns Telegram's reply; take our texts from whichever branch ran.\nconst src = $('Sent Text').isExecuted ? $('Sent Text').first().json : $('Not Sent Text').first().json;\nreturn [{ json: src }];\n"
+      },
+      "id": "72a0f58d-29cd-4323-b593-d5be042e68ae",
+      "name": "Keep Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "editMessageText",
+        "messageType": "message",
+        "chatId": "={{ $json.chat_id }}",
+        "messageId": "={{ $json.message_id }}",
+        "text": "={{ $json.new_text }}",
+        "additionalFields": {
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "4d973ec3-578e-4977-8b1c-14f4aeb0acbe",
+      "name": "Update Telegram Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2640,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "sgWaTelegram0001",
+          "name": "Telegram Bot (owner alerts)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "1e2fbbd9-28ca-430f-8142-4e2f38d4c48b"
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Message Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Type": {
+      "main": [
+        [
+          {
+            "node": "Link Owner Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Take Draft",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Other Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link Owner Telegram": {
+      "main": [
+        [
+          {
+            "node": "Start Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Reply": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Start Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Other Reply": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Other Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Take Draft": {
+      "main": [
+        [
+          {
+            "node": "Send Now?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Now?": {
+      "main": [
+        [
+          {
+            "node": "Send Via WhatsApp API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not Sent Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Via WhatsApp API": {
+      "main": [
+        [
+          {
+            "node": "Send Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Result": {
+      "main": [
+        [
+          {
+            "node": "Log Sent Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Sent Reply": {
+      "main": [
+        [
+          {
+            "node": "Sent Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sent Text": {
+      "main": [
+        [
+          {
+            "node": "Answer Button",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not Sent Text": {
+      "main": [
+        [
+          {
+            "node": "Answer Button",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Button": {
+      "main": [
+        [
+          {
+            "node": "Keep Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Text": {
+      "main": [
+        [
+          {
+            "node": "Update Telegram Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [],
+  "id": "sgWaFlowTelegram"
+}

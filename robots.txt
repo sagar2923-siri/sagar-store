@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin.html
+Disallow: /whatsapp.html
+Disallow: /whatsapp-bot/
 
 Sitemap: https://sagargarments.in/sitemap.xml
