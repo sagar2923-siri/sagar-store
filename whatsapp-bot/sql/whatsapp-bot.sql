@@ -165,6 +165,9 @@ create table if not exists public.wa_ignore (
 alter table public.wa_settings add column if not exists owner_pause_minutes int not null default 120
   check (owner_pause_minutes between 0 and 1440);
 alter table public.wa_conversations add column if not exists owner_last_at timestamptz;
+-- "good morning", wishes, "ok", "👍", stickers: no bot reply, not in follow-up lists
+alter table public.wa_messages add column if not exists is_social boolean not null default false;
+alter table public.wa_conversations add column if not exists last_in_social boolean not null default false;
 
 -- ---------------------------------------------------------------------
 -- 2. Indexes
@@ -316,6 +319,24 @@ returns text language sql stable security definer set search_path = '' as $$
            limit greatest(1, least(coalesce(p_limit, 5), 10))) y
 $$;
 
+-- Social-only message? (greetings, wishes, thanks, ok, emoji, sticker). "hi"/"hello" are NOT social:
+-- from a new customer they usually start an inquiry and get the greeting reply.
+create or replace function private.wa_is_social(p_text text, p_media text)
+returns boolean language sql immutable set search_path = '' as $$
+  select case
+    when p_media in ('sticker','reaction') and coalesce(trim(p_text),'') = '' then true
+    when p_media is not null then false                     -- photos etc.: the AI decides
+    when coalesce(trim(p_text),'') = '' then false
+    when p_text !~ '[A-Za-z0-9\u0C80-\u0CFF\u0900-\u097F]' then true      -- only emoji / punctuation
+    else lower(trim(p_text)) ~ ('^(\s|[!.,~*🙏👍👌😊🙂😀😄❤️♥️🌹🌸🌺🌞☀️🌙✨🎉💐🪔🎊-])*('
+      || 'good\s*(morning|mrng|mng|night|nite|nyt|evening|eve|afternoon|day)|gm|gn|gud\s*(morning|mrng|night|nyt)'
+      || '|very\s+good\s+(morning|night)|happy\s+[a-z]+(\s+[a-z]+)?(\s+(to\s+you|sir|anna|all))?'
+      || '|ok+|okay|okk+|k+|kk+|fine|done|noted|thanks?|thank\s*(you|u)|thanku|thnx|thx|tq|ty|welcome|same\s+to\s+you'
+      || '|ಶುಭೋದಯ|ಶುಭ\s*ರಾತ್ರಿ|ಶುಭ\s*ಸಂಜೆ|ಧನ್ಯವಾದ(ಗಳು)?|ಸರಿ|ಓಕೆ|ಹಬ್ಬದ\s+ಶುಭಾಶಯ(ಗಳು)?|ಶುಭಾಶಯ(ಗಳು)?'
+      || ')(\s+(sir|anna|madam|ji|bro|ri|sar|ಸರ್|ಅಣ್ಣ))?(\s|[!.,~*🙏👍👌😊🙂😀😄❤️♥️🌹🌸🌺🌞☀️🌙✨🎉💐🪔🎊-])*$')
+  end
+$$;
+
 -- Words the owner uses when something is NOT in stock (English, Kanglish, Kannada, Hindi)
 create or replace function private.wa_says_no_stock(p text)
 returns boolean language sql immutable set search_path = '' as $$
@@ -398,11 +419,12 @@ begin
   end if;
 
   insert into public.wa_messages (conversation_id, customer_id, direction, sender, text,
-                                  media_type, media_url, media_id, wa_message_id, created_at)
+                                  media_type, media_url, media_id, wa_message_id, created_at, is_social)
   values (cv.id, c.id, case when v_kind = 'echo' then 'out' else 'in' end,
           case when v_kind = 'echo' then 'owner_app' else 'customer' end,
           v_text, nullif(p->>'media_type',''), nullif(p->>'media_url',''), nullif(p->>'media_id',''),
-          p->>'wa_message_id', v_at)
+          p->>'wa_message_id', v_at,
+          v_kind = 'in' and private.wa_is_social(v_text, nullif(p->>'media_type','')))
   on conflict (wa_message_id) do nothing
   returning id into v_msg_id;
   if v_msg_id is null then return jsonb_build_object('skip', true, 'reason', 'duplicate'); end if;
@@ -433,9 +455,12 @@ begin
   end if;
 
   update public.wa_conversations
-     set last_in_at = greatest(coalesce(last_in_at, v_at), v_at),
+     set last_in_social = case when v_at >= coalesce(last_in_at, '-infinity'::timestamptz)
+                               then private.wa_is_social(v_text, nullif(p->>'media_type','')) else last_in_social end,
+         last_in_at = greatest(coalesce(last_in_at, v_at), v_at),
          last_message_at = greatest(last_message_at, v_at),
-         status = case when status = 'cold' then 'warm' else status end
+         status = case when status = 'cold' and not private.wa_is_social(v_text, nullif(p->>'media_type',''))
+                       then 'warm' else status end
    where id = cv.id;
 
   return jsonb_build_object(
@@ -538,6 +563,15 @@ begin
   select * into cv from public.wa_conversations where id = m.conversation_id;
   select * into c  from public.wa_customers where id = m.customer_id;
   select * into s  from public.wa_settings where id = 1;
+
+  -- only "good morning" / "ok" / 👍 / sticker since the AI last looked -> no AI, no reply
+  if not exists (select 1 from public.wa_messages
+                  where conversation_id = cv.id and direction = 'in' and not is_social
+                    and created_at > coalesce(cv.processed_upto, '-infinity'::timestamptz)) then
+    update public.wa_conversations set processed_upto = greatest(coalesce(processed_upto, m.created_at), m.created_at)
+     where id = cv.id;
+    return jsonb_build_object('skip', true, 'reason', 'greeting / social message');
+  end if;
 
   -- last 10 messages of this customer (across conversations, oldest first)
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -681,6 +715,11 @@ begin
    where conversation_id = cv.id and status = 'pending';
 
   if v_reply is null and not v_human then
+    if v_topic = 'none' and v_pid is null and coalesce(ai->>'product','') = '' and coalesce(ai->>'category','') = ''
+       and m.created_at >= coalesce(cv.last_in_at, m.created_at) then
+      update public.wa_messages set is_social = true where id = m.id;
+      update public.wa_conversations set last_in_social = true where id = cv.id;
+    end if;
     return jsonb_build_object('action','none','status',v_status);
   end if;
 
@@ -923,7 +962,7 @@ begin
                    'draft', draft, 'since', to_char(last_in_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'))
                    order by (status = 'hot') desc, last_in_at), '[]'::jsonb)
                   from conv where last_in_at > coalesce(last_out_at, '-infinity'::timestamptz)
-                    and last_in_at > now() - interval '7 days' and not needs_human),
+                    and last_in_at > now() - interval '7 days' and not needs_human and not last_in_social),
     'follow_up', (select coalesce(jsonb_agg(jsonb_build_object('conversation_id', id, 'who', who, 'phone', phone,
                    'status', status, 'repeat', is_repeat, 'source', source, 'wants', wants, 'summary', summary_kannada,
                    'last_reply', to_char(last_out_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'))
