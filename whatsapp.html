@@ -103,6 +103,35 @@
 
   <!-- SETTINGS -->
   <section id="vSettings" class="hidden">
+    <div class="card" id="connectCard">
+      <p class="who">🔌 ಜೋಡಣೆ (Connect)</p>
+      <p class="mut">ಈ 4 ಹಂತ ಒಮ್ಮೆ ಮಾತ್ರ. ಎಲ್ಲಾ ✅ ಆದರೆ ಬಾಟ್ ರೆಡಿ. Key ಗಳು ಇಲ್ಲೇ ಸುರಕ್ಷಿತವಾಗಿ ಉಳಿಯುತ್ತವೆ, ಯಾರಿಗೂ ಕಾಣುವುದಿಲ್ಲ.</p>
+
+      <label>1. 🖥️ ಸರ್ವರ್</label>
+      <p class="mut" id="stServer"></p>
+      <div id="cmdBox" class="hidden"><div class="tok" id="cmdVal"></div>
+        <p class="mut">Copy ಒತ್ತಿ → Termius ನಲ್ಲಿ ಸರ್ವರ್ ತೆರೆದು ಪೇಸ್ಟ್ ಮಾಡಿ → Enter. ಕೊನೆಯಲ್ಲಿ ✅ DONE ಬರುತ್ತದೆ.</p>
+        <div class="btns"><button class="b-dark b-sm" onclick="copyText(document.getElementById('cmdVal').textContent)">📋 Copy</button></div></div>
+      <div class="btns"><button class="b-light b-sm" onclick="serverCommand()">🖥️ ಸರ್ವರ್ ಕಮಾಂಡ್ ಪಡೆಯಿರಿ</button></div>
+
+      <label>2. 🧠 Claude (AI) API key</label>
+      <p class="mut" id="stAnthropic"></p>
+      <input id="kAnthropic" type="password" autocomplete="off" placeholder="sk-ant-...  (console.anthropic.com › API Keys)">
+
+      <label>3. 🔔 Telegram ಬಾಟ್ token</label>
+      <p class="mut" id="stTelegram"></p>
+      <input id="kTelegram" type="password" autocomplete="off" placeholder="123456789:AA...  (@BotFather ಕೊಟ್ಟದ್ದು)">
+      <div class="btns"><a class="btn b-dark b-sm hidden" id="tgOpen" target="_blank" rel="noopener" style="text-decoration:none">📲 Telegram ತೆರೆಯಿರಿ → Start ಒತ್ತಿ</a>
+        <button class="b-red b-sm hidden" id="tgReset" onclick="resetTelegram()">ಬೇರೆ Telegram ಗೆ ಬದಲಾಯಿಸಿ</button></div>
+
+      <label>4. 💬 YCloud API key</label>
+      <p class="mut" id="stYcloud"></p>
+      <input id="kYcloud" type="password" autocomplete="off" placeholder="YCloud › Developers › API Keys">
+
+      <div class="btns"><button class="b-dark" style="flex:1" onclick="saveKeys()">💾 Key Save + ಜೋಡಿಸಿ</button>
+        <button class="b-light b-sm" onclick="reconnect()">🔄 ಮತ್ತೆ ಜೋಡಿಸಿ</button></div>
+      <p class="mut" id="botStatus"></p>
+    </div>
     <div class="card">
       <p class="who">🤖 ಬಾಟ್</p>
       <div class="switch"><div><b>ಬಾಟ್ ಆನ್</b><div class="mut">ಆಫ್ ಮಾಡಿದರೆ ಮೆಸೇಜ್ ಸೇವ್ ಆಗುತ್ತದೆ, ಆದರೆ AI ಉತ್ತರ/ಡ್ರಾಫ್ಟ್ ಇಲ್ಲ</div></div><input type="checkbox" id="sBot" style="width:auto;transform:scale(1.4)"></div>
@@ -129,25 +158,6 @@
       <div class="row"><div style="flex:1"><label>ಮೊಬೈಲ್ ನಂಬರ್</label><input id="ignPhone" inputmode="tel" placeholder="98xxxxxxxx"></div>
         <div style="flex:1"><label>ಯಾರು</label><input id="ignLabel" placeholder="ಮನೆ / ಪಾರ್ಟಿ"></div></div>
       <div class="btns"><button class="b-dark b-sm" onclick="addIgnore(ignPhone.value, ignLabel.value, false)">➕ ಸೇರಿಸಿ</button></div>
-    </div>
-    <div class="card">
-      <p class="who">🔔 Telegram ಸೂಚನೆಗಳು</p>
-      <p class="mut" id="tgStatus"></p>
-      <div class="btns"><button class="b-red b-sm hidden" id="tgReset" onclick="resetTelegram()">ಬೇರೆ Telegram ಗೆ ಬದಲಾಯಿಸಿ</button></div>
-    </div>
-    <div class="card">
-      <p class="who">🔐 n8n ಸಂಪರ್ಕ (Setup)</p>
-      <p class="mut" id="botStatus"></p>
-      <label>1. n8n ಗೆ Bot Token</label>
-      <p class="mut">"ಹೊಸ Token" ಒತ್ತಿ, Copy ಮಾಡಿ, n8n › Credentials › <b>SG Supabase Bot Token</b> › Value ಗೆ ಪೇಸ್ಟ್ ಮಾಡಿ. Token ಒಂದೇ ಸಲ ಕಾಣುತ್ತದೆ. ಹೊಸದು ಮಾಡಿದರೆ ಹಳೆಯದು ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ.</p>
-      <div id="tokBox" class="hidden"><div class="tok" id="tokVal"></div><div class="btns"><button class="b-dark b-sm" onclick="copyText(document.getElementById('tokVal').textContent)">📋 Copy</button></div></div>
-      <div class="btns"><button class="b-light b-sm" onclick="newToken()">🔑 ಹೊಸ Token ಮಾಡಿ</button></div>
-      <label>2. YCloud Webhook URL (YCloud ನಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ)</label>
-      <div class="tok" id="hookUrl">https://n8n.sagargarments.in/webhook/sg-whatsapp-in</div>
-      <div class="btns"><button class="b-dark b-sm" onclick="copyText(document.getElementById('hookUrl').textContent)">📋 Copy</button></div>
-      <label>3. YCloud Webhook Secret</label>
-      <input id="whSecret" placeholder="YCloud › Developers › Webhooks › Secret" autocomplete="off">
-      <div class="btns"><button class="b-dark b-sm" onclick="saveSecret()">💾 Secret Save</button></div>
     </div>
     <div class="btns"><button class="b-light" style="flex:1" onclick="logout()">🚪 Logout</button></div>
   </section>
@@ -459,14 +469,7 @@ async function loadSettings() {
   sOffer.value = s.offer_text || ""; sBrands.value = s.brands_text || ""; sCold.value = s.cold_after_hours;
   sPause.value = s.owner_pause_minutes ?? 120;
   loadIgnore();
-  document.getElementById("tgStatus").innerHTML = s.telegram_chat_id
-    ? `✅ ಜೋಡಿಸಲಾಗಿದೆ: <b>${esc(s.telegram_name || s.telegram_chat_id)}</b>`
-    : `❌ ಇನ್ನೂ ಜೋಡಿಸಿಲ್ಲ. Telegram ನಲ್ಲಿ ನಿಮ್ಮ ಬಾಟ್ ತೆರೆದು <b>Start</b> ಒತ್ತಿ.`;
-  document.getElementById("tgReset").classList.toggle("hidden", !s.telegram_chat_id);
-  const b = st.data || {};
-  document.getElementById("botStatus").innerHTML =
-    `${b.token_set ? "✅ Token ಇದೆ (" + esc(b.token_updated) + ")" : "❌ Token ಇಲ್ಲ"} · ${b.webhook_secret_set ? "✅ Secret ಇದೆ" : "❌ Secret ಇಲ್ಲ"}<br>` +
-    `ಕೊನೆಯ ಮೆಸೇಜ್: ${esc(b.last_message || "—")} · ಇಂದು ${b.messages_today || 0} ಮೆಸೇಜ್`;
+  showConnect(st.data || {});
 }
 async function saveSettings() {
   const patch = { bot_enabled: sBot.checked, reply_level: parseInt(sLevel.value, 10), catalog_replies: sCatalog.checked,
@@ -507,18 +510,55 @@ async function resetTelegram() {
   const { error } = await sb.from("wa_settings").update({ telegram_chat_id: null, telegram_name: null }).eq("id", 1);
   if (error) return fail(error); loadSettings();
 }
-async function newToken() {
-  if (!confirm("ಹೊಸ Token ಮಾಡಿದರೆ n8n ನಲ್ಲಿ ಹಳೆಯ Token ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ಮುಂದುವರಿಯಬೇಕೇ?")) return;
-  const { data, error } = await sb.rpc("wa_admin_new_bot_token");
-  if (error) return fail(error);
-  document.getElementById("tokVal").textContent = data; document.getElementById("tokBox").classList.remove("hidden");
-  toast("🔑 Token ತಯಾರಾಗಿದೆ – Copy ಮಾಡಿ"); loadSettings();
+function stLine(st, setYes, setNo) {
+  if (st && st.ok === true) return st.msg + (st.at ? " (" + esc(st.at) + ")" : "");
+  if (st && st.ok === false) return st.msg;
+  if (st && st.ok === null) return "⏳ " + st.msg;
+  return setYes ? "✅ Save ಆಗಿದೆ" : setNo;
 }
-async function saveSecret() {
-  const v = whSecret.value.trim(); if (v.length < 16) return toast("Secret ಸರಿಯಾಗಿ ಪೇಸ್ಟ್ ಮಾಡಿ");
-  const { data, error } = await sb.rpc("wa_admin_set_webhook_secret", { p_secret: v });
+function showConnect(b) {
+  document.getElementById("stServer").innerHTML = b.server_seen
+    ? "✅ ಸರ್ವರ್ ಜೋಡಿಸಲಾಗಿದೆ (" + esc(b.server_seen) + ")"
+    : "❌ ಇನ್ನೂ ಇಲ್ಲ. ಕೆಳಗಿನ ಬಟನ್ ಒತ್ತಿ ಕಮಾಂಡ್ ಪಡೆಯಿರಿ.";
+  document.getElementById("stAnthropic").innerHTML = esc(stLine(b.st_anthropic, b.anthropic_set, "❌ Key ಇನ್ನೂ ಹಾಕಿಲ್ಲ"));
+  let tg = esc(stLine(b.st_telegram, b.telegram_set, "❌ Token ಇನ್ನೂ ಹಾಕಿಲ್ಲ"));
+  if (b.telegram_linked) tg += "<br>✅ ನಿಮ್ಮ Telegram ಜೋಡಿಸಲಾಗಿದೆ: <b>" + esc(b.telegram_name || "") + "</b>";
+  else if (b.telegram_link) tg += "<br>👉 ಕೆಳಗಿನ ಬಟನ್ ಒತ್ತಿ, Telegram ನಲ್ಲಿ <b>Start</b> ಒತ್ತಿ.";
+  document.getElementById("stTelegram").innerHTML = tg;
+  const open = document.getElementById("tgOpen");
+  open.classList.toggle("hidden", !b.telegram_link || !!b.telegram_linked);
+  if (b.telegram_link) open.href = b.telegram_link;
+  document.getElementById("tgReset").classList.toggle("hidden", !b.telegram_linked);
+  document.getElementById("stYcloud").innerHTML = esc(stLine(b.st_ycloud, b.ycloud_set, "❌ Key ಇನ್ನೂ ಹಾಕಿಲ್ಲ"));
+  document.getElementById("botStatus").innerHTML =
+    `ಕೊನೆಯ ಮೆಸೇಜ್: ${esc(b.last_message || "—")} · ಇಂದು ${b.messages_today || 0} ಮೆಸೇಜ್`;
+  const waiting = [b.st_anthropic, b.st_telegram, b.st_ycloud].some((x) => x && x.ok === null) ||
+                  (b.telegram_set && !b.telegram_link && !b.telegram_linked);
+  clearTimeout(window._connT);
+  if (waiting && (window._connTries = (window._connTries || 0) + 1) < 8) window._connT = setTimeout(refreshConnect, 3000);
+}
+async function refreshConnect() {
+  const { data, error } = await sb.rpc("wa_admin_bot_status");
+  if (!error) showConnect(data || {});
+}
+async function saveKeys() {
+  const p = { anthropic: kAnthropic.value.trim(), telegram: kTelegram.value.trim(), ycloud: kYcloud.value.trim() };
+  if (!p.anthropic && !p.telegram && !p.ycloud) return toast("ಯಾವುದಾದರೂ ಒಂದು key ಪೇಸ್ಟ್ ಮಾಡಿ");
+  const { data, error } = await sb.rpc("wa_admin_set_keys", { p });
   if (error) return fail(error); if (!data.ok) return toast(data.msg);
-  whSecret.value = ""; toast("💾 Secret Save ಆಯಿತು"); loadSettings();
+  kAnthropic.value = ""; kTelegram.value = ""; kYcloud.value = "";
+  toast("💾 Save ಆಯಿತು – ಜೋಡಿಸಲಾಗುತ್ತಿದೆ…"); window._connTries = 0; setTimeout(refreshConnect, 2500);
+}
+async function reconnect() {
+  const { error } = await sb.rpc("wa_admin_reconnect");
+  if (error) return fail(error); toast("🔄 ಜೋಡಿಸಲಾಗುತ್ತಿದೆ…"); window._connTries = 0; setTimeout(refreshConnect, 2500);
+}
+async function serverCommand() {
+  if (!confirm("ಹೊಸ ಸರ್ವರ್ ಕಮಾಂಡ್ ಮಾಡಬೇಕೇ? (ಹಳೆಯ ಕಮಾಂಡ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ಸರ್ವರ್‌ನಲ್ಲಿ ಹೊಸದನ್ನು ಒಮ್ಮೆ ಓಡಿಸಿ.)")) return;
+  const { data, error } = await sb.rpc("wa_admin_server_command");
+  if (error) return fail(error);
+  document.getElementById("cmdVal").textContent = data.command; document.getElementById("cmdBox").classList.remove("hidden");
+  toast("🖥️ ಕಮಾಂಡ್ ತಯಾರಾಗಿದೆ – Copy ಮಾಡಿ");
 }
 
 boot();

@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Sagar Garments WhatsApp bot - installs n8n + HTTPS on this Ubuntu server.
 # Safe to run again (updates workflows, never deletes your keys or data).
-# Usage (as root):  curl -fsSL https://raw.githubusercontent.com/sagar2923-siri/sagar-store/main/whatsapp-bot/install.sh | bash
+# Usage (as root): copy the full command from sagargarments.in/whatsapp.html > Settings > "Server command":
+#   curl -fsSL https://raw.githubusercontent.com/sagar2923-siri/sagar-store/main/whatsapp-bot/server/install.sh | SG_TOKEN=<64 hex> bash
+# The whole script is one function so that "curl | bash" reads it completely before running
+# (otherwise 'docker compose exec' would swallow the rest of the script from stdin).
 set -euo pipefail
+main() {
 DOMAIN="${N8N_DOMAIN:-n8n.sagargarments.in}"
 REPO_RAW="https://raw.githubusercontent.com/sagar2923-siri/sagar-store/main/whatsapp-bot"
 DIR=/opt/sg-n8n
@@ -10,6 +14,10 @@ say() { echo -e "\n\033[1;32m==> $*\033[0m"; }
 die() { echo -e "\n\033[1;31mERROR: $*\033[0m"; exit 1; }
 
 [ "$(id -u)" = 0 ] || die "Run as root (type: sudo -i  then run again)"
+SG_TOKEN="${SG_TOKEN:-}"
+[ -z "$SG_TOKEN" ] || [[ "$SG_TOKEN" =~ ^[0-9a-f]{64}$ ]] || die "SG_TOKEN is not right. Copy the whole command again from the WhatsApp Leads page."
+SUPABASE="https://gfvyasgyceysfprvxysj.supabase.co"
+PUBKEY="sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU"
 grep -qi ubuntu /etc/os-release || die "This script is for Ubuntu"
 
 say "1/7 Swap memory (so n8n does not run out of RAM)"
@@ -30,7 +38,7 @@ say "3/7 Files in $DIR"
 mkdir -p "$DIR/import"
 cd "$DIR"
 for f in docker-compose.yml Caddyfile; do curl -fsSL "$REPO_RAW/server/$f" -o "$f"; done
-for f in 1-customer-messages.json 2-telegram-buttons.json 3-daily-weekly-reports.json credentials-empty.json; do
+for f in 1-customer-messages.json 2-telegram-buttons.json 3-daily-weekly-reports.json credentials-template.json; do
   curl -fsSL "$REPO_RAW/n8n/$f" -o "import/$f"
 done
 if [ ! -f .env ]; then
@@ -53,21 +61,35 @@ echo "server IP: $MYIP   $DOMAIN -> ${DNSIP:-not set}"
 say "6/7 Start n8n"
 docker compose pull -q
 docker compose up -d
+docker compose restart caddy >/dev/null   # load the new Caddyfile (only webhooks public)
 for i in $(seq 1 60); do docker compose exec -T n8n wget -qO- http://127.0.0.1:5678/healthz >/dev/null 2>&1 && break; sleep 3; done
 docker compose exec -T n8n wget -qO- http://127.0.0.1:5678/healthz >/dev/null 2>&1 || die "n8n did not start. Send a screenshot of: docker compose -f $DIR/docker-compose.yml logs --tail 50"
 
-say "7/7 Import bot workflows"
-if [ ! -f .creds_imported ]; then
-  docker compose exec -T n8n n8n import:credentials --input=/import/credentials-empty.json 2>&1 | grep -i "import" || true
+say "7/7 Connect bot to the shop database + start the 3 bot workflows"
+if [ -n "$SG_TOKEN" ]; then
+  code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$SUPABASE/rest/v1/rpc/wa_bot_config" \
+    -H "apikey: $PUBKEY" -H "x-sg-bot-token: $SG_TOKEN" -H "Content-Type: application/json" -d '{}' || true)
+  [ "$code" = 200 ] || die "Shop database did not accept this command (code $code). Press 'Server command' on the WhatsApp Leads page again and copy the new command."
+  echo "shop database: OK"
+  umask 077
+  sed "s/SG_TOKEN_PLACEHOLDER/$SG_TOKEN/" import/credentials-template.json > import/credentials.json
+  chmod 644 import/credentials.json   # container user must read it; deleted right after import
+  docker compose exec -T n8n n8n import:credentials --input=/import/credentials.json 2>&1 | grep -i "import" || true
+  rm -f import/credentials.json
   touch .creds_imported
-else echo "credentials already exist - kept as they are"; fi
+elif [ ! -f .creds_imported ]; then
+  die "SG_TOKEN missing. Copy the full command from the WhatsApp Leads page > Settings > Server command."
+else echo "no new token given - bot token kept as it is"; fi
 for f in 1-customer-messages 2-telegram-buttons 3-daily-weekly-reports; do
   docker compose exec -T n8n n8n import:workflow --input=/import/$f.json 2>&1 | grep -i "import" || true
 done
-for id in sgWaFlowInbound1 sgWaFlowReports1; do
-  docker compose exec -T n8n n8n publish:workflow --id=$id >/dev/null 2>&1 || true
+for id in sgWaFlowInbound1 sgWaFlowTelegram sgWaFlowReports1; do
+  docker compose exec -T n8n n8n publish:workflow --id=$id >/dev/null 2>&1 || echo "could not start workflow $id"
 done
 docker compose restart n8n >/dev/null
+for i in $(seq 1 40); do docker compose exec -T n8n wget -qO- http://127.0.0.1:5678/healthz >/dev/null 2>&1 && break; sleep 3; done
 
-echo -e "\n\033[1;32m✅ DONE\033[0m  Open https://$DOMAIN on your phone and create the n8n owner account."
-echo "YCloud webhook URL: https://$DOMAIN/webhook/sg-whatsapp-in"
+echo -e "\n\033[1;32m✅ DONE\033[0m  Server is ready. Go back to the WhatsApp Leads page."
+echo "(The n8n editor is closed to the internet on purpose. Nothing else to do here.)"
+}
+main "$@" </dev/null

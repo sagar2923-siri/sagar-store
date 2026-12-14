@@ -903,18 +903,8 @@ begin
                             'business_phone', s.business_phone, 'text', d.reply_text, 'image_url', d.image_url);
 end $$;
 
-create or replace function public.wa_set_telegram(p_chat text, p_name text)
-returns jsonb language plpgsql security definer set search_path = '' as $$
-declare s public.wa_settings%rowtype;
-begin
-  if not private.wa_bot_ok() then raise exception 'not allowed' using errcode = '42501'; end if;
-  select * into s from public.wa_settings where id = 1 for update;
-  if s.telegram_chat_id is not null and s.telegram_chat_id <> p_chat then
-    return jsonb_build_object('ok', false, 'msg', 'ಈ ಬಾಟ್ ಈಗಾಗಲೇ ಬೇರೆ ಖಾತೆಗೆ ಜೋಡಿಸಲಾಗಿದೆ.');
-  end if;
-  update public.wa_settings set telegram_chat_id = p_chat, telegram_name = left(p_name, 80), updated_at = now() where id = 1;
-  return jsonb_build_object('ok', true, 'msg', '✅ ಜೋಡಿಸಲಾಗಿದೆ. ಇನ್ನು ಮುಂದೆ WhatsApp ಸೂಚನೆಗಳು ಇಲ್ಲಿ ಬರುತ್ತವೆ.');
-end $$;
+-- (Telegram linking moved to section 13: needs the one-time code from the owner page)
+drop function if exists public.wa_set_telegram(text, text);
 
 -- ---------------------------------------------------------------------
 -- 10. Daily maintenance + follow-up list (shared by bot and admin page)
@@ -1203,7 +1193,7 @@ do $$
 declare f text;
 begin
   foreach f in array array['wa_webhook(text,text)','wa_ingest(jsonb)','wa_prepare(uuid)','wa_save_ai(jsonb)','wa_draft_result(jsonb)',
-                           'wa_take_draft(uuid,text,text)','wa_set_telegram(text,text)','wa_daily()','wa_weekly()'] loop
+                           'wa_take_draft(uuid,text,text)','wa_daily()','wa_weekly()'] loop
     execute format('revoke all on function public.%s from public', f);
     execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;
@@ -1215,4 +1205,282 @@ begin
   end loop;
 end $$;
 
--- Done. Next: open https://sagargarments.in/whatsapp.html > Settings > "Create n8n token".
+-- ---------------------------------------------------------------------
+-- 13. Easy connect: the owner pastes keys in the page form, the database
+--     registers the Telegram + YCloud webhooks itself (pg_net), n8n reads
+--     the keys with its bot token. No n8n login needed.
+-- ---------------------------------------------------------------------
+create or replace function private.wa_secret(p_name text)
+returns text language sql stable security definer set search_path = '' as $$
+  select value from private.sg_secrets where name = p_name
+$$;
+
+create or replace function private.wa_put_secret(p_name text, p_value text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if p_value is null then
+    delete from private.sg_secrets where name = p_name;
+  else
+    insert into private.sg_secrets (name, value, updated_at) values (p_name, p_value, now())
+    on conflict (name) do update set value = excluded.value, updated_at = now();
+  end if;
+end $$;
+
+-- pg_net present? (Supabase: yes; local test DB: stubbed)
+create or replace function private.wa_has_net()
+returns boolean language sql stable set search_path = '' as $$
+  select to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') is not null
+$$;
+
+create or replace function private.wa_n8n_url()
+returns text language sql stable security definer set search_path = '' as $$
+  select coalesce(private.wa_secret('wa_n8n_url'), 'https://n8n.sagargarments.in')
+$$;
+
+-- Log of the automatic connection steps, shown on the page
+create or replace function private.wa_log(p_step text, p_ok boolean, p_msg text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.wa_put_secret('wa_status_' || p_step,
+    jsonb_build_object('ok', p_ok, 'msg', left(coalesce(p_msg, ''), 300),
+                       'at', to_char(now() at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'))::text);
+end $$;
+
+-- Start the web calls (answers are read later by private.wa_collect)
+create or replace function private.wa_connect(p_what text, p_force boolean default false)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_tok text; v_key text; v_sec text; v_id bigint; v_events jsonb;
+begin
+  if not private.wa_has_net() then
+    perform private.wa_log(p_what, false, 'pg_net missing'); return;
+  end if;
+  if p_what = 'telegram' then
+    v_tok := private.wa_secret('wa_telegram_token');
+    if v_tok is null then return; end if;
+    v_sec := coalesce(private.wa_secret('wa_telegram_secret'), encode(extensions.gen_random_bytes(24), 'hex'));
+    perform private.wa_put_secret('wa_telegram_secret', v_sec);
+    if private.wa_secret('wa_tg_link_code') is null then
+      perform private.wa_put_secret('wa_tg_link_code', encode(extensions.gen_random_bytes(8), 'hex'));
+    end if;
+    select net.http_get(url := 'https://api.telegram.org/bot' || v_tok || '/getMe') into v_id;
+    perform private.wa_put_secret('wa_req_tg_me', v_id::text);
+    select net.http_post(url := 'https://api.telegram.org/bot' || v_tok || '/setWebhook',
+      body := jsonb_build_object('url', private.wa_n8n_url() || '/webhook/sg-telegram-in', 'secret_token', v_sec,
+                                 'allowed_updates', jsonb_build_array('message', 'callback_query'),
+                                 'drop_pending_updates', true)) into v_id;
+    perform private.wa_put_secret('wa_req_tg_hook', v_id::text);
+    perform private.wa_log('telegram', null, 'ಜೋಡಿಸಲಾಗುತ್ತಿದೆ…');
+  elsif p_what = 'ycloud' then
+    v_key := private.wa_secret('wa_ycloud_key');
+    if v_key is null then return; end if;
+    if private.wa_secret('wa_ycloud_endpoint_id') is not null and not p_force then return; end if;
+    -- first try with the history-sync events; wa_collect retries with the 2 basic events if YCloud refuses
+    v_events := case when coalesce(private.wa_secret('wa_ycloud_basic'), '') = '1'
+      then '["whatsapp.inbound_message.received","whatsapp.smb.message.echoes"]'::jsonb
+      else '["whatsapp.inbound_message.received","whatsapp.smb.message.echoes","whatsapp.smb.history","whatsapp.smb.app_state_sync"]'::jsonb end;
+    select net.http_post(url := 'https://api.ycloud.com/v2/webhookEndpoints',
+      body := jsonb_build_object('url', private.wa_n8n_url() || '/webhook/sg-whatsapp-in',
+                                 'enabledEvents', v_events, 'description', 'Sagar Garments bot'),
+      headers := jsonb_build_object('Content-Type', 'application/json', 'X-API-Key', v_key),
+      timeout_milliseconds := 15000) into v_id;
+    perform private.wa_put_secret('wa_req_ycloud', v_id::text);
+    perform private.wa_log('ycloud', null, 'ಜೋಡಿಸಲಾಗುತ್ತಿದೆ…');
+  elsif p_what = 'anthropic' then
+    v_key := private.wa_secret('anthropic_api_key');
+    if v_key is null then return; end if;
+    select net.http_get(url := 'https://api.anthropic.com/v1/models',
+      headers := jsonb_build_object('x-api-key', v_key, 'anthropic-version', '2023-06-01'),
+      timeout_milliseconds := 15000) into v_id;
+    perform private.wa_put_secret('wa_req_anthropic', v_id::text);
+    perform private.wa_log('anthropic', null, 'ಪರೀಕ್ಷಿಸಲಾಗುತ್ತಿದೆ…');
+  end if;
+end $$;
+
+-- Read the answers of the web calls started above
+create or replace function private.wa_collect()
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_req text; r record; j jsonb;
+begin
+  if not private.wa_has_net() then return; end if;
+  foreach v_req in array array['wa_req_tg_me','wa_req_tg_hook','wa_req_ycloud','wa_req_anthropic'] loop
+    if private.wa_secret(v_req) is null then continue; end if;
+    execute 'select status_code, content, timed_out, error_msg from net._http_response where id = $1'
+      into r using private.wa_secret(v_req)::bigint;
+    if r is null then continue; end if;                       -- answer not here yet
+    perform private.wa_put_secret(v_req, null);
+    begin j := r.content::jsonb; exception when others then j := null; end;
+    if v_req = 'wa_req_tg_me' then
+      if r.status_code = 200 and j ? 'result' then
+        perform private.wa_put_secret('wa_tg_username', j #>> '{result,username}');
+      end if;
+    elsif v_req = 'wa_req_tg_hook' then
+      perform private.wa_log('telegram', r.status_code = 200,
+        case when r.status_code = 200 then '✅ ಜೋಡಣೆ ಆಯಿತು'
+             when r.status_code in (401, 404) then '❌ Telegram token ತಪ್ಪಾಗಿದೆ'
+             else '❌ ' || coalesce(j ->> 'description', r.error_msg, 'error ' || r.status_code) end);
+    elsif v_req = 'wa_req_ycloud' then
+      if r.status_code between 200 and 299 and j ? 'secret' then
+        perform private.wa_put_secret('wa_ycloud_webhook_secret', j ->> 'secret');
+        perform private.wa_put_secret('wa_ycloud_endpoint_id', j ->> 'id');
+        perform private.wa_log('ycloud', true, '✅ ಜೋಡಣೆ ಆಯಿತು' ||
+          case when j -> 'enabledEvents' ? 'whatsapp.smb.history' then ' (ಹಳೆಯ ಚಾಟ್ ಸಹ)' else '' end);
+      elsif r.status_code = 400 and coalesce(private.wa_secret('wa_ycloud_basic'), '') <> '1' then
+        perform private.wa_put_secret('wa_ycloud_basic', '1');   -- retry with the 2 basic events
+        perform private.wa_put_secret('wa_ycloud_last_error', left(r.content, 500));
+        perform private.wa_connect('ycloud', true);
+      else
+        perform private.wa_put_secret('wa_ycloud_last_error', left(coalesce(r.content, r.error_msg), 500));
+        perform private.wa_log('ycloud', false,
+          case when r.status_code in (401, 403) then '❌ YCloud API key ತಪ್ಪಾಗಿದೆ'
+               else '❌ ' || coalesce(j ->> 'message', j #>> '{error,message}', r.error_msg, 'error ' || r.status_code) end);
+      end if;
+    elsif v_req = 'wa_req_anthropic' then
+      perform private.wa_log('anthropic', r.status_code = 200,
+        case when r.status_code = 200 then '✅ Key ಸರಿಯಾಗಿದೆ'
+             when r.status_code = 401 then '❌ Claude key ತಪ್ಪಾಗಿದೆ'
+             else '⚠️ ' || coalesce(j #>> '{error,message}', r.error_msg, 'error ' || r.status_code) end);
+    end if;
+  end loop;
+end $$;
+
+-- Owner page: save any of the 3 keys (empty = keep the old one). Keys never come back to the page.
+create or replace function public.wa_admin_set_keys(p jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v text;
+begin
+  if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
+  v := trim(coalesce(p ->> 'anthropic', ''));
+  if v <> '' then
+    if v !~ '^sk-ant-' then return jsonb_build_object('ok', false, 'msg', 'Claude key "sk-ant-" ಇಂದ ಶುರುವಾಗಬೇಕು'); end if;
+    perform private.wa_put_secret('anthropic_api_key', v);
+    perform private.wa_connect('anthropic');
+  end if;
+  v := trim(coalesce(p ->> 'telegram', ''));
+  if v <> '' then
+    if v !~ '^[0-9]{5,}:[A-Za-z0-9_-]{30,}$' then return jsonb_build_object('ok', false, 'msg', 'Telegram token ಸರಿಯಿಲ್ಲ (ಉದಾ: 123456:ABC…)'); end if;
+    if v is distinct from private.wa_secret('wa_telegram_token') then
+      update public.wa_settings set telegram_chat_id = null, telegram_name = null where id = 1;   -- new bot: link again
+      perform private.wa_put_secret('wa_tg_link_code', null);
+      perform private.wa_put_secret('wa_tg_username', null);
+    end if;
+    perform private.wa_put_secret('wa_telegram_token', v);
+    perform private.wa_connect('telegram');
+  end if;
+  v := trim(coalesce(p ->> 'ycloud', ''));
+  if v <> '' then
+    if length(v) < 16 or v ~ '\s' then return jsonb_build_object('ok', false, 'msg', 'YCloud API key ಸರಿಯಿಲ್ಲ'); end if;
+    if v is distinct from private.wa_secret('wa_ycloud_key') then
+      perform private.wa_put_secret('wa_ycloud_endpoint_id', null);
+      perform private.wa_put_secret('wa_ycloud_basic', null);
+    end if;
+    perform private.wa_put_secret('wa_ycloud_key', v);
+    perform private.wa_connect('ycloud');
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Owner page: "Connect again" button (after the server is ready, or if something failed)
+create or replace function public.wa_admin_reconnect()
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
+  perform private.wa_put_secret('wa_ycloud_basic', null);
+  perform private.wa_connect('telegram');
+  if private.wa_secret('wa_ycloud_endpoint_id') is null then perform private.wa_connect('ycloud', true); end if;
+  perform private.wa_connect('anthropic');
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Owner page: one command for the server (contains a fresh bot token; the old one stops working)
+create or replace function public.wa_admin_server_command()
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_tok text := encode(extensions.gen_random_bytes(32), 'hex');
+begin
+  if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
+  perform private.wa_put_secret('wa_bot_token_sha256', encode(extensions.digest(v_tok, 'sha256'), 'hex'));
+  perform private.wa_put_secret('wa_server_seen', null);
+  return jsonb_build_object('ok', true, 'command',
+    'curl -fsSL https://raw.githubusercontent.com/sagar2923-siri/sagar-store/main/whatsapp-bot/server/install.sh | SG_TOKEN=' || v_tok || ' bash');
+end $$;
+
+-- n8n: read the keys (bot token required)
+create or replace function public.wa_bot_config()
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.wa_bot_ok() then raise exception 'not allowed' using errcode = '42501'; end if;
+  if coalesce(private.wa_secret('wa_server_seen'), '') = ''
+     or (select updated_at from private.sg_secrets where name = 'wa_server_seen') < now() - interval '10 minutes' then
+    perform private.wa_put_secret('wa_server_seen', 'yes');
+  end if;
+  return jsonb_build_object(
+    'anthropic_key',   coalesce(private.wa_secret('anthropic_api_key'), ''),
+    'ycloud_key',      coalesce(private.wa_secret('wa_ycloud_key'), ''),
+    'telegram_token',  coalesce(private.wa_secret('wa_telegram_token'), ''),
+    'telegram_secret', coalesce(private.wa_secret('wa_telegram_secret'), ''));
+end $$;
+
+-- Telegram /start <code>: links the owner's Telegram (the code comes from the owner page link)
+create or replace function public.wa_set_telegram(p_chat text, p_name text, p_code text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare s public.wa_settings%rowtype; v_code text := private.wa_secret('wa_tg_link_code');
+begin
+  if not private.wa_bot_ok() then raise exception 'not allowed' using errcode = '42501'; end if;
+  select * into s from public.wa_settings where id = 1 for update;
+  if s.telegram_chat_id = p_chat then
+    return jsonb_build_object('ok', true, 'msg', '✅ ಈಗಾಗಲೇ ಜೋಡಿಸಲಾಗಿದೆ.');
+  end if;
+  if v_code is null or coalesce(p_code, '') <> v_code then
+    return jsonb_build_object('ok', false, 'msg', 'ಈ ಬಾಟ್ ಅಂಗಡಿ ಮಾಲೀಕರಿಗೆ ಮಾತ್ರ. WhatsApp Leads ಪೇಜ್‌ನ "Telegram ತೆರೆಯಿರಿ" ಬಟನ್ ಒತ್ತಿ.');
+  end if;
+  update public.wa_settings set telegram_chat_id = p_chat, telegram_name = left(p_name, 80), updated_at = now() where id = 1;
+  return jsonb_build_object('ok', true, 'msg', '✅ ಜೋಡಿಸಲಾಗಿದೆ. ಇನ್ನು ಮುಂದೆ WhatsApp ಸೂಚನೆಗಳು ಇಲ್ಲಿ ಬರುತ್ತವೆ.');
+end $$;
+
+-- Owner page status (also reads the answers of the web calls)
+create or replace function public.wa_admin_bot_status()
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_user text;
+begin
+  if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
+  perform private.wa_collect();
+  v_user := private.wa_secret('wa_tg_username');
+  return jsonb_build_object(
+    'token_set', private.wa_secret('wa_bot_token_sha256') is not null,
+    'webhook_secret_set', private.wa_secret('wa_ycloud_webhook_secret') is not null,
+    'token_updated', (select to_char(updated_at at time zone 'Asia/Kolkata', 'DD Mon YYYY HH24:MI')
+                        from private.sg_secrets where name = 'wa_bot_token_sha256'),
+    'server_seen', (select to_char(updated_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI')
+                        from private.sg_secrets where name = 'wa_server_seen'),
+    'anthropic_set', private.wa_secret('anthropic_api_key') is not null,
+    'ycloud_set', private.wa_secret('wa_ycloud_key') is not null,
+    'telegram_set', private.wa_secret('wa_telegram_token') is not null,
+    'telegram_linked', (select telegram_chat_id is not null from public.wa_settings where id = 1),
+    'telegram_name', (select telegram_name from public.wa_settings where id = 1),
+    'telegram_link', case when v_user is not null and private.wa_secret('wa_tg_link_code') is not null
+                       then 'https://t.me/' || v_user || '?start=' || private.wa_secret('wa_tg_link_code') end,
+    'st_anthropic', private.wa_secret('wa_status_anthropic')::jsonb,
+    'st_telegram', private.wa_secret('wa_status_telegram')::jsonb,
+    'st_ycloud', private.wa_secret('wa_status_ycloud')::jsonb,
+    'last_message', (select to_char(max(created_at) at time zone 'Asia/Kolkata', 'DD Mon HH24:MI') from public.wa_messages),
+    'messages_today', (select count(*) from public.wa_messages
+                        where created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'));
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['wa_secret(text)','wa_put_secret(text,text)','wa_has_net()','wa_n8n_url()','wa_log(text,boolean,text)',
+                           'wa_connect(text,boolean)','wa_collect()'] loop
+    execute format('revoke all on function private.%s from public, anon, authenticated', f);
+  end loop;
+  foreach f in array array['wa_bot_config()','wa_set_telegram(text,text,text)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+  foreach f in array array['wa_admin_set_keys(jsonb)','wa_admin_reconnect()','wa_admin_server_command()','wa_admin_bot_status()'] loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+
+-- Done. Next: open https://sagargarments.in/whatsapp.html > Settings > "Connect" card.
