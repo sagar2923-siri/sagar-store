@@ -1,24 +1,169 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["name","product","product_id","category","brand","size","colour","budget","language","intent","status","needs_human","handover_reason","image_description","reply_topic","reply_text","summary_kannada"],
+  "required": [
+    "name",
+    "product",
+    "product_id",
+    "category",
+    "brand",
+    "size",
+    "colour",
+    "budget",
+    "language",
+    "intent",
+    "status",
+    "needs_human",
+    "handover_reason",
+    "image_description",
+    "reply_topic",
+    "reply_text",
+    "summary_kannada",
+    "is_bulk",
+    "quantity",
+    "asks_if_bot"
+  ],
   "properties": {
-    "name":              {"type": ["string","null"], "description": "Customer's real name only if they said it; else null"},
-    "product":           {"type": ["string","null"], "description": "What they want, e.g. 'ZEEL rain suit', 'denim jacket'"},
-    "product_id":        {"type": ["string","null"], "description": "Exact id from WEBSITE CATALOGUE, else null"},
-    "category":          {"type": ["string","null"], "description": "Jackets, Shirts, T-Shirts, Jeans, Track pants, Rainwear, Footwear ..."},
-    "brand":             {"type": ["string","null"]},
-    "size":              {"type": ["string","null"], "description": "Size exactly as asked: S, M, L, XL, XXL, 3XL, 30, 32 ..."},
-    "colour":            {"type": ["string","null"]},
-    "budget":            {"type": ["integer","null"], "description": "Budget in rupees only if the customer said one"},
-    "language":          {"type": "string", "enum": ["kannada","english","kanglish","hindi","mixed"]},
-    "intent":            {"type": "string", "enum": ["browse","price","size","buy","pay","complaint","other"]},
-    "status":            {"type": "string", "enum": ["hot","warm"]},
-    "needs_human":       {"type": "boolean"},
-    "handover_reason":   {"type": ["string","null"], "description": "Short Kannada reason when needs_human is true"},
-    "image_description": {"type": ["string","null"], "description": "Short description of the customer's photo, else null"},
-    "reply_topic":       {"type": "string", "enum": ["greeting","location_timing","brands","offer","ask_product_size","ask_address_payment","product_info","new_arrivals","handover","none"]},
-    "reply_text":        {"type": ["string","null"], "description": "Reply in the customer's language. Never any price, stock or number of pieces."},
-    "summary_kannada":   {"type": "string", "description": "One short line in Kannada for the owner"}
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Customer's real name only if they said it; else null"
+    },
+    "product": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "What they want, e.g. 'ZEEL rain suit', 'denim jacket'"
+    },
+    "product_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Exact id from WEBSITE CATALOGUE, else null"
+    },
+    "category": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Jackets, Shirts, T-Shirts, Jeans, Track pants, Rainwear, Footwear ..."
+    },
+    "brand": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "size": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Size exactly as asked: S, M, L, XL, XXL, 3XL, 30, 32 ..."
+    },
+    "colour": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "budget": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Budget in rupees only if the customer said one"
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "kannada",
+        "english",
+        "kanglish",
+        "hindi",
+        "mixed"
+      ]
+    },
+    "intent": {
+      "type": "string",
+      "enum": [
+        "browse",
+        "price",
+        "size",
+        "buy",
+        "pay",
+        "complaint",
+        "other"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "hot",
+        "warm"
+      ]
+    },
+    "needs_human": {
+      "type": "boolean"
+    },
+    "handover_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Short Kannada reason when needs_human is true"
+    },
+    "image_description": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Short description of the customer's photo, else null"
+    },
+    "reply_topic": {
+      "type": "string",
+      "enum": [
+        "greeting",
+        "location_timing",
+        "brands",
+        "offer",
+        "ask_product_size",
+        "ask_address_payment",
+        "product_info",
+        "new_arrivals",
+        "handover",
+        "none"
+      ]
+    },
+    "reply_text": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Reply in the customer's language. Never any price, stock or number of pieces."
+    },
+    "summary_kannada": {
+      "type": "string",
+      "description": "One short line in Kannada for the owner"
+    },
+    "is_bulk": {
+      "type": "boolean",
+      "description": "Bulk / wholesale / many pieces (team, uniform, office, shop resale, 10+ pieces, dozens)"
+    },
+    "quantity": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Number of pieces asked, only if the customer said it"
+    },
+    "asks_if_bot": {
+      "type": "boolean",
+      "description": "Customer asks whether they are talking to a bot / AI / real person"
+    }
   }
 }

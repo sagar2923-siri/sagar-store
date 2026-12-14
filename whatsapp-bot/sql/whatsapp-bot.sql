@@ -168,6 +168,18 @@ alter table public.wa_conversations add column if not exists owner_last_at times
 -- "good morning", wishes, "ok", "👍", stickers: no bot reply, not in follow-up lists
 alter table public.wa_messages add column if not exists is_social boolean not null default false;
 alter table public.wa_conversations add column if not exists last_in_social boolean not null default false;
+-- Bulk / wholesale inquiries: always shown first to the owner
+alter table public.wa_conversations add column if not exists is_bulk boolean not null default false;
+alter table public.wa_conversations add column if not exists bulk_qty int;
+alter table public.wa_inquiries add column if not exists quantity int;
+create index if not exists wa_conv_bulk_idx on public.wa_conversations (last_message_at desc) where is_bulk;
+-- WhatsApp Business app chat history (one-time sync at onboarding): raw events kept for import
+create table if not exists public.wa_history_raw (
+  id          bigint generated always as identity primary key,
+  event_type  text,
+  payload     jsonb not null,
+  received_at timestamptz not null default now()
+);
 
 -- ---------------------------------------------------------------------
 -- 2. Indexes
@@ -194,7 +206,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['wa_settings','wa_customers','wa_conversations','wa_messages',
-                           'wa_inquiries','wa_unmet_demand','wa_orders','wa_drafts','wa_ignore'] loop
+                           'wa_inquiries','wa_unmet_demand','wa_orders','wa_drafts','wa_ignore','wa_history_raw'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists %I on public.%I', t || '_admin_all', t);
     execute format('create policy %I on public.%I for all to authenticated
@@ -502,6 +514,9 @@ begin
     m := ev->'whatsappInboundMessage'; v_kind := 'in';
   elsif v_type = 'whatsapp.smb.message.echoes' then
     m := ev->'whatsappMessage'; v_kind := 'echo';
+  elsif v_type ilike '%history%' or v_type ilike '%smb%state%' then
+    insert into public.wa_history_raw (event_type, payload) values (v_type, ev);
+    return jsonb_build_object('skip', true, 'reason', 'history event stored');
   else
     return jsonb_build_object('skip', true, 'reason', 'ignored event ' || coalesce(v_type, '?'));
   end if;
@@ -643,6 +658,7 @@ declare
   v_action text; v_draft uuid; v_fact text; v_unmet boolean := false; v_img text; v_cols text;
   v_budget numeric;
   v_owner_recent boolean;
+  v_qty int; v_bulk boolean;
 begin
   if not private.wa_bot_ok() then raise exception 'not allowed' using errcode = '42501'; end if;
   select * into m from public.wa_messages where id = (p->>'message_id')::uuid;
@@ -658,6 +674,23 @@ begin
   end if;
   begin v_budget := nullif(regexp_replace(coalesce(ai->>'budget',''), '[^0-9.]', '', 'g'), '')::numeric;
   exception when others then v_budget := null; end;
+  begin v_qty := nullif(regexp_replace(coalesce(ai->>'quantity',''), '[^0-9]', '', 'g'), '')::int;
+  exception when others then v_qty := null; end;
+
+  -- bulk / wholesale -> always the owner, flagged on the conversation
+  v_bulk := coalesce((ai->>'is_bulk')::boolean, false) or coalesce(v_qty, 0) >= 10;
+  if v_bulk then
+    v_human := true;
+    v_reason := '📦 ಬಲ್ಕ್ ಆರ್ಡರ್' || coalesce(' (' || v_qty || ' ಪೀಸ್)', '') || coalesce(' – ' || v_reason, '');
+    if v_topic not in ('handover') then v_topic := 'handover'; end if;
+    update public.wa_conversations set is_bulk = true, bulk_qty = greatest(coalesce(bulk_qty, 0), coalesce(v_qty, 0))
+     where id = cv.id;
+  end if;
+  -- customer asks "are you a bot?" -> honest reply (from the prompt) + owner alerted
+  if coalesce((ai->>'asks_if_bot')::boolean, false) then
+    v_human := true;
+    v_reason := coalesce(v_reason, 'ಬಾಟ್ ಜೊತೆ ಮಾತನಾಡುತ್ತಿದ್ದೇನೆಯೇ ಎಂದು ಕೇಳಿದ್ದಾರೆ – ನೀವೇ ಉತ್ತರಿಸಿ');
+  end if;
 
   -- 2. deterministic stock check (website stock only, never the AI)
   if v_pid is not null then
@@ -667,15 +700,15 @@ begin
 
   -- 3. inquiry row (only when the customer asked about something concrete)
   if coalesce(ai->>'product','') <> '' or coalesce(ai->>'category','') <> '' or v_pid is not null
-     or coalesce(ai->>'size','') <> '' then
+     or coalesce(ai->>'size','') <> '' or v_bulk then
     insert into public.wa_inquiries (conversation_id, message_id, product, product_id, category, brand,
-                                     size, colour, budget, intent, is_in_stock, stock_source, price_on_site, created_at)
+                                     size, colour, budget, intent, is_in_stock, stock_source, price_on_site, created_at, quantity)
     values (cv.id, m.id, coalesce(nullif(ai->>'product',''), v_stock->>'name'), v_pid,
             coalesce(nullif(ai->>'category',''), v_stock->>'category'),
             coalesce(nullif(ai->>'brand',''), v_stock->>'brand'),
             upper(nullif(ai->>'size','')), nullif(ai->>'colour',''), v_budget, v_intent,
             v_in_stock, case when v_in_stock is null then null else 'website' end,
-            (v_stock->>'price')::numeric, m.created_at);
+            (v_stock->>'price')::numeric, m.created_at, v_qty);
   end if;
 
   -- 4. unmet demand: website product + asked size is out of stock
@@ -689,7 +722,7 @@ begin
 
   -- 5. status: hot / warm (never downgrade hot inside a conversation)
   v_new_status := case
-    when v_intent in ('price','size','buy','pay') or v_pid is not null
+    when v_bulk or v_intent in ('price','size','buy','pay') or v_pid is not null
          or coalesce(ai->>'product','') <> '' or coalesce(ai->>'category','') <> '' then 'hot'
     else 'warm' end;
   v_status := case when cv.status = 'hot' then 'hot'
@@ -767,7 +800,7 @@ begin
   -- 8. owner is chatting in the WhatsApp app -> bot stays quiet (no draft, no alert)
   v_owner_recent := s.owner_pause_minutes > 0 and cv.owner_last_at is not null
                     and cv.owner_last_at > now() - make_interval(mins => s.owner_pause_minutes);
-  if v_owner_recent then
+  if v_owner_recent and not v_bulk then
     return jsonb_build_object('action', 'none', 'reason', 'owner is chatting', 'status', v_status);
   end if;
 
@@ -804,6 +837,7 @@ begin
       'reason', v_reason, 'unmet', v_unmet,
       'product', coalesce(v_stock->>'name', ai->>'product', ai->>'category'),
       'size', upper(nullif(ai->>'size','')), 'in_stock', v_in_stock,
+      'bulk', v_bulk, 'qty', v_qty,
       'customer_text', left(coalesce(m.text, '[' || coalesce(m.media_type,'') || ']'), 300)));
 end $$;
 
@@ -970,6 +1004,17 @@ begin
                   from conv where status in ('hot','cold')
                     and last_out_at >= coalesce(last_in_at, '-infinity'::timestamptz)
                     and last_out_at between now() - interval '5 days' and now() - interval '20 hours'),
+    'bulk', (select coalesce(jsonb_agg(jsonb_build_object('conversation_id', b.id, 'who', b.who, 'phone', b.phone,
+                   'qty', b.bulk_qty, 'wants', b.wants, 'summary', b.summary_kannada, 'status', b.status,
+                   'since', to_char(b.last_message_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'),
+                   'waiting', b.last_in_at > coalesce(b.last_out_at, '-infinity'::timestamptz))
+                   order by b.last_message_at desc), '[]'::jsonb)
+               from (select cv.*, c.phone, coalesce(c.name, c.wa_profile_name, '+' || c.phone) as who,
+                            (select string_agg(distinct coalesce(i.product, i.category), ', ')
+                               from public.wa_inquiries i where i.conversation_id = cv.id) as wants
+                       from public.wa_conversations cv join public.wa_customers c on c.id = cv.customer_id
+                      where cv.is_bulk and cv.status not in ('bought','lost')
+                        and cv.last_message_at > now() - interval '90 days') b),
     'needs_you', (select coalesce(jsonb_agg(jsonb_build_object('conversation_id', id, 'who', who, 'phone', phone,
                    'reason', handover_reason, 'wants', wants, 'summary', summary_kannada, 'repeat', is_repeat,
                    'since', to_char(last_in_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'))
@@ -993,6 +1038,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'from', to_char((select since from w) at time zone 'Asia/Kolkata', 'DD Mon'),
     'to',   to_char(now() at time zone 'Asia/Kolkata', 'DD Mon YYYY'),
     'chats', (select count(*) from conv),
+    'bulk_chats', (select count(*) from conv where is_bulk),
     'by_status', (select coalesce(jsonb_object_agg(status, n), '{}'::jsonb)
                     from (select status, count(*) n from conv group by status) x),
     'by_source', (select coalesce(jsonb_agg(jsonb_build_object('source', source, 'chats', n, 'bought', b,
