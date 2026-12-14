@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Sagar Garments WhatsApp bot - installs n8n + HTTPS on this Ubuntu server.
 # Safe to run again (updates workflows, never deletes your keys or data).
-# Usage (as root):  curl -fsSL https://raw.githubusercontent.com/sagar2923-siri/sagar-store/main/whatsapp-bot/install.sh | bash
+# Usage (as root):  curl -fsSL https://raw.githubusercontent.com/sagar2923-siri/sagar-store/main/whatsapp-bot/server/install.sh | bash
+# The whole script is one function so that "curl | bash" reads it completely before running
+# (otherwise 'docker compose exec' would swallow the rest of the script from stdin).
 set -euo pipefail
+main() {
 DOMAIN="${N8N_DOMAIN:-n8n.sagargarments.in}"
 REPO_RAW="https://raw.githubusercontent.com/sagar2923-siri/sagar-store/main/whatsapp-bot"
 DIR=/opt/sg-n8n
@@ -71,3 +74,5 @@ docker compose restart n8n >/dev/null
 
 echo -e "\n\033[1;32m✅ DONE\033[0m  Open https://$DOMAIN on your phone and create the n8n owner account."
 echo "YCloud webhook URL: https://$DOMAIN/webhook/sg-whatsapp-in"
+}
+main "$@" </dev/null
