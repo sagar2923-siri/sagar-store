@@ -14,17 +14,17 @@ OUT.mkdir(parents=True, exist_ok=True)
 SUPABASE_URL = TEST + "/supabase" if TEST else "https://gfvyasgyceysfprvxysj.supabase.co"
 ANTHROPIC_URL = TEST + "/anthropic/v1/messages" if TEST else "https://api.anthropic.com/v1/messages"
 YCLOUD_URL = TEST + "/ycloud/v2" if TEST else "https://api.ycloud.com/v2"
+TELEGRAM_URL = TEST + "/telegram" if TEST else "https://api.telegram.org"
 PUBLISHABLE_KEY = "sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU"   # public key (already in the website)
 PAGE_URL = "https://sagargarments.in/whatsapp.html"
 
-# Fixed credential ids: install.sh creates these credentials with empty values,
-# the owner pastes the real keys in n8n > Credentials.
+# Only one n8n credential: the bot token (install.sh writes it from SG_TOKEN).
+# Claude / YCloud / Telegram keys are typed by the owner on the WhatsApp Leads page,
+# stored in Supabase, and read by each run through the "Keys" step (rpc wa_bot_config).
 CRED = {
     "bot":       {"id": "sgWaBotToken0001", "name": "SG Supabase Bot Token"},
-    "anthropic": {"id": "sgWaAnthropic001", "name": "Anthropic API Key"},
-    "ycloud":    {"id": "sgWaYCloudKey001", "name": "YCloud API Key"},
-    "telegram":  {"id": "sgWaTelegram0001", "name": "Telegram Bot (owner alerts)"},
 }
+KEY = "$('Keys').first().json"
 
 SYSTEM_PROMPT = (HERE / "prompt_system.txt").read_text()
 SCHEMA = json.loads((HERE / "ai_schema.json").read_text())
@@ -59,6 +59,7 @@ def config_node(wf, pos):
             {"id": nid(), "name": "ANTHROPIC_URL", "value": ANTHROPIC_URL, "type": "string"},
             {"id": nid(), "name": "AI_MODEL", "value": "claude-haiku-5-5", "type": "string"},
             {"id": nid(), "name": "YCLOUD_URL", "value": YCLOUD_URL, "type": "string"},
+            {"id": nid(), "name": "TELEGRAM_URL", "value": TELEGRAM_URL, "type": "string"},
             {"id": nid(), "name": "PAGE_URL", "value": PAGE_URL, "type": "string"},
         ]},
         "includeOtherFields": True, "options": {}}, pos)
@@ -78,39 +79,48 @@ def rpc(wf, name, fn, body_expr, pos, on_error=None):
     if on_error: extra["onError"] = on_error
     return wf.add(name, "n8n-nodes-base.httpRequest", 4.2, params, pos, **extra)
 
+def keys_node(wf, pos):
+    # reads the Claude / YCloud / Telegram keys saved on the owner page
+    return rpc(wf, "Keys", "wa_bot_config", "={{ JSON.stringify({}) }}", pos)
+
+def ycloud_headers():
+    return {"sendHeaders": True, "headerParameters": {"parameters": [
+        {"name": "X-API-Key", "value": "={{ " + KEY + ".ycloud_key }}"}]}}
+
 def ycloud_send(wf, name, phone_from, phone_to, text, pos, image="$json.image_url"):
     # with a website photo (jpg/png): one image message, the reply as its caption (max 1024 chars)
     img_cond = "(" + image + " && String(" + text + ").length <= 1000)"
     return wf.add(name, "n8n-nodes-base.httpRequest", 4.2, {
         "method": "POST",
         "url": "={{ $('Config').first().json.YCLOUD_URL }}/whatsapp/messages/sendDirectly",
-        "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth",
+        **ycloud_headers(),
         "sendBody": True, "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify(Object.assign({ from: '+' + " + phone_from + ", to: '+' + " + phone_to + " }, " +
                     img_cond + " ? { type: 'image', image: { link: " + image + ", caption: " + text + " } }" +
                     " : { type: 'text', text: { body: " + text + " } })) }}",
-        "options": {"timeout": 20000}}, pos,
-        credentials={"httpHeaderAuth": CRED["ycloud"]}, onError="continueRegularOutput")
+        "options": {"timeout": 20000}}, pos, onError="continueRegularOutput")
 
 def code(wf, name, js, pos, mode=None):
     p = {"jsCode": js}
     if mode: p["mode"] = mode
     return wf.add(name, "n8n-nodes-base.code", 2, p, pos)
 
+def tg_call(wf, name, method, body_js, pos):
+    # Telegram Bot API over plain HTTP (token from the Keys step)
+    return wf.add(name, "n8n-nodes-base.httpRequest", 4.2, {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.TELEGRAM_URL }}/bot{{ " + KEY + ".telegram_token }}/" + method,
+        "sendBody": True, "specifyBody": "json", "jsonBody": "={{ JSON.stringify(" + body_js + ") }}",
+        "options": {"timeout": 20000}}, pos, onError="continueRegularOutput")
+
 def tg_send(wf, name, pos, buttons=False):
-    params = {"chatId": "={{ $json.chat_id }}", "text": "={{ $json.text }}",
-              "additionalFields": {"appendAttribution": False, "parse_mode": "HTML", "disable_web_page_preview": True}}
+    kb = ""
     if buttons:
-        params["replyMarkup"] = "inlineKeyboard"
-        params["inlineKeyboard"] = {"rows": [
-            {"row": {"buttons": [
-                {"text": "✅ ಕಳುಹಿಸಿ (Send)", "additionalFields": {"callback_data": "={{ 'send:' + $json.draft_id }}"}},
-                {"text": "✖️ ಬೇಡ", "additionalFields": {"callback_data": "={{ 'skip:' + $json.draft_id }}"}}]}},
-            {"row": {"buttons": [
-                {"text": "📱 WhatsApp ನಲ್ಲಿ ತೆರೆಯಿರಿ", "additionalFields": {"url": "={{ $json.wa_link }}"}}]}}]}
-    return wf.add(name, "n8n-nodes-base.telegram", 1.2, params, pos,
-                  credentials={"telegramApi": CRED["telegram"]}, onError="continueRegularOutput",
-                  webhookId=nid())
+        kb = (", reply_markup: { inline_keyboard: ["
+              "[{ text: '✅ ಕಳುಹಿಸಿ (Send)', callback_data: 'send:' + $json.draft_id }, { text: '✖️ ಬೇಡ', callback_data: 'skip:' + $json.draft_id }],"
+              "[{ text: '📱 WhatsApp ನಲ್ಲಿ ತೆರೆಯಿರಿ', url: $json.wa_link }]] }")
+    return tg_call(wf, name, "sendMessage",
+                   "{ chat_id: $json.chat_id, text: $json.text, parse_mode: 'HTML', disable_web_page_preview: true" + kb + " }", pos)
 
 def if_true(wf, name, expr, pos):
     return wf.add(name, "n8n-nodes-base.if", 2.2, {
@@ -146,6 +156,7 @@ w.add("YCloud Webhook", "n8n-nodes-base.webhook", 2, {
     "httpMethod": "POST", "path": "sg-whatsapp-in", "responseMode": "onReceived",
     "options": {"rawBody": True, "responseCode": 200}}, [0, 300], webhookId=nid())
 config_node(w, [220, 300])
+keys_node(w, [990, 460])
 code(w, "Pack Raw Body", r"""
 // Exact raw body + signature header -> Supabase verifies the YCloud signature.
 const item = $input.first();
@@ -176,9 +187,9 @@ if_true(w, "Has Photos?", "={{ ($json.images || []).length > 0 }}", [1760, 300])
 code(w, "One Item Per Photo", "return ($input.first().json.images || []).map(i => ({ json: i }));", [1980, 160])
 w.add("Download Photo", "n8n-nodes-base.httpRequest", 4.2, {
     "url": "={{ $json.url }}",
-    "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth",
+    **ycloud_headers(),
     "options": {"timeout": 30000, "response": {"response": {"responseFormat": "file"}}}}, [2200, 160],
-    credentials={"httpHeaderAuth": CRED["ycloud"]}, onError="continueRegularOutput")
+    onError="continueRegularOutput")
 
 build_js = r"""
 // Builds the Claude request: system prompt + live website catalogue (cached) + chat + photos.
@@ -231,13 +242,12 @@ return [{ json: { body } }];
 code(w, "Build AI Request", build_js, [2420, 300])
 w.add("Ask Claude", "n8n-nodes-base.httpRequest", 4.2, {
     "method": "POST", "url": "={{ $('Config').first().json.ANTHROPIC_URL }}",
-    "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth",
     "sendHeaders": True,
-    "headerParameters": {"parameters": [{"name": "anthropic-version", "value": "2026-10-21"},
+    "headerParameters": {"parameters": [{"name": "x-api-key", "value": "={{ " + KEY + ".anthropic_key }}"},
+                                        {"name": "anthropic-version", "value": "2026-10-21"},
                                         {"name": "content-type", "value": "application/json"}]},
     "sendBody": True, "specifyBody": "json", "jsonBody": "={{ JSON.stringify($json.body) }}",
-    "options": {"timeout": 90000}}, [2640, 300],
-    credentials={"httpHeaderAuth": CRED["anthropic"]}, onError="continueRegularOutput",
+    "options": {"timeout": 90000}}, [2640, 300], onError="continueRegularOutput",
     retryOnFail=True, maxTries=3, waitBetweenTries=5000)
 code(w, "Read AI Answer", r"""
 // Parse Claude's JSON. If anything fails, hand the chat to the owner (never guess).
@@ -306,7 +316,7 @@ return [{ json: { chat_id: s.telegram_chat_id, text, draft_id: s.draft_id, wa_li
 tg_send(w, "Telegram: Draft For Owner", [3740, 440], buttons=True)
 
 w.link("YCloud Webhook", "Config"); w.link("Config", "Pack Raw Body"); w.link("Pack Raw Body", "Save Message")
-w.link("Save Message", "Customer Message?"); w.link("Customer Message?", "Wait 20s (customer may send more)")
+w.link("Save Message", "Customer Message?"); w.link("Customer Message?", "Keys"); w.link("Keys", "Wait 20s (customer may send more)")
 w.link("Wait 20s (customer may send more)", "Prepare Chat"); w.link("Prepare Chat", "Latest Message?")
 w.link("Latest Message?", "Has Photos?")
 w.link("Has Photos?", "One Item Per Photo", 0); w.link("Has Photos?", "Build AI Request", 1)
@@ -324,12 +334,18 @@ w.dump("1-customer-messages.json", "sgWaFlowInbound1")
 # Workflow 2: Telegram (owner presses Send / Skip, /start links the owner)
 # ==================================================================================
 t = WF("SG WhatsApp 2 - Telegram buttons")
-t.add("Telegram Trigger", "n8n-nodes-base.telegramTrigger", 1.2,
-      {"updates": ["message", "callback_query"], "additionalFields": {}}, [0, 300],
-      credentials={"telegramApi": CRED["telegram"]}, webhookId=nid())
+t.add("Telegram Webhook", "n8n-nodes-base.webhook", 2, {
+    "httpMethod": "POST", "path": "sg-telegram-in", "responseMode": "onReceived",
+    "options": {"responseCode": 200}}, [0, 300], webhookId=nid())
 config_node(t, [220, 300])
+keys_node(t, [330, 460])
 code(t, "Route", r"""
-const u = $('Telegram Trigger').first().json;
+// Only Telegram knows the secret header (set by the database when the owner saved the token).
+const hook = $('Telegram Webhook').first().json;
+const k = $('Keys').first().json;
+const h = hook.headers || {};
+if (!k.telegram_secret || h['x-telegram-bot-api-secret-token'] !== k.telegram_secret) return [];
+const u = hook.body || {};
 if (u.callback_query) {
   const cq = u.callback_query;
   const [act, id] = String(cq.data || '').split(':');
@@ -338,14 +354,14 @@ if (u.callback_query) {
 }
 if (u.message) {
   const m = u.message;
-  const isStart = /^\/start\b/.test(m.text || '');
-  return [{ json: { type: isStart ? 'start' : 'other', chat_id: String(m.chat.id),
+  const st = String(m.text || '').match(/^\/start(?:\s+(\S+))?/);
+  return [{ json: { type: st ? 'start' : 'other', code: st && st[1] ? st[1] : '', chat_id: String(m.chat.id),
                     name: [m.from && m.from.first_name, m.from && m.from.last_name].filter(Boolean).join(' ') } }];
 }
 return [];
 """, [440, 300])
 switch(t, "Message Type", "={{ $json.type }}", ["start", "button", "other"], [660, 300])
-rpc(t, "Link Owner Telegram", "wa_set_telegram", "={{ JSON.stringify({ p_chat: $json.chat_id, p_name: $json.name }) }}", [880, 100])
+rpc(t, "Link Owner Telegram", "wa_set_telegram", "={{ JSON.stringify({ p_chat: $json.chat_id, p_name: $json.name, p_code: $json.code }) }}", [880, 100])
 code(t, "Start Reply", r"""
 const r = $input.first().json; const R = $('Route').first().json;
 return [{ json: { chat_id: R.chat_id, text: r.msg || 'OK' } }];
@@ -380,24 +396,17 @@ return [{ json: { query_id: R.query_id, chat_id: R.chat_id, message_id: R.messag
   answer: String(r.msg || 'OK').slice(0, 190),
   new_text: (R.old_text + '\n\n' + (skipped ? '✖️ ಬಿಡಲಾಗಿದೆ' : 'ℹ️ ' + (r.msg || ''))).slice(0, 4000) } }];
 """, [1320, 400])
-t.add("Answer Button", "n8n-nodes-base.telegram", 1.2, {
-    "resource": "callback", "operation": "answerQuery", "queryId": "={{ $json.query_id }}",
-    "additionalFields": {"text": "={{ $json.answer }}", "show_alert": False}}, [2200, 300],
-    credentials={"telegramApi": CRED["telegram"]}, onError="continueRegularOutput", webhookId=nid())
+tg_call(t, "Answer Button", "answerCallbackQuery",
+        "{ callback_query_id: $json.query_id, text: $json.answer, show_alert: false }", [2200, 300])
 code(t, "Keep Text", r"""
 // The answer node returns Telegram's reply; take our texts from whichever branch ran.
 const src = $('Sent Text').isExecuted ? $('Sent Text').first().json : $('Not Sent Text').first().json;
 return [{ json: src }];
 """, [2420, 300])
-t.add("Update Telegram Message", "n8n-nodes-base.telegram", 1.2, {
-    "resource": "message", "operation": "editMessageText", "messageType": "message",
-    "chatId": "={{ $json.chat_id }}",
-    "messageId": "={{ $json.message_id }}",
-    "text": "={{ $json.new_text }}",
-    "additionalFields": {"disable_web_page_preview": True}}, [2640, 300],
-    credentials={"telegramApi": CRED["telegram"]}, onError="continueRegularOutput", webhookId=nid())
+tg_call(t, "Update Telegram Message", "editMessageText",
+        "{ chat_id: $json.chat_id, message_id: $json.message_id, text: $json.new_text, disable_web_page_preview: true }", [2640, 300])
 
-t.link("Telegram Trigger", "Config"); t.link("Config", "Route"); t.link("Route", "Message Type")
+t.link("Telegram Webhook", "Config"); t.link("Config", "Keys"); t.link("Keys", "Route"); t.link("Route", "Message Type")
 t.link("Message Type", "Link Owner Telegram", 0); t.link("Message Type", "Take Draft", 1); t.link("Message Type", "Other Reply", 2)
 t.link("Link Owner Telegram", "Start Reply"); t.link("Start Reply", "Telegram: Start Reply")
 t.link("Other Reply", "Telegram: Other Reply")
@@ -418,6 +427,7 @@ r.add("Every Monday 9 AM", "n8n-nodes-base.scheduleTrigger", 1.2,
       {"rule": {"interval": [{"field": "cronExpression", "expression": "0 9 * * 1"}]}}, [0, 460])
 r.add("Run Now (test button)", "n8n-nodes-base.manualTrigger", 1, {}, [0, -40])
 config_node(r, [220, 200])
+keys_node(r, [220, 360])
 code(r, "Which Report?", r"""
 // Daily trigger -> daily list, Monday trigger -> weekly report, test button -> both.
 const out = [];
@@ -467,22 +477,16 @@ return [{ json: { chat_id: d.telegram_chat_id, text: t.slice(0, 4000) } }];
 """, [880, 460])
 tg_send(r, "Telegram: Weekly Report", [1100, 460])
 r.link("Every Day 8 AM", "Config"); r.link("Every Monday 9 AM", "Config"); r.link("Run Now (test button)", "Config")
-r.link("Config", "Which Report?")
+r.link("Config", "Keys"); r.link("Keys", "Which Report?")
 r.link("Which Report?", "Daily Or Weekly"); r.link("Daily Or Weekly", "Daily List", 0); r.link("Daily Or Weekly", "Weekly Report", 1)
 r.link("Daily List", "Format Daily List"); r.link("Format Daily List", "Telegram: Daily List")
 r.link("Weekly Report", "Format Weekly Report"); r.link("Format Weekly Report", "Telegram: Weekly Report")
 r.dump("3-daily-weekly-reports.json", "sgWaFlowReports1")
 
-# Credentials (empty values) for `n8n import:credentials`
+# The one credential; install.sh replaces the placeholder with SG_TOKEN
 creds = [
     {"id": CRED["bot"]["id"], "name": CRED["bot"]["name"], "type": "httpHeaderAuth",
-     "data": {"name": "x-sg-bot-token", "value": "PASTE_TOKEN_FROM_WHATSAPP_PAGE"}},
-    {"id": CRED["anthropic"]["id"], "name": CRED["anthropic"]["name"], "type": "httpHeaderAuth",
-     "data": {"name": "x-api-key", "value": "PASTE_CLAUDE_API_KEY"}},
-    {"id": CRED["ycloud"]["id"], "name": CRED["ycloud"]["name"], "type": "httpHeaderAuth",
-     "data": {"name": "X-API-Key", "value": "PASTE_YCLOUD_API_KEY"}},
-    {"id": CRED["telegram"]["id"], "name": CRED["telegram"]["name"], "type": "telegramApi",
-     "data": {"accessToken": "PASTE_TELEGRAM_BOT_TOKEN", "baseUrl": (TEST + "/telegram") if TEST else "https://api.telegram.org"}},
+     "data": {"name": "x-sg-bot-token", "value": "SG_TOKEN_PLACEHOLDER"}},
 ]
-(OUT / "credentials-empty.json").write_text(json.dumps(creds, indent=2))
+(OUT / "credentials-template.json").write_text(json.dumps(creds, indent=2))
 print("ok", [p.name for p in OUT.iterdir()])
