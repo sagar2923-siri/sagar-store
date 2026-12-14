@@ -1278,7 +1278,7 @@ begin
     -- first try with the history-sync events; wa_collect retries with the 2 basic events if YCloud refuses
     v_events := case when coalesce(private.wa_secret('wa_ycloud_basic'), '') = '1'
       then '["whatsapp.inbound_message.received","whatsapp.smb.message.echoes"]'::jsonb
-      else '["whatsapp.inbound_message.received","whatsapp.smb.message.echoes","whatsapp.smb.history","whatsapp.smb.app_state_sync"]'::jsonb end;
+      else '["whatsapp.inbound_message.received","whatsapp.smb.message.echoes","whatsapp.smb.history"]'::jsonb end;
     select net.http_post(url := 'https://api.ycloud.com/v2/webhookEndpoints',
       body := jsonb_build_object('url', private.wa_n8n_url() || '/webhook/sg-whatsapp-in',
                                  'enabledEvents', v_events, 'description', 'Sagar Garments bot'),
