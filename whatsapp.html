@@ -108,6 +108,8 @@
       <div class="switch"><div><b>ಬಾಟ್ ಆನ್</b><div class="mut">ಆಫ್ ಮಾಡಿದರೆ ಮೆಸೇಜ್ ಸೇವ್ ಆಗುತ್ತದೆ, ಆದರೆ AI ಉತ್ತರ/ಡ್ರಾಫ್ಟ್ ಇಲ್ಲ</div></div><input type="checkbox" id="sBot" style="width:auto;transform:scale(1.4)"></div>
       <div class="switch"><div><b>ಉತ್ತರದ ಲೆವೆಲ್</b><div class="mut">Level 1: ಎಲ್ಲಾ ಉತ್ತರ ನಿಮಗೆ ಡ್ರಾಫ್ಟ್ ಆಗಿ ಬರುತ್ತದೆ, ನೀವೇ ಕಳುಹಿಸುತ್ತೀರಿ.<br>Level 2: ಸುರಕ್ಷಿತ ಪ್ರಶ್ನೆಗಳಿಗೆ (ವಿಳಾಸ, ಬ್ರಾಂಡ್, ಆಫರ್, ಯಾವ ಸೈಜ್ ಬೇಕು, ಅಡ್ರೆಸ್ ಕೇಳುವುದು) ಬಾಟ್ ತಾನೇ ಉತ್ತರಿಸುತ್ತದೆ. ಬೆಲೆ ಚೌಕಾಸಿ, ಪೇಮೆಂಟ್, ದೂರು, ರಿಟರ್ನ್ ಯಾವಾಗಲೂ ನಿಮಗೆ.</div></div>
         <select id="sLevel" style="width:110px"><option value="1">Level 1</option><option value="2">Level 2</option></select></div>
+      <div class="switch"><div><b>ನೀವು ಉತ್ತರಿಸಿದಾಗ ಬಾಟ್ ಸುಮ್ಮನಿರುವ ಸಮಯ (ನಿಮಿಷ)</b><div class="mut">ನೀವು WhatsApp ಆಪ್‌ನಲ್ಲಿ ಒಬ್ಬರಿಗೆ ಉತ್ತರಿಸಿದರೆ, ಆ ಚಾಟ್‌ನಲ್ಲಿ ಇಷ್ಟು ನಿಮಿಷ ಬಾಟ್ ಉತ್ತರ/ಡ್ರಾಫ್ಟ್ ಕೊಡುವುದಿಲ್ಲ. 0 = ಯಾವಾಗಲೂ ಬಾಟ್.</div></div>
+        <input id="sPause" type="number" min="0" max="1440" style="width:90px"></div>
       <div class="switch"><div><b>ವೆಬ್‌ಸೈಟ್ ಬೆಲೆ/ಸ್ಟಾಕ್ ಲೈನ್</b><div class="mut">ಆನ್ ಮಾಡಿದರೆ ಉತ್ತರದ ಕೆಳಗೆ ವೆಬ್‌ಸೈಟ್‌ನ ನಿಜವಾದ ಬೆಲೆ, ಸೈಜ್ ಮತ್ತು ಆರ್ಡರ್ ಲಿಂಕ್ ಸೇರುತ್ತದೆ (AI ಬರೆಯುವುದಿಲ್ಲ, ಡೇಟಾಬೇಸ್‌ನಿಂದ). ವೆಬ್‌ಸೈಟ್ ಸ್ಟಾಕ್ ಸರಿಯಾಗಿದ್ದರೆ ಮಾತ್ರ ಆನ್ ಮಾಡಿ.</div></div><input type="checkbox" id="sCatalog" style="width:auto;transform:scale(1.4)"></div>
     </div>
     <div class="card">
@@ -119,6 +121,14 @@
       <label>ಬ್ರಾಂಡ್ / ಪ್ರಾಡಕ್ಟ್</label><textarea id="sBrands" rows="2"></textarea>
       <label>ಎಷ್ಟು ಗಂಟೆ ಉತ್ತರ ಬರದಿದ್ದರೆ COLD</label><input id="sCold" type="number" min="12" max="240">
       <div class="btns"><button class="b-dark" style="flex:1" onclick="saveSettings()">💾 Save</button></div>
+    </div>
+    <div class="card">
+      <p class="who">🚫 ಬಾಟ್ ಉತ್ತರಿಸಬಾರದ ನಂಬರ್‌ಗಳು</p>
+      <p class="mut">ಮನೆಯವರು, ಪಾರ್ಟಿ/ಸಪ್ಲೈಯರ್, ಕೆಲಸದವರು. ಈ ನಂಬರ್‌ಗಳ ಮೆಸೇಜ್ ಸೇವ್ ಆಗುವುದಿಲ್ಲ, ಬಾಟ್ ಉತ್ತರ ಕೊಡುವುದಿಲ್ಲ, ರಿಪೋರ್ಟ್‌ನಲ್ಲೂ ಬರುವುದಿಲ್ಲ.</p>
+      <div id="ignList"></div>
+      <div class="row"><div style="flex:1"><label>ಮೊಬೈಲ್ ನಂಬರ್</label><input id="ignPhone" inputmode="tel" placeholder="98xxxxxxxx"></div>
+        <div style="flex:1"><label>ಯಾರು</label><input id="ignLabel" placeholder="ಮನೆ / ಪಾರ್ಟಿ"></div></div>
+      <div class="btns"><button class="b-dark b-sm" onclick="addIgnore(ignPhone.value, ignLabel.value, false)">➕ ಸೇರಿಸಿ</button></div>
     </div>
     <div class="card">
       <p class="who">🔔 Telegram ಸೂಚನೆಗಳು</p>
@@ -314,6 +324,7 @@ async function openChat(id) {
     <div class="sec">ಸ್ಥಿತಿ ಬದಲಿಸಿ</div>
     <div class="chips">${Object.keys(ST).map((k) => `<button class="chip ${k === c.status ? "on" : ""}" onclick="setStatus('${c.id}','${k}',()=>openChat('${c.id}'))">${ST[k]}</button>`).join("")}</div>
     ${c.needs_human ? `<button class="b-light b-sm" onclick="clearHuman('${c.id}')">✔️ ನೋಡಿದ್ದೇನೆ (⚠️ ತೆಗೆಯಿರಿ)</button>` : ""}
+    <button class="b-light b-sm" onclick="ignoreFromChat('${cu.phone}', '${esc(cu.name || cu.wa_profile_name || "").replace(/'/g, "")}')">🚫 ಇವರು ಗ್ರಾಹಕರಲ್ಲ (ಮನೆ / ಪಾರ್ಟಿ)</button>
 
     <div class="sec">🛍️ ಕೇಳಿದ್ದು</div>
     ${(inq.data || []).length ? inq.data.map((i) => `<div class="card" style="padding:8px 10px">${esc(i.product || i.category || "-")} ${i.size ? "· <b>" + esc(i.size) + "</b>" : ""} ${i.colour ? "· " + esc(i.colour) : ""} ${i.budget ? "· ₹" + esc(i.budget) + " ಬಜೆಟ್" : ""}
@@ -424,6 +435,8 @@ async function loadSettings() {
   sBot.checked = s.bot_enabled; sLevel.value = String(s.reply_level); sCatalog.checked = s.catalog_replies;
   sTiming.value = s.shop_timing || ""; sAddress.value = s.shop_address || ""; sMaps.value = s.shop_maps_url || "";
   sOffer.value = s.offer_text || ""; sBrands.value = s.brands_text || ""; sCold.value = s.cold_after_hours;
+  sPause.value = s.owner_pause_minutes ?? 120;
+  loadIgnore();
   document.getElementById("tgStatus").innerHTML = s.telegram_chat_id
     ? `✅ ಜೋಡಿಸಲಾಗಿದೆ: <b>${esc(s.telegram_name || s.telegram_chat_id)}</b>`
     : `❌ ಇನ್ನೂ ಜೋಡಿಸಿಲ್ಲ. Telegram ನಲ್ಲಿ ನಿಮ್ಮ ಬಾಟ್ ತೆರೆದು <b>Start</b> ಒತ್ತಿ.`;
@@ -437,10 +450,35 @@ async function saveSettings() {
   const patch = { bot_enabled: sBot.checked, reply_level: parseInt(sLevel.value, 10), catalog_replies: sCatalog.checked,
     shop_timing: sTiming.value.trim() || null, shop_address: sAddress.value.trim() || "Goaves Circle, Shahapur, Belagavi 590003",
     shop_maps_url: sMaps.value.trim() || null, offer_text: sOffer.value.trim(), brands_text: sBrands.value.trim(),
-    cold_after_hours: Math.min(240, Math.max(12, parseInt(sCold.value, 10) || 48)), updated_at: new Date().toISOString() };
+    cold_after_hours: Math.min(240, Math.max(12, parseInt(sCold.value, 10) || 48)),
+    owner_pause_minutes: Math.min(1440, Math.max(0, parseInt(sPause.value, 10) || 0)), updated_at: new Date().toISOString() };
   if (patch.reply_level === 2 && !confirm("Level 2: ಸುರಕ್ಷಿತ ಪ್ರಶ್ನೆಗಳಿಗೆ ಬಾಟ್ ತಾನೇ ಗ್ರಾಹಕರಿಗೆ ಉತ್ತರ ಕಳುಹಿಸುತ್ತದೆ. ಸರಿಯೇ?")) return;
   const { error } = await sb.from("wa_settings").update(patch).eq("id", 1);
   if (error) return fail(error); toast("💾 Save ಆಯಿತು"); loadSettings();
+}
+async function loadIgnore() {
+  const { data, error } = await sb.from("wa_ignore").select("phone,label").order("created_at", { ascending: false });
+  if (error) return fail(error);
+  document.getElementById("ignList").innerHTML = (data || []).map((r) =>
+    `<div class="row" style="align-items:center;margin:4px 0"><div style="flex:1">${fmtPhone(r.phone)} ${r.label ? "· " + esc(r.label) : ""}</div>
+      <button class="b-light b-sm" onclick="removeIgnore('${r.phone}')">ತೆಗೆಯಿರಿ</button></div>`).join("") || `<p class="mut">ಯಾವ ನಂಬರ್ ಇಲ್ಲ</p>`;
+}
+async function addIgnore(phone, label, forget) {
+  const { data, error } = await sb.rpc("wa_admin_ignore", { p_phone: String(phone || ""), p_label: String(label || ""), p_forget: !!forget });
+  if (error) return fail(error); if (!data.ok) return toast(data.msg);
+  ignPhone.value = ""; ignLabel.value = ""; toast("🚫 ಸೇರಿಸಲಾಗಿದೆ"); loadIgnore();
+}
+async function ignoreFromChat(phone, name) {
+  const label = prompt("ಇವರು ಯಾರು? (ಮನೆ / ಪಾರ್ಟಿ / ಕೆಲಸದವರು)", name || "");
+  if (label === null) return;
+  const forget = confirm("ಇವರ ಹಳೆಯ ಚಾಟ್ ಲಿಸ್ಟ್‌ನಿಂದಲೂ ಅಳಿಸಬೇಕೇ? (WhatsApp ಆಪ್‌ನಲ್ಲಿ ಮೆಸೇಜ್ ಹಾಗೆಯೇ ಇರುತ್ತದೆ)");
+  await addIgnore(phone, label, forget);
+  if (forget) closeSheet();
+}
+async function removeIgnore(phone) {
+  if (!confirm("ಈ ನಂಬರ್‌ಗೆ ಮತ್ತೆ ಬಾಟ್ ಉತ್ತರ ಕೊಡಬೇಕೇ?")) return;
+  const { error } = await sb.from("wa_ignore").delete().eq("phone", phone);
+  if (error) return fail(error); loadIgnore();
 }
 async function resetTelegram() {
   if (!confirm("Telegram ಸಂಪರ್ಕ ತೆಗೆಯಬೇಕೇ? ನಂತರ ಹೊಸ Telegram ನಲ್ಲಿ ಬಾಟ್‌ಗೆ Start ಒತ್ತಿ.")) return;

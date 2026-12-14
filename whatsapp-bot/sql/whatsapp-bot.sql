@@ -155,6 +155,17 @@ create table if not exists public.wa_drafts (
 );
 alter table public.wa_drafts add column if not exists image_url text;   -- website product photo (jpg/png) sent with the reply
 
+-- Numbers the bot must never answer or record (family, suppliers, staff ...)
+create table if not exists public.wa_ignore (
+  phone      text primary key check (phone ~ '^[0-9]{10,15}$'),
+  label      text,
+  created_at timestamptz not null default now()
+);
+-- Owner typed in the WhatsApp app -> bot stays quiet in that chat for N minutes (0 = never)
+alter table public.wa_settings add column if not exists owner_pause_minutes int not null default 120
+  check (owner_pause_minutes between 0 and 1440);
+alter table public.wa_conversations add column if not exists owner_last_at timestamptz;
+
 -- ---------------------------------------------------------------------
 -- 2. Indexes
 -- ---------------------------------------------------------------------
@@ -180,7 +191,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['wa_settings','wa_customers','wa_conversations','wa_messages',
-                           'wa_inquiries','wa_unmet_demand','wa_orders','wa_drafts'] loop
+                           'wa_inquiries','wa_unmet_demand','wa_orders','wa_drafts','wa_ignore'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists %I on public.%I', t || '_admin_all', t);
     execute format('create policy %I on public.%I for all to authenticated
@@ -338,6 +349,10 @@ begin
   if v_phone = private.wa_digits(s.business_phone) then
     return jsonb_build_object('skip', true, 'reason', 'own number');
   end if;
+  -- family / suppliers / staff: not stored, never answered
+  if exists (select 1 from public.wa_ignore where phone = v_phone) then
+    return jsonb_build_object('skip', true, 'reason', 'ignored number');
+  end if;
   -- duplicate webhook? (provider retries)
   if exists (select 1 from public.wa_messages where wa_message_id = p->>'wa_message_id') then
     return jsonb_build_object('skip', true, 'reason', 'duplicate');
@@ -395,6 +410,7 @@ begin
   if v_kind = 'echo' then
     update public.wa_conversations
        set last_out_at = greatest(coalesce(last_out_at, v_at), v_at),
+           owner_last_at = greatest(coalesce(owner_last_at, v_at), v_at),
            last_message_at = greatest(last_message_at, v_at),
            status = case when status = 'cold' then 'warm' else status end
      where id = cv.id;
@@ -709,8 +725,14 @@ begin
     end if;
   end if;
 
-  -- 8. decide: auto (Level 2 safe topics only) / draft / handover
-  v_owner_recent := cv.last_out_at is not null and cv.last_out_at > now() - interval '10 minutes';
+  -- 8. owner is chatting in the WhatsApp app -> bot stays quiet (no draft, no alert)
+  v_owner_recent := s.owner_pause_minutes > 0 and cv.owner_last_at is not null
+                    and cv.owner_last_at > now() - make_interval(mins => s.owner_pause_minutes);
+  if v_owner_recent then
+    return jsonb_build_object('action', 'none', 'reason', 'owner is chatting', 'status', v_status);
+  end if;
+
+  -- 9. decide: auto (Level 2 safe topics only) / draft / handover
   v_action := case
     when v_human then 'handover'
     when s.reply_level = 2 and not v_owner_recent and v_reply is not null
@@ -1065,6 +1087,21 @@ begin
                         where created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'));
 end $$;
 
+-- Do-not-reply list (family, suppliers ...). p_forget = also delete what was saved for that number.
+create or replace function public.wa_admin_ignore(p_phone text, p_label text, p_forget boolean)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_phone text := private.wa_digits(p_phone);
+begin
+  if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
+  if v_phone !~ '^[0-9]{10,15}$' then return jsonb_build_object('ok', false, 'msg', 'ಮೊಬೈಲ್ ನಂಬರ್ ಸರಿಯಿಲ್ಲ'); end if;
+  insert into public.wa_ignore (phone, label) values (v_phone, nullif(trim(coalesce(p_label,'')),''))
+  on conflict (phone) do update set label = coalesce(excluded.label, public.wa_ignore.label);
+  if coalesce(p_forget, false) then
+    delete from public.wa_customers where phone = v_phone;   -- cascades to chats, messages, drafts
+  end if;
+  return jsonb_build_object('ok', true, 'phone', v_phone);
+end $$;
+
 -- ---------------------------------------------------------------------
 -- 12. Grants: bot RPCs callable with the publishable key (token checked
 --     inside), admin RPCs only for logged-in users (admin checked inside)
@@ -1075,6 +1112,7 @@ revoke all on function private.wa_catalog() from public, anon, authenticated;
 revoke all on function private.wa_maintain() from public, anon, authenticated;
 revoke all on function private.wa_followups() from public, anon, authenticated;
 revoke all on function private.wa_weekly_data(int) from public, anon, authenticated;
+revoke all on function private.wa_new_arrivals(int) from public, anon, authenticated;
 
 do $$
 declare f text;
@@ -1086,7 +1124,7 @@ begin
   end loop;
   foreach f in array array['wa_admin_today()','wa_admin_report(int)','wa_admin_mark_unmet(uuid,text,text,text)',
                            'wa_admin_add_order(uuid,text,numeric,text,text)','wa_admin_new_bot_token()',
-                           'wa_admin_set_webhook_secret(text)','wa_admin_bot_status()'] loop
+                           'wa_admin_set_webhook_secret(text)','wa_admin_bot_status()','wa_admin_ignore(text,text,boolean)'] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
