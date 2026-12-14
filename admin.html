@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=6" />
+  <link rel="stylesheet" href="admin.css?v=7" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -5713,6 +5713,40 @@ var qrcode = function() {
       return `<span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full ${info.cls}">${escHtml(info.kn)}</span>`;
     }
     function isClosed(o) { return o.status === "Cancelled" || o.status === "Expired"; }
+    async function payFnAdmin(body) {
+      const { data, error } = await sb.functions.invoke("sg-pay", { body: body });
+      if (error) {
+        let msg = "";
+        try { const j = await error.context.json(); msg = j && j.message; } catch (e) {}
+        return { ok: false, message: msg || "Could not reach the server." };
+      }
+      return data || { ok: false };
+    }
+    async function acceptOrder(id) {
+      if (!confirm("Accept this order? After this the customer cannot cancel it from the website.")) return;
+      const { error } = await sb.from("sg_orders").update({ accepted_at: new Date().toISOString() }).eq("id", id).is("accepted_at", null);
+      if (error) alert("Error: " + error.message);
+      await refreshAll();
+    }
+    async function retryRefund(id) {
+      if (!confirm("Try the Razorpay refund again?")) return;
+      const res = await payFnAdmin({ action: "refund_retry", order_id: id });
+      alert(res.ok ? (res.refund === "failed" ? "Refund still failed: " + (res.message || "") : "✅ Refund started.") : ("Error: " + (res.message || "")));
+      await refreshAll();
+    }
+    function refundLine(o) {
+      if (o.status !== "Cancelled") return "";
+      const amt = "₹" + (o.refund_amount || o.total_amount);
+      const who = o.cancelled_by === "customer" ? "Cancelled by customer" : (o.cancelled_by === "owner" ? "Cancelled by shop" : "Cancelled");
+      let r = "";
+      if (o.refund_status === "processed" || o.refund_status === "pending") r = `💸 Refund ${amt} ${o.refund_status === "processed" ? "sent" : "started"} by Razorpay${o.refund_id ? ` • <span class="font-mono">${escHtml(o.refund_id)}</span>` : ""}`;
+      else if (o.refund_status === "failed") r = `⚠️ Refund ${amt} FAILED${o.refund_note ? ": " + escHtml(o.refund_note) : ""}`;
+      else if (o.refund_status === "manual") r = `↩ Send ${amt} back to the customer by UPI yourself (paid by UPI, no auto refund)`;
+      return `<div class="${o.refund_status === "failed" || o.refund_status === "manual" ? "bg-red-50 border-red-200 text-red-800" : "bg-slate-50 border-slate-200 text-slate-700"} border rounded-xl p-3 space-y-2">
+        <p class="text-[11px] font-bold">${who}${o.cancelled_at ? " • " + fmtDate(o.cancelled_at) : ""}</p>${r ? `<p class="text-[11px] font-bold">${r}</p>` : ""}
+        ${o.refund_status === "failed" && isOwner() ? `<button type="button" onclick="retryRefund('${o.id}')" class="w-full bg-red-600 text-white font-extrabold py-2 rounded-xl text-xs">↻ Retry refund</button>` : ""}
+      </div>`;
+    }
     function isWaitingPay(o) { return o.status === "Pending Payment" || o.status === "Awaiting Payment"; }
     function isRealSale(o) { return !isClosed(o) && !isWaitingPay(o); }
     function matchesFilter(o, f) {
@@ -5729,9 +5763,16 @@ var qrcode = function() {
       if (!order || newStatus === order.status) return;
 
       if (newStatus === "Cancelled") {
-        if (!confirm("Cancel this order? Stock will be added back.")) { renderOrders(); return; }
-        const { data, error } = await sb.rpc("restore_order_stock_atomic", { p_order_id: id });
-        if (error || !data || !data.ok) alert("Cancel failed: " + ((data && data.message) || (error && error.message) || ""));
+        const shipped = order.status === "Shipped" || order.status === "Delivered" || !!order.tracking_id || !!order.ip_booked_at;
+        const paidOnline = order.payment_method === "ONLINE" && order.payment_verified && order.rzp_payment_id;
+        let q = "Cancel this order? Stock will be added back.";
+        if (paidOnline && !shipped) q = "Cancel this order?\n\n₹" + order.total_amount + " will be REFUNDED to the customer automatically by Razorpay. Stock will be added back.";
+        else if (paidOnline && shipped) q = "Cancel this order?\n\nIt is already shipped, so NO automatic refund. Stock will be added back.";
+        if (!confirm(q)) { renderOrders(); return; }
+        const res = await payFnAdmin({ action: "cancel", order_id: id, by: "owner" });
+        if (!res.ok) alert("Cancel failed: " + (res.message || ""));
+        else if (res.refund === "failed") alert("Order cancelled, but the refund did not start: " + (res.message || "") + "\nOpen the order and tap Retry refund.");
+        else if (res.refund === "pending" || res.refund === "processed") alert("✅ Cancelled. Refund of ₹" + res.amount + " started.");
         await refreshAll();
         return;
       }
@@ -5894,6 +5935,7 @@ var qrcode = function() {
           </div>`;
         } else if (!isClosed(o) && matchesFilter(o, "Confirmed")) {
           next = `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
+            ${o.accepted_at ? `<p class="text-[10px] font-bold text-emerald-700">✓ Accepted ${fmtDate(o.accepted_at)} • customer can no longer cancel</p>` : (isOwner() ? `<button type="button" onclick="acceptOrder('${id}')" class="w-full bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Accept order</button><p class="text-[10px] text-emerald-800">Until you accept, the customer can cancel on the website${o.payment_method === "ONLINE" ? " (money goes back automatically)" : ""}.</p>` : "")}
             <p class="text-[11px] font-bold text-emerald-900">${isCod ? "Step 1: Confirm on WhatsApp • " : ""}Pack it, print label, enter India Post barcode</p>
             ${isCod ? `<button type="button" onclick="sendWaCodConfirm('${id}')" class="w-full bg-white border border-emerald-300 text-emerald-800 font-extrabold py-2 rounded-xl text-xs">💬 Ask customer to confirm COD</button>` : ""}
             ${isOwner() ? `<button type="button" onclick="goTab('indiapost'); ipOpenShip('${id}')" class="w-full bg-[#ff5722] text-white font-extrabold py-2.5 rounded-xl text-sm">📮 Ship with India Post</button>` : ""}
@@ -5921,7 +5963,7 @@ var qrcode = function() {
             <div class="min-w-0"><p class="font-bold truncate">${escHtml(o.customer_name)}</p><p class="text-[11px] text-slate-500 truncate">${escHtml(o.city || "")} ${escHtml(o.pincode || "")}</p></div>
             <div class="text-right flex-shrink-0"><p class="text-base font-extrabold text-emerald-700">₹${o.total_amount}</p>${payTag}</div>
           </div>
-          ${next}
+          ${next}${refundLine(o)}
           <div class="flex gap-1.5">
             <a href="tel:${escHtml(o.phone)}" class="${btn}"><span class="text-base">📞</span>Call</a>
             <button type="button" onclick="sendWaOrder('${id}')" class="${btn}"><span class="text-base">💬</span>WhatsApp</button>
