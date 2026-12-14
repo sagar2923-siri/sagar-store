@@ -1262,12 +1262,13 @@ begin
     if private.wa_secret('wa_tg_link_code') is null then
       perform private.wa_put_secret('wa_tg_link_code', encode(extensions.gen_random_bytes(8), 'hex'));
     end if;
-    select net.http_get(url := 'https://api.telegram.org/bot' || v_tok || '/getMe') into v_id;
+    select net.http_get(url := 'https://api.telegram.org/bot' || v_tok || '/getMe', timeout_milliseconds := 20000) into v_id;
     perform private.wa_put_secret('wa_req_tg_me', v_id::text);
     select net.http_post(url := 'https://api.telegram.org/bot' || v_tok || '/setWebhook',
       body := jsonb_build_object('url', private.wa_n8n_url() || '/webhook/sg-telegram-in', 'secret_token', v_sec,
                                  'allowed_updates', jsonb_build_array('message', 'callback_query'),
-                                 'drop_pending_updates', true)) into v_id;
+                                 'drop_pending_updates', true),
+      timeout_milliseconds := 30000) into v_id;
     perform private.wa_put_secret('wa_req_tg_hook', v_id::text);
     perform private.wa_log('telegram', null, 'ಜೋಡಿಸಲಾಗುತ್ತಿದೆ…');
   elsif p_what = 'ycloud' then
@@ -1282,7 +1283,7 @@ begin
       body := jsonb_build_object('url', private.wa_n8n_url() || '/webhook/sg-whatsapp-in',
                                  'enabledEvents', v_events, 'description', 'Sagar Garments bot'),
       headers := jsonb_build_object('Content-Type', 'application/json', 'X-API-Key', v_key),
-      timeout_milliseconds := 15000) into v_id;
+      timeout_milliseconds := 30000) into v_id;
     perform private.wa_put_secret('wa_req_ycloud', v_id::text);
     perform private.wa_log('ycloud', null, 'ಜೋಡಿಸಲಾಗುತ್ತಿದೆ…');
   elsif p_what = 'anthropic' then
@@ -1302,7 +1303,7 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare v_req text; r record; j jsonb;
 begin
   if not private.wa_has_net() then return; end if;
-  foreach v_req in array array['wa_req_tg_me','wa_req_tg_hook','wa_req_ycloud','wa_req_anthropic'] loop
+  foreach v_req in array array['wa_req_tg_me','wa_req_tg_hook','wa_req_tg_info','wa_req_ycloud','wa_req_anthropic'] loop
     if private.wa_secret(v_req) is null then continue; end if;
     execute 'select status_code, content, timed_out, error_msg from net._http_response where id = $1'
       into r using private.wa_secret(v_req)::bigint;
@@ -1313,6 +1314,15 @@ begin
       if r.status_code = 200 and j ? 'result' then
         perform private.wa_put_secret('wa_tg_username', j #>> '{result,username}');
       end if;
+    elsif v_req = 'wa_req_tg_hook' and (r.timed_out or r.status_code is null) then
+      -- Telegram was slow: ask it whether the webhook is set
+      perform private.wa_put_secret('wa_req_tg_info', (select net.http_get(
+        url := 'https://api.telegram.org/bot' || private.wa_secret('wa_telegram_token') || '/getWebhookInfo',
+        timeout_milliseconds := 20000))::text);
+    elsif v_req = 'wa_req_tg_info' then
+      perform private.wa_log('telegram', coalesce(j #>> '{result,url}', '') like '%/webhook/sg-telegram-in',
+        case when coalesce(j #>> '{result,url}', '') like '%/webhook/sg-telegram-in' then '✅ ಜೋಡಣೆ ಆಯಿತು'
+             else '❌ ಜೋಡಣೆ ಆಗಲಿಲ್ಲ – "ಮತ್ತೆ ಜೋಡಿಸಿ" ಒತ್ತಿ' end);
     elsif v_req = 'wa_req_tg_hook' then
       perform private.wa_log('telegram', r.status_code = 200,
         case when r.status_code = 200 then '✅ ಜೋಡಣೆ ಆಯಿತು'
