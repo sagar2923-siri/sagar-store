@@ -81,7 +81,16 @@ elif [ ! -f .creds_imported ]; then
   die "SG_TOKEN missing. Copy the full command from the WhatsApp Leads page > Settings > Server command."
 else echo "no new token given - bot token kept as it is"; fi
 for f in 1-customer-messages 2-telegram-buttons 3-daily-weekly-reports; do
-  docker compose exec -T n8n n8n import:workflow --input=/import/$f.json 2>&1 | grep -i "import" || true
+  ok=""
+  for try in 1 2 3; do
+    out=$(docker compose exec -T n8n n8n import:workflow --input=/import/$f.json 2>&1 || true)
+    if echo "$out" | grep -q "Successfully imported"; then ok=1; echo "workflow $f: imported"; break; fi
+    echo "workflow $f: try $try failed, retrying..."; sleep 8
+  done
+  if [ -z "$ok" ]; then
+    echo "$out" | grep -v -i "telemetry\|rudder\|ENOTFOUND\|    at " | tail -6 || true
+    FAILED=1
+  fi
 done
 for id in sgWaFlowInbound1 sgWaFlowTelegram sgWaFlowReports1; do
   docker compose exec -T n8n n8n publish:workflow --id=$id >/dev/null 2>&1 || echo "could not start workflow $id"
@@ -89,6 +98,10 @@ done
 docker compose restart n8n >/dev/null
 for i in $(seq 1 40); do docker compose exec -T n8n wget -qO- http://127.0.0.1:5678/healthz >/dev/null 2>&1 && break; sleep 3; done
 
+if [ -n "${FAILED:-}" ]; then
+  echo -e "\n\033[1;31m⚠️ NOT DONE\033[0m  A workflow did not import. Send a screenshot of this screen."
+  exit 1
+fi
 echo -e "\n\033[1;32m✅ DONE\033[0m  Server is ready. Go back to the WhatsApp Leads page."
 echo "(The n8n editor is closed to the internet on purpose. Nothing else to do here.)"
 }
