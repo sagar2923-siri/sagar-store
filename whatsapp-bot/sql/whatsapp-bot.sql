@@ -681,7 +681,7 @@ begin
   v_bulk := coalesce((ai->>'is_bulk')::boolean, false) or coalesce(v_qty, 0) >= 10;
   if v_bulk then
     v_human := true;
-    v_reason := '📦 ಬಲ್ಕ್ ಆರ್ಡರ್' || coalesce(' (' || v_qty || ' ಪೀಸ್)', '') || coalesce(' – ' || v_reason, '');
+    v_reason := '📦 Bulk order' || coalesce(' (' || v_qty || ' pcs)', '') || coalesce(' – ' || v_reason, '');
     if v_topic not in ('handover') then v_topic := 'handover'; end if;
     update public.wa_conversations set is_bulk = true, bulk_qty = greatest(coalesce(bulk_qty, 0), coalesce(v_qty, 0))
      where id = cv.id;
@@ -689,7 +689,7 @@ begin
   -- customer asks "are you a bot?" -> honest reply (from the prompt) + owner alerted
   if coalesce((ai->>'asks_if_bot')::boolean, false) then
     v_human := true;
-    v_reason := coalesce(v_reason, 'ಬಾಟ್ ಜೊತೆ ಮಾತನಾಡುತ್ತಿದ್ದೇನೆಯೇ ಎಂದು ಕೇಳಿದ್ದಾರೆ – ನೀವೇ ಉತ್ತರಿಸಿ');
+    v_reason := coalesce(v_reason, 'Customer asked if they are talking to a bot – please reply yourself');
   end if;
 
   -- 2. deterministic stock check (website stock only, never the AI)
@@ -792,7 +792,7 @@ begin
   -- "new stock bandide?" -> newest in-stock products from the website
   if v_topic = 'new_arrivals' and s.catalog_replies then
     v_fact := (select E'\n\n🆕 New arrivals:\n' || t from private.wa_new_arrivals(5) t where t is not null);
-    if v_fact is null then v_topic := 'handover'; v_human := true; v_reason := coalesce(v_reason, 'ಹೊಸ ಸ್ಟಾಕ್ ಕೇಳಿದ್ದಾರೆ, ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಸ್ಟಾಕ್ ಇರುವ ಪ್ರಾಡಕ್ಟ್ ಇಲ್ಲ');
+    if v_fact is null then v_topic := 'handover'; v_human := true; v_reason := coalesce(v_reason, 'Asked for new stock, but no in-stock products on the website');
       update public.wa_conversations set needs_human = true, handover_reason = v_reason where id = cv.id;
     end if;
   end if;
@@ -876,27 +876,27 @@ begin
   if not private.wa_bot_ok() then raise exception 'not allowed' using errcode = '42501'; end if;
   select * into s from public.wa_settings where id = 1;
   if s.telegram_chat_id is null or s.telegram_chat_id <> p_chat then
-    return jsonb_build_object('ok', false, 'msg', 'ಈ Telegram ಖಾತೆಗೆ ಅನುಮತಿ ಇಲ್ಲ');
+    return jsonb_build_object('ok', false, 'msg', 'This Telegram account is not allowed');
   end if;
   select * into d from public.wa_drafts where id = p_draft for update;
-  if not found then return jsonb_build_object('ok', false, 'msg', 'ಡ್ರಾಫ್ಟ್ ಸಿಗಲಿಲ್ಲ'); end if;
+  if not found then return jsonb_build_object('ok', false, 'msg', 'Draft not found'); end if;
   if d.status <> 'pending' then
     return jsonb_build_object('ok', false, 'msg',
-      case d.status when 'sent' then 'ಈಗಾಗಲೇ ಕಳುಹಿಸಲಾಗಿದೆ'
-                    when 'superseded' then 'ಹೊಸ ಮೆಸೇಜ್ ಬಂದಿದೆ / ನೀವು ಈಗಾಗಲೇ ಉತ್ತರಿಸಿದ್ದೀರಿ'
-                    else 'ಈ ಡ್ರಾಫ್ಟ್ ಮುಗಿದಿದೆ' end);
+      case d.status when 'sent' then 'Already sent'
+                    when 'superseded' then 'A newer message came in, or you already replied'
+                    else 'This draft is closed' end);
   end if;
   if p_do = 'skip' then
     update public.wa_drafts set status = 'dismissed' where id = d.id;
-    return jsonb_build_object('ok', true, 'do', 'skip', 'msg', 'ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ');
+    return jsonb_build_object('ok', true, 'do', 'skip', 'msg', 'Skipped');
   end if;
   select * into cv from public.wa_conversations where id = d.conversation_id;
   select * into c from public.wa_customers where id = cv.customer_id;
   if cv.last_in_at is null or cv.last_in_at < now() - interval '23 hours 50 minutes' then
-    return jsonb_build_object('ok', false, 'msg', '24 ಗಂಟೆ ಮುಗಿದಿದೆ. WhatsApp app ಇಂದ ನೀವೇ ಕಳುಹಿಸಿ (ಉಚಿತ).');
+    return jsonb_build_object('ok', false, 'msg', '24-hour window is over. Send it from your WhatsApp app (free).');
   end if;
   if coalesce(trim(d.reply_text), '') = '' then
-    return jsonb_build_object('ok', false, 'msg', 'ಡ್ರಾಫ್ಟ್ ಖಾಲಿ ಇದೆ. WhatsApp ನಲ್ಲಿ ನೀವೇ ಉತ್ತರಿಸಿ.');
+    return jsonb_build_object('ok', false, 'msg', 'Draft is empty. Reply yourself in WhatsApp.');
   end if;
   update public.wa_drafts set status = 'sending' where id = d.id;
   return jsonb_build_object('ok', true, 'do', 'send', 'to_phone', c.phone,
@@ -1168,7 +1168,7 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_phone text := private.wa_digits(p_phone);
 begin
   if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
-  if v_phone !~ '^[0-9]{10,15}$' then return jsonb_build_object('ok', false, 'msg', 'ಮೊಬೈಲ್ ನಂಬರ್ ಸರಿಯಿಲ್ಲ'); end if;
+  if v_phone !~ '^[0-9]{10,15}$' then return jsonb_build_object('ok', false, 'msg', 'Invalid phone number'); end if;
   insert into public.wa_ignore (phone, label) values (v_phone, nullif(trim(coalesce(p_label,'')),''))
   on conflict (phone) do update set label = coalesce(excluded.label, public.wa_ignore.label);
   if coalesce(p_forget, false) then
@@ -1270,7 +1270,7 @@ begin
                                  'drop_pending_updates', true),
       timeout_milliseconds := 30000) into v_id;
     perform private.wa_put_secret('wa_req_tg_hook', v_id::text);
-    perform private.wa_log('telegram', null, 'ಜೋಡಿಸಲಾಗುತ್ತಿದೆ…');
+    perform private.wa_log('telegram', null, 'Connecting…');
   elsif p_what = 'ycloud' then
     v_key := private.wa_secret('wa_ycloud_key');
     if v_key is null then return; end if;
@@ -1278,14 +1278,14 @@ begin
     -- first try with the history-sync events; wa_collect retries with the 2 basic events if YCloud refuses
     v_events := case when coalesce(private.wa_secret('wa_ycloud_basic'), '') = '1'
       then '["whatsapp.inbound_message.received","whatsapp.smb.message.echoes"]'::jsonb
-      else '["whatsapp.inbound_message.received","whatsapp.smb.message.echoes","whatsapp.smb.history","whatsapp.smb.app_state_sync"]'::jsonb end;
+      else '["whatsapp.inbound_message.received","whatsapp.smb.message.echoes","whatsapp.smb.history"]'::jsonb end;
     select net.http_post(url := 'https://api.ycloud.com/v2/webhookEndpoints',
       body := jsonb_build_object('url', private.wa_n8n_url() || '/webhook/sg-whatsapp-in',
                                  'enabledEvents', v_events, 'description', 'Sagar Garments bot'),
       headers := jsonb_build_object('Content-Type', 'application/json', 'X-API-Key', v_key),
       timeout_milliseconds := 30000) into v_id;
     perform private.wa_put_secret('wa_req_ycloud', v_id::text);
-    perform private.wa_log('ycloud', null, 'ಜೋಡಿಸಲಾಗುತ್ತಿದೆ…');
+    perform private.wa_log('ycloud', null, 'Connecting…');
   elsif p_what = 'anthropic' then
     v_key := private.wa_secret('anthropic_api_key');
     if v_key is null then return; end if;
@@ -1293,7 +1293,7 @@ begin
       headers := jsonb_build_object('x-api-key', v_key, 'anthropic-version', '2023-06-01'),
       timeout_milliseconds := 15000) into v_id;
     perform private.wa_put_secret('wa_req_anthropic', v_id::text);
-    perform private.wa_log('anthropic', null, 'ಪರೀಕ್ಷಿಸಲಾಗುತ್ತಿದೆ…');
+    perform private.wa_log('anthropic', null, 'Checking…');
   end if;
 end $$;
 
@@ -1321,19 +1321,19 @@ begin
         timeout_milliseconds := 20000))::text);
     elsif v_req = 'wa_req_tg_info' then
       perform private.wa_log('telegram', coalesce(j #>> '{result,url}', '') like '%/webhook/sg-telegram-in',
-        case when coalesce(j #>> '{result,url}', '') like '%/webhook/sg-telegram-in' then '✅ ಜೋಡಣೆ ಆಯಿತು'
-             else '❌ ಜೋಡಣೆ ಆಗಲಿಲ್ಲ – "ಮತ್ತೆ ಜೋಡಿಸಿ" ಒತ್ತಿ' end);
+        case when coalesce(j #>> '{result,url}', '') like '%/webhook/sg-telegram-in' then 'Connected'
+             else 'Not connected – tap Retry' end);
     elsif v_req = 'wa_req_tg_hook' then
       perform private.wa_log('telegram', r.status_code = 200,
-        case when r.status_code = 200 then '✅ ಜೋಡಣೆ ಆಯಿತು'
-             when r.status_code in (401, 404) then '❌ Telegram token ತಪ್ಪಾಗಿದೆ'
-             else '❌ ' || coalesce(j ->> 'description', r.error_msg, 'error ' || r.status_code) end);
+        case when r.status_code = 200 then 'Connected'
+             when r.status_code in (401, 404) then 'Wrong Telegram token'
+             else '' || coalesce(j ->> 'description', r.error_msg, 'error ' || r.status_code) end);
     elsif v_req = 'wa_req_ycloud' then
       if r.status_code between 200 and 299 and j ? 'secret' then
         perform private.wa_put_secret('wa_ycloud_webhook_secret', j ->> 'secret');
         perform private.wa_put_secret('wa_ycloud_endpoint_id', j ->> 'id');
-        perform private.wa_log('ycloud', true, '✅ ಜೋಡಣೆ ಆಯಿತು' ||
-          case when j -> 'enabledEvents' ? 'whatsapp.smb.history' then ' (ಹಳೆಯ ಚಾಟ್ ಸಹ)' else '' end);
+        perform private.wa_log('ycloud', true, 'Connected' ||
+          case when j -> 'enabledEvents' ? 'whatsapp.smb.history' then ' (with chat history)' else '' end);
       elsif r.status_code = 400 and coalesce(private.wa_secret('wa_ycloud_basic'), '') <> '1' then
         perform private.wa_put_secret('wa_ycloud_basic', '1');   -- retry with the 2 basic events
         perform private.wa_put_secret('wa_ycloud_last_error', left(r.content, 500));
@@ -1341,14 +1341,14 @@ begin
       else
         perform private.wa_put_secret('wa_ycloud_last_error', left(coalesce(r.content, r.error_msg), 500));
         perform private.wa_log('ycloud', false,
-          case when r.status_code in (401, 403) then '❌ YCloud API key ತಪ್ಪಾಗಿದೆ'
-               else '❌ ' || coalesce(j ->> 'message', j #>> '{error,message}', r.error_msg, 'error ' || r.status_code) end);
+          case when r.status_code in (401, 403) then 'Wrong YCloud API key'
+               else '' || coalesce(j ->> 'message', j #>> '{error,message}', r.error_msg, 'error ' || r.status_code) end);
       end if;
     elsif v_req = 'wa_req_anthropic' then
       perform private.wa_log('anthropic', r.status_code = 200,
-        case when r.status_code = 200 then '✅ Key ಸರಿಯಾಗಿದೆ'
-             when r.status_code = 401 then '❌ Claude key ತಪ್ಪಾಗಿದೆ'
-             else '⚠️ ' || coalesce(j #>> '{error,message}', r.error_msg, 'error ' || r.status_code) end);
+        case when r.status_code = 200 then 'Key is valid'
+             when r.status_code = 401 then 'Wrong Claude API key'
+             else '' || coalesce(j #>> '{error,message}', r.error_msg, 'error ' || r.status_code) end);
     end if;
   end loop;
 end $$;
@@ -1361,13 +1361,13 @@ begin
   if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
   v := trim(coalesce(p ->> 'anthropic', ''));
   if v <> '' then
-    if v !~ '^sk-ant-' then return jsonb_build_object('ok', false, 'msg', 'Claude key "sk-ant-" ಇಂದ ಶುರುವಾಗಬೇಕು'); end if;
+    if v !~ '^sk-ant-' then return jsonb_build_object('ok', false, 'msg', 'Claude API key must start with sk-ant-'); end if;
     perform private.wa_put_secret('anthropic_api_key', v);
     perform private.wa_connect('anthropic');
   end if;
   v := trim(coalesce(p ->> 'telegram', ''));
   if v <> '' then
-    if v !~ '^[0-9]{5,}:[A-Za-z0-9_-]{30,}$' then return jsonb_build_object('ok', false, 'msg', 'Telegram token ಸರಿಯಿಲ್ಲ (ಉದಾ: 123456:ABC…)'); end if;
+    if v !~ '^[0-9]{5,}:[A-Za-z0-9_-]{30,}$' then return jsonb_build_object('ok', false, 'msg', 'Telegram token looks wrong (example: 123456:ABC…)'); end if;
     if v is distinct from private.wa_secret('wa_telegram_token') then
       update public.wa_settings set telegram_chat_id = null, telegram_name = null where id = 1;   -- new bot: link again
       perform private.wa_put_secret('wa_tg_link_code', null);
@@ -1378,7 +1378,7 @@ begin
   end if;
   v := trim(coalesce(p ->> 'ycloud', ''));
   if v <> '' then
-    if length(v) < 16 or v ~ '\s' then return jsonb_build_object('ok', false, 'msg', 'YCloud API key ಸರಿಯಿಲ್ಲ'); end if;
+    if length(v) < 16 or v ~ '\s' then return jsonb_build_object('ok', false, 'msg', 'YCloud API key looks wrong'); end if;
     if v is distinct from private.wa_secret('wa_ycloud_key') then
       perform private.wa_put_secret('wa_ycloud_endpoint_id', null);
       perform private.wa_put_secret('wa_ycloud_basic', null);
@@ -1437,13 +1437,13 @@ begin
   if not private.wa_bot_ok() then raise exception 'not allowed' using errcode = '42501'; end if;
   select * into s from public.wa_settings where id = 1 for update;
   if s.telegram_chat_id = p_chat then
-    return jsonb_build_object('ok', true, 'msg', '✅ ಈಗಾಗಲೇ ಜೋಡಿಸಲಾಗಿದೆ.');
+    return jsonb_build_object('ok', true, 'msg', '✅ Already connected.');
   end if;
   if v_code is null or coalesce(p_code, '') <> v_code then
-    return jsonb_build_object('ok', false, 'msg', 'ಈ ಬಾಟ್ ಅಂಗಡಿ ಮಾಲೀಕರಿಗೆ ಮಾತ್ರ. WhatsApp Leads ಪೇಜ್‌ನ "Telegram ತೆರೆಯಿರಿ" ಬಟನ್ ಒತ್ತಿ.');
+    return jsonb_build_object('ok', false, 'msg', 'This bot is for the shop owner only. Use the "Open Telegram" button on the WhatsApp Leads page.');
   end if;
   update public.wa_settings set telegram_chat_id = p_chat, telegram_name = left(p_name, 80), updated_at = now() where id = 1;
-  return jsonb_build_object('ok', true, 'msg', '✅ ಜೋಡಿಸಲಾಗಿದೆ. ಇನ್ನು ಮುಂದೆ WhatsApp ಸೂಚನೆಗಳು ಇಲ್ಲಿ ಬರುತ್ತವೆ.');
+  return jsonb_build_object('ok', true, 'msg', '✅ Connected. WhatsApp alerts will now come here.');
 end $$;
 
 -- Owner page status (also reads the answers of the web calls)
@@ -1492,5 +1492,83 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+-- =====================================================================
+-- 14. Google review request
+--   When a chat is marked BOUGHT (by the owner, or matched to a website order)
+--   and the customer wrote in the last ~23 hours (free WhatsApp service window),
+--   send the review link once per customer. Outside the window nothing is sent
+--   (the owner can still use the one-tap button on the page / admin order).
+-- =====================================================================
+alter table public.wa_settings add column if not exists review_auto boolean not null default true;
+alter table public.wa_settings add column if not exists review_url text default 'https://g.page/r/CUC4F-4oWqU6EBE/review';
+alter table public.wa_settings add column if not exists review_text text not null default
+  'Thank you for shopping at Sagar Garments 🙏' || chr(10) ||
+  'If you liked our products and service, please give us a quick review on Google. It helps us a lot:';
+alter table public.wa_customers add column if not exists review_sent_at timestamptz;
+alter table public.wa_customers add column if not exists review_note text;
+
+create or replace function private.wa_review_send(p_conversation uuid)
+returns text language plpgsql security definer set search_path = '' as $$
+declare s public.wa_settings%rowtype; cv public.wa_conversations%rowtype; c public.wa_customers%rowtype;
+        v_key text; v_last_in timestamptz; v_body text;
+begin
+  select * into s from public.wa_settings where id = 1;
+  if not s.review_auto or not s.bot_enabled or coalesce(trim(s.review_url),'') !~ '^https://' then return 'off'; end if;
+  select * into cv from public.wa_conversations where id = p_conversation;
+  if not found then return 'no chat'; end if;
+  select * into c from public.wa_customers where id = cv.customer_id;
+  if c.review_sent_at is not null then return 'already sent'; end if;
+  if exists (select 1 from public.wa_ignore i where right(i.phone,10) = right(c.phone,10)) then return 'blocked number'; end if;
+  select max(created_at) into v_last_in from public.wa_messages
+   where customer_id = c.id and direction = 'in';
+  if v_last_in is null or v_last_in < now() - interval '23 hours' then
+    update public.wa_customers set review_note = 'Not sent: customer last wrote more than 23 hours ago' where id = c.id;
+    return 'outside 24h';
+  end if;
+  v_key := private.wa_secret('wa_ycloud_key');
+  if v_key is null or not private.wa_has_net() then return 'not connected'; end if;
+  v_body := s.review_text || chr(10) || trim(s.review_url);
+  perform net.http_post(url := 'https://api.ycloud.com/v2/whatsapp/messages/sendDirectly',
+    body := jsonb_build_object('from', '+' || s.business_phone, 'to', '+' || c.phone,
+                               'type', 'text', 'text', jsonb_build_object('body', v_body)),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'X-API-Key', v_key),
+    timeout_milliseconds := 30000);
+  update public.wa_customers set review_sent_at = now(), review_note = 'Review link sent automatically' where id = c.id;
+  insert into public.wa_messages (conversation_id, customer_id, direction, sender, text, wa_message_id)
+  values (cv.id, c.id, 'out', 'bot', v_body, 'review-' || gen_random_uuid());
+  return 'sent';
+end $$;
+
+create or replace function private.wa_review_trigger()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  begin
+    perform private.wa_review_send(new.id);
+  exception when others then
+    raise warning 'wa_review_send failed: %', sqlerrm;   -- never block the status change
+  end;
+  return new;
+end $$;
+
+drop trigger if exists wa_review_on_bought on public.wa_conversations;
+create trigger wa_review_on_bought after update of status on public.wa_conversations
+  for each row when (new.status = 'bought' and old.status is distinct from 'bought')
+  execute function private.wa_review_trigger();
+
+-- Owner marks the review as asked by hand (one-tap WhatsApp button)
+create or replace function public.wa_admin_review_asked(p_customer uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
+  update public.wa_customers set review_sent_at = coalesce(review_sent_at, now()),
+         review_note = 'Review link sent by owner' where id = p_customer;
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function private.wa_review_send(uuid) from public, anon, authenticated;
+revoke all on function private.wa_review_trigger() from public, anon, authenticated;
+revoke all on function public.wa_admin_review_asked(uuid) from public, anon;
+grant execute on function public.wa_admin_review_asked(uuid) to authenticated;
 
 -- Done. Next: open https://sagargarments.in/whatsapp.html > Settings > "Connect" card.
