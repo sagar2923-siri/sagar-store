@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=7" />
+  <link rel="stylesheet" href="admin.css?v=8" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -3271,6 +3271,13 @@ var qrcode = function() {
         <p class="text-[10px] text-slate-400">The secret is stored safely on the server and is never shown again.</p>
       </div>
 
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2">
+        <h2 class="font-extrabold text-[#1b1f4b]">🗜️ Photo size</h2>
+        <p class="text-[11px] text-slate-600">New photos are made small automatically. Tap below once to also make old big photos smaller (the website opens faster). Old files are kept, nothing is deleted.</p>
+        <button type="button" onclick="shrinkOldPhotos()" class="w-full bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-sm">Make old photos smaller</button>
+        <p id="shrinkMsg" class="text-[11px] font-bold text-slate-700"></p>
+      </div>
+
       <div class="bg-white rounded-2xl p-4 border border-violet-200 shadow-sm space-y-3 text-xs">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-extrabold text-violet-900">✨ AI (Claude)</h2>
@@ -3450,6 +3457,25 @@ var qrcode = function() {
         }, type, quality);
       });
     }
+    // Keeps lowering quality, then size, until the photo is under maxBytes.
+    // Phones that cannot make WebP (iPhone / some browsers) make JPEG, which needs this most.
+    async function imageToSmallBlob(img, maxWidth, keepPng, maxBytes, minWidth) {
+      if (keepPng) return imageToBlob(img, maxWidth, 0.8, true);
+      let w = Math.min(maxWidth, img.width || maxWidth);
+      const floor = Math.min(w, minWidth || 600);
+      let best = null;
+      for (let round = 0; round < 6; round++) {
+        for (const q of [0.8, 0.72, 0.64, 0.56]) {
+          const b = await imageToBlob(img, w, q, false);
+          if (!best || b.size < best.size) best = b;
+          if (b.size <= maxBytes) return b;
+        }
+        if (w <= floor) break;
+        w = Math.max(floor, Math.round(w * 0.85));
+      }
+      return best;
+    }
+    const PHOTO_MAX_BYTES = { main: 200 * 1024, thumb: 40 * 1024, banners: 250 * 1024, other: 150 * 1024 };
     async function compressImageToBlob(file, maxWidth, quality, keepPng) {
       const img = await loadImageFile(file);
       return imageToBlob(img, maxWidth || 800, quality || 0.78, keepPng);
@@ -3496,11 +3522,12 @@ var qrcode = function() {
       if (spec) { maxWidth = spec.w; if (!opts.silent) await checkPhotoSize(file, spec); }
       const keepPng = /^(logo|brands)$/.test(String(folder)) && /png|webp/i.test(file.type || "");
       const img = await loadImageFile(file);
-      const blob = await imageToBlob(img, maxWidth, 0.8, keepPng);
-      const ext = keepPng ? "png" : (blob.type === "image/webp" ? "webp" : "jpg");
-      const safeFolder = String(folder).replace(/[^a-zA-Z0-9_-]/g, "_");
       // Product photos also get a small copy (NAME_t) for lists and cards on the website.
       const withThumb = !keepPng && /^(covers|variants)/.test(String(folder));
+      const cap = withThumb ? PHOTO_MAX_BYTES.main : (/^banners/.test(String(folder)) ? PHOTO_MAX_BYTES.banners : PHOTO_MAX_BYTES.other);
+      const blob = await imageToSmallBlob(img, maxWidth, keepPng, cap, withThumb ? 800 : 500);
+      const ext = keepPng ? "png" : (blob.type === "image/webp" ? "webp" : "jpg");
+      const safeFolder = String(folder).replace(/[^a-zA-Z0-9_-]/g, "_");
       const base = `${safeFolder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       const fileName = withThumb ? `${base}_m.${ext}` : `${base}.${ext}`;
       const up = async function(name, b) {
@@ -3509,7 +3536,7 @@ var qrcode = function() {
       };
       let thumbSize = 0;
       if (withThumb) {
-        const tb = await imageToBlob(img, 480, 0.75, false);
+        const tb = await imageToSmallBlob(img, 480, false, PHOTO_MAX_BYTES.thumb, 360);
         thumbSize = tb.size;
         await Promise.all([up(fileName, blob), up(`${base}_t.${tb.type === "image/webp" ? "webp" : "jpg"}`, tb)]);
       } else {
@@ -3525,6 +3552,62 @@ var qrcode = function() {
         throw new Error("Could not retrieve public image URL");
       }
       return pubData.publicUrl;
+    }
+
+    // ---- Make old (big) photos smaller: new small copies are uploaded and the links are switched.
+    // Old files are NOT deleted, so nothing can break.
+    const SHRINK_LIMIT = 250 * 1024;
+    async function shrinkOldPhotos() {
+      const box = document.getElementById("shrinkMsg");
+      const base = "/storage/v1/object/public/" + MEDIA_BUCKET + "/";
+      const re = /https?:\/\/[^"'\s\\]+\/storage\/v1\/object\/public\/sg-media\/[^"'\s\\?]+\.(?:jpe?g|png|webp)/gi;
+      const skipSettingKeys = { logo_url: 1, upi_qr_url: 1 };
+      const urls = new Set();
+      products.forEach(function(p) { (String(p.img || "") + " " + String(p.variants_json || "")).replace(re, function(u) { urls.add(u); return u; }); });
+      Object.keys(settingsData || {}).forEach(function(k) {
+        if (skipSettingKeys[k]) return;
+        const v = settingsData[k]; const t = typeof v === "string" ? v : (v && typeof v === "object" ? JSON.stringify(v) : "");
+        t.replace(re, function(u) { if (!/\/(brands|logo|qr)\//.test(u)) urls.add(u); return u; });
+      });
+      box.textContent = "⏳ Checking " + urls.size + " photos…";
+      const map = {}; let before = 0, after = 0, done = 0, failed = 0;
+      for (const u of urls) {
+        try {
+          const r = await fetch(u, { cache: "no-store" }); if (!r.ok) continue;
+          const blob = await r.blob();
+          if (blob.size <= SHRINK_LIMIT && !/_m\.(jpe?g)$/i.test(u)) continue;
+          const path = u.split(base)[1] || "";
+          const folder = path.split("/")[0] || "products";
+          const file = new File([blob], "old" + (blob.type === "image/png" ? ".png" : ".jpg"), { type: blob.type || "image/jpeg" });
+          const isProduct = /^(covers|variants)/.test(folder);
+          const spec = photoSpecFor(folder);
+          const newUrl = await uploadImageToSupabaseStorage(file, isProduct ? folder.replace(/^variants_/, "variants/") : folder, spec ? spec.w : 1000, { silent: true });
+          map[u] = newUrl; before += blob.size; after += (lastUploadStats ? lastUploadStats.after : 0); done++;
+          box.textContent = "⏳ Made " + done + " photos smaller…";
+        } catch (e) { failed++; }
+      }
+      const swap = function(t) { return String(t).replace(re, function(u) { return map[u] || u; }); };
+      if (!done) { box.textContent = failed ? "⚠️ Could not change " + failed + " photos. Try again." : "✅ All photos are already small. Nothing to do."; return; }
+      let saveErr = "";
+      for (const p of products) {
+        const img2 = swap(p.img || ""), var2 = swap(p.variants_json || "");
+        if (img2 !== String(p.img || "") || var2 !== String(p.variants_json || "")) {
+          const upd = { img: img2 }; if (p.variants_json != null) upd.variants_json = var2;
+          const { error } = await sb.from("sg_products").update(upd).eq("id", p.id);
+          if (error) saveErr = error.message;
+        }
+      }
+      const supd = {};
+      Object.keys(settingsData || {}).forEach(function(k) {
+        if (skipSettingKeys[k]) return;
+        const v = settingsData[k];
+        if (typeof v === "string") { const n = swap(v); if (n !== v) supd[k] = n; }
+        else if (v && typeof v === "object") { const t = JSON.stringify(v), n = swap(t); if (n !== t) supd[k] = JSON.parse(n); }
+      });
+      if (Object.keys(supd).length) { const { error } = await sb.from("sg_settings").update(supd).eq("id", 1); if (error) saveErr = error.message; }
+      const kb = function(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.round(n / 1024) + " KB"; };
+      box.textContent = (saveErr ? "⚠️ Saved with an error: " + saveErr + " • " : "✅ ") + done + " photos made smaller: " + kb(before) + " → " + kb(after) + (failed ? " • " + failed + " could not be changed" : "") + ". The website now loads faster.";
+      await refreshAll();
     }
 
     // ================= ROLES =================
