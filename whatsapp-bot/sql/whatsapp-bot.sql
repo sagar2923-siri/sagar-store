@@ -1493,4 +1493,82 @@ begin
   end loop;
 end $$;
 
+-- =====================================================================
+-- 14. Google review request
+--   When a chat is marked BOUGHT (by the owner, or matched to a website order)
+--   and the customer wrote in the last ~23 hours (free WhatsApp service window),
+--   send the review link once per customer. Outside the window nothing is sent
+--   (the owner can still use the one-tap button on the page / admin order).
+-- =====================================================================
+alter table public.wa_settings add column if not exists review_auto boolean not null default true;
+alter table public.wa_settings add column if not exists review_url text default 'https://g.page/r/CUC4F-4oWqU6EBE/review';
+alter table public.wa_settings add column if not exists review_text text not null default
+  'Thank you for shopping at Sagar Garments 🙏' || chr(10) ||
+  'If you liked our products and service, please give us a quick review on Google. It helps us a lot:';
+alter table public.wa_customers add column if not exists review_sent_at timestamptz;
+alter table public.wa_customers add column if not exists review_note text;
+
+create or replace function private.wa_review_send(p_conversation uuid)
+returns text language plpgsql security definer set search_path = '' as $$
+declare s public.wa_settings%rowtype; cv public.wa_conversations%rowtype; c public.wa_customers%rowtype;
+        v_key text; v_last_in timestamptz; v_body text;
+begin
+  select * into s from public.wa_settings where id = 1;
+  if not s.review_auto or not s.bot_enabled or coalesce(trim(s.review_url),'') !~ '^https://' then return 'off'; end if;
+  select * into cv from public.wa_conversations where id = p_conversation;
+  if not found then return 'no chat'; end if;
+  select * into c from public.wa_customers where id = cv.customer_id;
+  if c.review_sent_at is not null then return 'already sent'; end if;
+  if exists (select 1 from public.wa_ignore i where right(i.phone,10) = right(c.phone,10)) then return 'blocked number'; end if;
+  select max(created_at) into v_last_in from public.wa_messages
+   where customer_id = c.id and direction = 'in';
+  if v_last_in is null or v_last_in < now() - interval '23 hours' then
+    update public.wa_customers set review_note = 'Not sent: customer last wrote more than 23 hours ago' where id = c.id;
+    return 'outside 24h';
+  end if;
+  v_key := private.wa_secret('wa_ycloud_key');
+  if v_key is null or not private.wa_has_net() then return 'not connected'; end if;
+  v_body := s.review_text || chr(10) || trim(s.review_url);
+  perform net.http_post(url := 'https://api.ycloud.com/v2/whatsapp/messages/sendDirectly',
+    body := jsonb_build_object('from', '+' || s.business_phone, 'to', '+' || c.phone,
+                               'type', 'text', 'text', jsonb_build_object('body', v_body)),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'X-API-Key', v_key),
+    timeout_milliseconds := 30000);
+  update public.wa_customers set review_sent_at = now(), review_note = 'Review link sent automatically' where id = c.id;
+  insert into public.wa_messages (conversation_id, customer_id, direction, sender, text, wa_message_id)
+  values (cv.id, c.id, 'out', 'bot', v_body, 'review-' || gen_random_uuid());
+  return 'sent';
+end $$;
+
+create or replace function private.wa_review_trigger()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  begin
+    perform private.wa_review_send(new.id);
+  exception when others then
+    raise warning 'wa_review_send failed: %', sqlerrm;   -- never block the status change
+  end;
+  return new;
+end $$;
+
+drop trigger if exists wa_review_on_bought on public.wa_conversations;
+create trigger wa_review_on_bought after update of status on public.wa_conversations
+  for each row when (new.status = 'bought' and old.status is distinct from 'bought')
+  execute function private.wa_review_trigger();
+
+-- Owner marks the review as asked by hand (one-tap WhatsApp button)
+create or replace function public.wa_admin_review_asked(p_customer uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
+  update public.wa_customers set review_sent_at = coalesce(review_sent_at, now()),
+         review_note = 'Review link sent by owner' where id = p_customer;
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function private.wa_review_send(uuid) from public, anon, authenticated;
+revoke all on function private.wa_review_trigger() from public, anon, authenticated;
+revoke all on function public.wa_admin_review_asked(uuid) from public, anon;
+grant execute on function public.wa_admin_review_asked(uuid) to authenticated;
+
 -- Done. Next: open https://sagargarments.in/whatsapp.html > Settings > "Connect" card.

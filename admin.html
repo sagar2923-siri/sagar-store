@@ -5950,6 +5950,11 @@ var qrcode = function() {
             <p class="text-[11px] font-bold text-indigo-900">On the way • Barcode <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>
             ${canShip() ? `<button type="button" onclick="chgStatus('${id}', 'Delivered')" class="w-full bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Mark delivered</button>` : ""}
           </div>`;
+        } else if (o.status === "Delivered") {
+          next = `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
+            <p class="text-[11px] font-bold text-amber-900">Delivered • Ask the customer for a Google review</p>
+            <button type="button" onclick="askReviewOrder('${id}')" class="w-full bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">⭐ Ask for review on WhatsApp</button>
+          </div>`;
         }
 
         const btn = "flex-1 flex flex-col items-center gap-0.5 py-2 rounded-xl bg-slate-50 active:bg-slate-100 text-[10px] font-bold text-slate-700";
@@ -5998,6 +6003,20 @@ var qrcode = function() {
         "\nTotal: *₹" + o.total_amount + "* (Cash on Delivery)\nAddress: " + o.address + " - " + o.pincode +
         "\n\nPlease reply *YES* to confirm, and we will ship it today. 🙏";
       window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg), "_blank");
+    }
+    const REVIEW_URL_DEFAULT = "https://g.page/r/CUC4F-4oWqU6EBE/review";
+    async function askReviewOrder(id) {
+      const o = orders.find(function(x) { return x.id === id; });
+      if (!o) return;
+      const w = window.open("", "_blank");
+      let url = REVIEW_URL_DEFAULT, text = "";
+      try {
+        const r = await sb.from("wa_settings").select("review_url,review_text").eq("id", 1).single();
+        if (r.data) { url = r.data.review_url || url; text = r.data.review_text || ""; }
+      } catch (e) {}
+      const msg = "Hello " + (o.customer_name || "") + ",\n" + (text || "Thank you for shopping at Sagar Garments 🙏\nIf you liked our products and service, please give us a quick review on Google. It helps us a lot:") + "\n" + url;
+      const link = "https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg);
+      if (w) w.location.href = link; else window.open(link, "_blank");
     }
     function sendWaOrder(id) {
       const o = orders.find(function(x) { return x.id === id; });

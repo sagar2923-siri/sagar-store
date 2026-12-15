@@ -193,6 +193,15 @@
       <div class="btns"><button class="p-dark" style="flex:1" onclick="saveSettings()">Save</button></div>
     </div>
 
+    <div class="sec">Google review</div>
+    <div class="card">
+      <p class="help" style="margin-top:0">When you mark a chat as <b>Bought</b>, the bot sends this message with your Google review link, once per customer. It is sent only if the customer wrote in the last 23 hours (free on WhatsApp). Otherwise use the "Ask for review" button in the chat.</p>
+      <div class="item" style="padding:6px 0"><span class="l"><b>Send automatically</b></span><input type="checkbox" class="toggle" id="sRevAuto"></div>
+      <label>Google review link</label><input id="sRevUrl" inputmode="url" placeholder="https://g.page/r/.../review">
+      <label>Message</label><textarea id="sRevText" rows="3"></textarea>
+      <div class="btns"><button class="p-dark" style="flex:1" onclick="saveSettings()">Save</button></div>
+    </div>
+
     <div class="sec">Blocked numbers</div>
     <div class="card">
       <p class="help" style="margin-top:0">Family, suppliers and staff. Messages from these numbers are not saved, not answered and not in reports.</p>
@@ -222,6 +231,19 @@ const SUPABASE_URL = "https://gfvyasgyceysfprvxysj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+let SETTINGS = null;
+const REVIEW_TEXT = "Thank you for shopping at Sagar Garments 🙏\nIf you liked our products and service, please give us a quick review on Google. It helps us a lot:";
+async function reviewSettings() {
+  if (!SETTINGS) { const { data } = await sb.from("wa_settings").select("*").eq("id", 1).single(); SETTINGS = data || {}; }
+  return SETTINGS;
+}
+function reviewMessage(s) { return (s.review_text || REVIEW_TEXT) + "\n" + (s.review_url || ""); }
+async function askReview(custId, phone) {
+  const s = await reviewSettings();
+  if (!s.review_url) { toast("Add your Google review link in Settings first"); return; }
+  window.open(waLink(phone, reviewMessage(s)), "_blank");
+  await sb.rpc("wa_admin_review_asked", { p_customer: custId });
+}
 const ST = { hot:"Hot", warm:"Warm", cold:"Cold", bought:"Bought", lost:"Lost" };
 const SRC = { ad:"Instagram / Facebook ad", organic:"Direct", unknown:"Unknown" };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -400,6 +422,7 @@ async function openChat(id) {
     <div class="group">
       ${c.needs_human ? `<div class="item"><span class="l">Mark as handled</span><button class="p-light p-sm" onclick="clearHuman('${c.id}')">Done</button></div>` : ""}
       <div class="item"><span class="l">Bulk order</span><input type="checkbox" class="toggle" ${c.is_bulk ? "checked" : ""} onchange="toggleBulk('${c.id}', this.checked)"></div>
+      <div class="item"><div class="l">Google review<div class="help">${cu.review_sent_at ? "Link sent " + when(cu.review_sent_at) : esc(cu.review_note || "Not asked yet")}</div></div><button class="p-light p-sm" onclick="askReview('${cu.id}','${cu.phone}')">${cu.review_sent_at ? "Ask again" : "Ask for review"}</button></div>
       <div class="item"><span class="l">Not a customer (family / supplier)</span><button class="p-red p-sm" onclick="ignoreFromChat('${cu.phone}', '${esc(cu.name || cu.wa_profile_name || "").replace(/'/g, "")}')">Block</button></div>
     </div>
 
@@ -517,6 +540,8 @@ async function loadSettings() {
   sTiming.value = s.shop_timing || ""; sAddress.value = s.shop_address || ""; sMaps.value = s.shop_maps_url || "";
   sOffer.value = s.offer_text || ""; sBrands.value = s.brands_text || ""; sCold.value = s.cold_after_hours;
   sPause.value = s.owner_pause_minutes ?? 120;
+  sRevAuto.checked = s.review_auto !== false; sRevUrl.value = s.review_url || ""; sRevText.value = s.review_text || "";
+  SETTINGS = s;
   loadIgnore();
   showConnect(st.data || {});
 }
@@ -525,7 +550,9 @@ async function saveSettings() {
     shop_timing: sTiming.value.trim() || null, shop_address: sAddress.value.trim() || "Goaves Circle, Shahapur, Belagavi 590003",
     shop_maps_url: sMaps.value.trim() || null, offer_text: sOffer.value.trim(), brands_text: sBrands.value.trim(),
     cold_after_hours: Math.min(240, Math.max(12, parseInt(sCold.value, 10) || 48)),
-    owner_pause_minutes: Math.min(1440, Math.max(0, parseInt(sPause.value, 10) || 0)), updated_at: new Date().toISOString() };
+    owner_pause_minutes: Math.min(1440, Math.max(0, parseInt(sPause.value, 10) || 0)),
+    review_auto: sRevAuto.checked, review_url: sRevUrl.value.trim() || null, review_text: sRevText.value.trim() || REVIEW_TEXT, updated_at: new Date().toISOString() };
+  if (patch.review_url && !/^https:\/\//.test(patch.review_url)) return toast("Review link must start with https://");
   if (patch.reply_level === 2 && !confirm("Auto-reply: the bot will answer safe questions on its own. Continue?")) return;
   const { error } = await sb.from("wa_settings").update(patch).eq("id", 1);
   if (error) return fail(error); toast("Saved"); loadSettings();
