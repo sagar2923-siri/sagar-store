@@ -1,0 +1,539 @@
+{
+  "name": "SG WhatsApp 3 - Daily and weekly reports",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "6055fcec-4684-4174-b192-1de0b994d7ec",
+      "name": "Every Day 8 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "9f60ff30-a1d4-4aa0-b2dd-23fab1f103de",
+      "name": "Every Monday 9 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        460
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "9fb11ab4-74e0-4152-a179-7ac4f92e0c54",
+      "name": "Run Now (test button)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1afdbfa6-400a-4c8e-a2b5-280777d14197",
+              "name": "SUPABASE_URL",
+              "value": "https://gfvyasgyceysfprvxysj.supabase.co",
+              "type": "string"
+            },
+            {
+              "id": "1d927ab8-d7dc-4695-8a7c-43084923dbfd",
+              "name": "SUPABASE_PUBLISHABLE_KEY",
+              "value": "sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU",
+              "type": "string"
+            },
+            {
+              "id": "443bdcff-03ed-42da-afe7-dbe43c1ad5ed",
+              "name": "ANTHROPIC_URL",
+              "value": "https://api.anthropic.com/v1/messages",
+              "type": "string"
+            },
+            {
+              "id": "fa709647-e659-4fce-a168-e8356e7ba479",
+              "name": "AI_MODEL",
+              "value": "claude-haiku-5-5",
+              "type": "string"
+            },
+            {
+              "id": "9dc81d75-a468-4a49-bf90-b2a13bcc5c3b",
+              "name": "YCLOUD_URL",
+              "value": "https://api.ycloud.com/v2",
+              "type": "string"
+            },
+            {
+              "id": "59014e0a-cd4b-4ec1-b50e-ec207a565b12",
+              "name": "TELEGRAM_URL",
+              "value": "https://api.telegram.org",
+              "type": "string"
+            },
+            {
+              "id": "0472656b-7446-4984-a6b4-ef3e16d49452",
+              "name": "PAGE_URL",
+              "value": "https://sagargarments.in/whatsapp.html",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "d535ede5-0b6d-4452-9542-5a45afb66173",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.SUPABASE_URL }}/rest/v1/rpc/wa_bot_config",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').first().json.SUPABASE_PUBLISHABLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({}) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "db121e58-57a1-4951-9fb4-305ad6682962",
+      "name": "Keys",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        360
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sgWaBotToken0001",
+          "name": "SG Supabase Bot Token"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Daily trigger -> daily list, Monday trigger -> weekly report, test button -> both.\nconst out = [];\nconst ran = (n) => { try { return $(n).isExecuted; } catch (e) { return false; } };\nif (ran('Every Day 8 AM') || ran('Run Now (test button)')) out.push({ json: { report: 'daily' } });\nif (ran('Every Monday 9 AM') || ran('Run Now (test button)')) out.push({ json: { report: 'weekly' } });\nreturn out;\n"
+      },
+      "id": "2d82cb89-b2ea-4af2-809c-73a3200ff7ca",
+      "name": "Which Report?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        330,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f708f610-86aa-4f4e-9ad7-0a23bafc6641",
+                    "leftValue": "={{ $json.report }}",
+                    "rightValue": "daily",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "daily"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1f5cdf39-d034-43b1-9c85-573a3e8e3eee",
+                    "leftValue": "={{ $json.report }}",
+                    "rightValue": "weekly",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "weekly"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "6a4e2bce-47d7-4c4f-9b1f-7f82e3820235",
+      "name": "Daily Or Weekly",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.SUPABASE_URL }}/rest/v1/rpc/wa_daily",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').first().json.SUPABASE_PUBLISHABLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({}) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "ac5a06b8-e3b6-4652-967d-ef72f5d4309d",
+      "name": "Daily List",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sgWaBotToken0001",
+          "name": "SG Supabase Bot Token"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst fmtPhone = (p) => { p = String(p || ''); return p.length === 12 && p.startsWith('91') ? '+91 ' + p.slice(2, 7) + ' ' + p.slice(7) : '+' + p; };\n\nconst d = $input.first().json; const cfg = $('Config').first().json;\nif (!d.telegram_chat_id) return [];\nconst line = (x, extra) => `• <b>${esc(x.who)}</b> ${fmtPhone(x.phone)}${x.repeat ? ' 🔁' : ''}${x.source === 'ad' ? ' 📣' : ''}` +\n  (x.wants ? `\\n   ${esc(x.wants)}` : '') + (extra ? `\\n   ${extra}` : '') +\n  `\\n   👉 https://wa.me/${x.phone}`;\nconst sec = (title, arr, fn, max = 12) => arr && arr.length ?\n  `\\n\\n<b>${title} (${arr.length})</b>\\n` + arr.slice(0, max).map(fn).join('\\n') + (arr.length > max ? `\\n…and ${arr.length - max} more` : '') : '';\nlet text = `🌅 <b>Today's WhatsApp follow-ups</b> · ${esc(d.generated_at)}`;\ntext += sec('📦 Bulk orders (check first)', d.bulk, x => line(x, (x.qty ? '<b>' + x.qty + ' pcs</b> · ' : '') + esc(x.summary || '') + (x.waiting ? ' · ⏳ waiting for reply' : '')));\ntext += sec('⚠️ Needs your reply', d.needs_you, x => line(x, esc(x.reason || x.summary || '')));\ntext += sec('⏳ Waiting for reply', d.waiting, x => line(x, esc(x.summary || '')));\ntext += sec('🔔 Follow up (no answer yet)', d.follow_up, x => line(x, 'Last reply: ' + esc(x.last_reply)));\ntext += sec('📦 Back in stock – notify these customers', d.restock, x =>\n  `• <b>${esc(x.who)}</b> ${fmtPhone(x.phone)}\\n   Asked for: ${esc(x.asked_for)} ${esc(x.size || '')} (${esc(x.asked)})\\n   Now: ${esc(x.now_available)} ₹${esc(x.price)}\\n   👉 https://wa.me/${x.phone}?text=${encodeURIComponent('Namaskara sir 🙏 Neevu keliddha ' + (x.asked_for || '') + ' ' + (x.size || '') + ' size stock bandide. Order: ' + x.link)}`);\nif (!(d.bulk || []).length && !d.needs_you.length && !d.waiting.length && !d.follow_up.length && !d.restock.length) text += '\\n\\n✅ All clear today.';\ntext += `\\n\\n📋 Full list: ${cfg.PAGE_URL}`;\nreturn [{ json: { chat_id: d.telegram_chat_id, text: text.slice(0, 4000) } }];\n"
+      },
+      "id": "3df61958-dc5e-4f9c-9747-f77d4f72b107",
+      "name": "Format Daily List",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.TELEGRAM_URL }}/bot{{ $('Keys').first().json.telegram_token }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $json.chat_id, text: $json.text, parse_mode: 'HTML', disable_web_page_preview: true }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "5b8f92d6-ece6-4ac6-8e50-6f30f7800408",
+      "name": "Telegram: Daily List",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        200
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.SUPABASE_URL }}/rest/v1/rpc/wa_weekly",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').first().json.SUPABASE_PUBLISHABLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({}) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "9769f673-b2db-4aa1-a4bb-55d2779a0ea7",
+      "name": "Weekly Report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        460
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "sgWaBotToken0001",
+          "name": "SG Supabase Bot Token"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst fmtPhone = (p) => { p = String(p || ''); return p.length === 12 && p.startsWith('91') ? '+91 ' + p.slice(2, 7) + ' ' + p.slice(7) : '+' + p; };\n\nconst d = $input.first().json; const cfg = $('Config').first().json;\nif (!d.telegram_chat_id) return [];\nconst src = { ad: '📣 Instagram Ad', organic: '🙂 Direct', unknown: '❓ Unknown' };\nconst st = d.by_status || {};\nlet t = `📊 <b>Weekly WhatsApp report</b> · ${esc(d.from)} – ${esc(d.to)}\\n\\n`;\nt += `Total chats: <b>${d.chats}</b> · 🔥 Hot ${st.hot || 0} · 🙂 Warm ${st.warm || 0} · 🧊 Cold ${st.cold || 0} · ✅ Bought ${st.bought || 0} · ❌ Lost ${st.lost || 0}\\n`;\nt += `🔁 Returning: ${d.repeat_customers} · 📦 Bulk inquiries: ${d.bulk_chats || 0} · 💰 WhatsApp sales: ₹${d.sales_total}\\n`;\nt += `\\n<b>Where customers came from</b>\\n` + (d.by_source || []).map(s =>\n  `• ${src[s.source] || s.source}: ${s.chats} chats → ${s.bought} bought (${s.chats ? Math.round(100 * s.bought / s.chats) : 0}%) ₹${s.sales}`).join('\\n');\nt += `\\n\\n<b>Most asked products</b>\\n` + ((d.top_products || []).map(p => `• ${esc(p.product)} – ${p.asks}`).join('\\n') || '—');\nt += `\\n\\n<b>Most asked sizes</b>\\n` + ((d.top_sizes || []).map(p => `${esc(p.size)} (${p.asks})`).join(' · ') || '—');\nt += `\\n\\n<b>Lost sales – out of stock</b>\\n` + ((d.unmet || []).map(u => `• ${esc(u.product)} ${esc(u.size || '')} – ${u.people} people`).join('\\n') || '—');\nt += `\\n\\n📋 ${cfg.PAGE_URL}`;\nreturn [{ json: { chat_id: d.telegram_chat_id, text: t.slice(0, 4000) } }];\n"
+      },
+      "id": "e4d18407-ba28-418b-9026-34d85a18adab",
+      "name": "Format Weekly Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.TELEGRAM_URL }}/bot{{ $('Keys').first().json.telegram_token }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $json.chat_id, text: $json.text, parse_mode: 'HTML', disable_web_page_preview: true }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "41ddc360-9927-42e3-b5f1-970ff161ba68",
+      "name": "Telegram: Weekly Report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        460
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Every Day 8 AM": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Monday 9 AM": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Now (test button)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Keys",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keys": {
+      "main": [
+        [
+          {
+            "node": "Which Report?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which Report?": {
+      "main": [
+        [
+          {
+            "node": "Daily Or Weekly",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Or Weekly": {
+      "main": [
+        [
+          {
+            "node": "Daily List",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Weekly Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily List": {
+      "main": [
+        [
+          {
+            "node": "Format Daily List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Daily List": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Daily List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Report": {
+      "main": [
+        [
+          {
+            "node": "Format Weekly Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Weekly Report": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Weekly Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [],
+  "id": "sgWaFlowReports1"
+}

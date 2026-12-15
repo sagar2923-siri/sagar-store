@@ -2620,6 +2620,7 @@ var qrcode = function() {
         <button type="button" onclick="goTab('reports')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">📊</span><span class="flex-1"><b class="block text-sm text-[#0f766e]">Reports</b><span class="text-[11px] text-slate-500">Sales chart, top sellers, accounts, stock</span></span><span>›</span></button>
         <button type="button" onclick="goTab('customers')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">👥</span><span class="flex-1"><b class="block text-sm">Customers</b><span class="text-[11px] text-slate-500">Customer list, logins, call or WhatsApp</span></span><span>›</span></button>
         <button type="button" onclick="goTab('indiapost')" class="owner-only w-full flex items-center gap-3 p-4 text-left bg-orange-50/60"><span class="text-xl">📮</span><span class="flex-1"><b class="block text-sm">India Post</b><span class="text-[11px] text-slate-500">Book parcel • print label • track</span></span><span>›</span></button>
+        <button type="button" onclick="location.href='whatsapp.html'" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">💬</span><span class="flex-1"><b class="block text-sm">WhatsApp Leads</b><span class="text-[11px] text-slate-500">Follow-ups, AI drafts, restock list, weekly report</span></span><span>›</span></button>
         <button type="button" onclick="goTab('alerts')" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🔔</span><span class="flex-1"><b class="block text-sm">Order Alerts</b><span class="text-[11px] text-slate-500">Ringtone + phone notification for new orders</span></span><span>›</span></button>
         <button type="button" onclick="goTab('profile')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">⚙️</span><span class="flex-1"><b class="block text-sm">Store Settings</b><span class="text-[11px] text-slate-500">COD fee, coupon, UPI, India Post, password</span></span><span>›</span></button>
         <button type="button" onclick="goTab('staff')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">👥</span><span class="flex-1"><b class="block text-sm">Staff & Roles</b><span class="text-[11px] text-slate-500">Give staff their own login with limited access</span></span><span>›</span></button>
@@ -5982,6 +5983,11 @@ var qrcode = function() {
             <p class="text-[11px] font-bold text-indigo-900">On the way • Barcode <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>
             ${canShip() ? `<button type="button" onclick="chgStatus('${id}', 'Delivered')" class="w-full bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Mark delivered</button>` : ""}
           </div>`;
+        } else if (o.status === "Delivered") {
+          next = `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
+            <p class="text-[11px] font-bold text-amber-900">Delivered • Ask the customer for a Google review</p>
+            <button type="button" onclick="askReviewOrder('${id}')" class="w-full bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">⭐ Ask for review on WhatsApp</button>
+          </div>`;
         }
 
         const btn = "flex-1 flex flex-col items-center gap-0.5 py-2 rounded-xl bg-slate-50 active:bg-slate-100 text-[10px] font-bold text-slate-700";
@@ -6030,6 +6036,20 @@ var qrcode = function() {
         "\nTotal: *₹" + o.total_amount + "* (Cash on Delivery)\nAddress: " + o.address + " - " + o.pincode +
         "\n\nPlease reply *YES* to confirm, and we will ship it today. 🙏";
       window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg), "_blank");
+    }
+    const REVIEW_URL_DEFAULT = "https://g.page/r/CUC4F-4oWqU6EBE/review";
+    async function askReviewOrder(id) {
+      const o = orders.find(function(x) { return x.id === id; });
+      if (!o) return;
+      const w = window.open("", "_blank");
+      let url = REVIEW_URL_DEFAULT, text = "";
+      try {
+        const r = await sb.from("wa_settings").select("review_url,review_text").eq("id", 1).single();
+        if (r.data) { url = r.data.review_url || url; text = r.data.review_text || ""; }
+      } catch (e) {}
+      const msg = "Hello " + (o.customer_name || "") + ",\n" + (text || "Thank you for shopping at Sagar Garments 🙏\nIf you liked our products and service, please give us a quick review on Google. It helps us a lot:") + "\n" + url;
+      const link = "https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg);
+      if (w) w.location.href = link; else window.open(link, "_blank");
     }
     function sendWaOrder(id) {
       const o = orders.find(function(x) { return x.id === id; });
