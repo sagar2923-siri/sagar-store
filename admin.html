@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=9" />
+  <link rel="stylesheet" href="admin.css?v=10" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -3336,6 +3336,17 @@ var qrcode = function() {
         <button type="button" onclick="document.getElementById('selfShipSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
       </div>
     </div>
+    <div id="courierSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <p class="text-base font-extrabold text-[#1b1f4b]">🚚 Other courier <span id="crId" class="font-mono text-sm"></span></p>
+        <p class="text-[11px] text-slate-600">When India Post cannot deliver. The customer gets the courier name and tracking ID on WhatsApp and on the website.</p>
+        <input id="crName" list="crList" type="text" placeholder="Courier company (e.g. DTDC)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+        <datalist id="crList"><option value="DTDC"><option value="Delhivery"><option value="Blue Dart"><option value="Professional Courier"><option value="Shree Maruti Courier"><option value="Ekart"><option value="XpressBees"><option value="Shree Anjani Courier"></datalist>
+        <input id="crTrk" type="text" placeholder="Tracking / AWB number" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm uppercase" />
+        <button type="button" onclick="doCourierShip()" class="w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-xl text-sm">🚚 Mark shipped</button>
+        <button type="button" onclick="document.getElementById('courierSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
+      </div>
+    </div>
     <div id="createSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
       <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
         <p class="text-base font-extrabold text-[#1b1f4b]">What do you want to create?</p>
@@ -3895,8 +3906,9 @@ var qrcode = function() {
     };
 
     function ipToShip(o) { return !isClosed(o) && !isWaitingPay(o) && matchesFilter(o, "Confirmed") && (o.payment_method === "COD" || o.payment_verified); }
-    function ipOnWay(o) { return o.status === "Shipped"; }
-    function ipDone(o) { return o.status === "Delivered"; }
+    function ipNotPost(o) { return o.delivery_mode === "self" || o.delivery_mode === "courier"; }
+    function ipOnWay(o) { return o.status === "Shipped" && !ipNotPost(o); }
+    function ipDone(o) { return o.status === "Delivered" && !ipNotPost(o); }
 
     function ipSetView(v) { ipView = v; renderIndiaPost(); }
 
@@ -5843,6 +5855,7 @@ var qrcode = function() {
       let info = STATUS_INFO[o.status] || { kn: o.status, cls: "bg-slate-100 text-slate-700" };
       if (matchesFilter(o, "Confirmed")) info = o.accepted_at ? { kn: "📦 Accepted • Pack it", cls: "bg-emerald-100 text-emerald-800" } : { kn: "🆕 New • Accept it", cls: "bg-sky-100 text-sky-800" };
       if (o.status === "Shipped" && o.delivery_mode === "self") info = { kn: "🛵 Out for delivery", cls: "bg-indigo-100 text-indigo-800" };
+      if (o.status === "Shipped" && o.delivery_mode === "courier") info = { kn: "🚚 Shipped • " + (o.delivery_name || "Courier"), cls: "bg-indigo-100 text-indigo-800" };
       return `<span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full ${info.cls}">${escHtml(info.kn)}</span>`;
     }
     function isClosed(o) { return o.status === "Cancelled" || o.status === "Expired"; }
@@ -5893,6 +5906,30 @@ var qrcode = function() {
       const msg = "Hello " + o.customer_name + ",\nSorry, we could not accept your order *" + o.id + "* from *Sagar Garments & Footwear*.\nReason: " + reason + "." + money + "\n\nPlease visit sagargarments.in for other options. 🙏";
       window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg), "_blank");
       if (res.refund === "failed") alert("Order rejected, but the refund did not start: " + (res.message || "") + "\nTap Retry refund on the order.");
+      await refreshAll();
+    }
+    let courierId = "";
+    function openCourier(id) {
+      courierId = id;
+      document.getElementById("crId").textContent = id;
+      document.getElementById("crName").value = localStorage.getItem("sg_last_courier") || "";
+      document.getElementById("crTrk").value = "";
+      document.getElementById("courierSheet").classList.remove("hidden");
+    }
+    async function doCourierShip() {
+      const o = orders.find(function(x) { return x.id === courierId; }); if (!o) return;
+      const name = document.getElementById("crName").value.trim();
+      const trk = document.getElementById("crTrk").value.trim().toUpperCase();
+      if (!name) return alert("Enter the courier company name.");
+      if (trk.length < 4) return alert("Enter the tracking number.");
+      if (o.payment_method !== "COD" && !o.payment_verified && !confirm("Payment is not verified yet. Ship anyway?")) return;
+      if (!o.stock_deducted) await deductOrderStock(o);
+      const { error } = await sb.from("sg_orders").update({ status: "Shipped", stock_deducted: true, tracking_id: trk, delivery_mode: "courier", delivery_name: name, delivery_phone: null }).eq("id", o.id);
+      if (error) return alert("Error: " + error.message);
+      localStorage.setItem("sg_last_courier", name);
+      document.getElementById("courierSheet").classList.add("hidden");
+      const msg = "Hello " + o.customer_name + ",\nYour *Sagar Garments* order *" + o.id + "* is shipped. 🚚\nCourier: *" + name + "*\nTracking number: *" + trk + "*" + (o.payment_method === "COD" ? "\nPlease keep ₹" + o.total_amount + " ready (Cash on Delivery)." : "") + "\nThank you!";
+      window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg), "_blank");
       await refreshAll();
     }
     let selfShipId = "";
@@ -6158,6 +6195,7 @@ var qrcode = function() {
               ${isOwner() ? `<button type="button" onclick="goTab('indiapost'); ipOpenShip('${id}')" class="bg-[#ff5722] text-white font-extrabold py-2.5 rounded-xl text-xs">📮 India Post</button>` : `<span></span>`}
               <button type="button" onclick="openSelfShip('${id}')" class="bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-xs">🛵 Own delivery</button>
             </div>
+            <button type="button" onclick="openCourier('${id}')" class="w-full bg-white border border-slate-300 text-slate-800 font-extrabold py-2 rounded-xl text-xs">🚚 Other courier (DTDC, Delhivery…)</button>
             <div class="flex gap-1.5">
               <input id="trk-${id}" type="text" maxlength="13" value="${escHtml(o.tracking_id || "")}" placeholder="India Post barcode e.g. EB468827991IN" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs uppercase" />
               <button type="button" onclick="saveTracking('${id}')" class="bg-white border border-[#1b1f4b] text-[#1b1f4b] text-xs font-extrabold px-3 rounded-xl">🚚 Ship</button>
@@ -6166,7 +6204,7 @@ var qrcode = function() {
           </div>`;
         } else if (o.status === "Shipped") {
           next = `<div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-2">
-            ${o.delivery_mode === "self" ? `<p class="text-[11px] font-bold text-indigo-900">🛵 Out for delivery with ${escHtml(o.delivery_name || "")} • <a href="tel:${escHtml(o.delivery_phone || "")}" class="underline">${escHtml(o.delivery_phone || "")}</a></p>` : `<p class="text-[11px] font-bold text-indigo-900">On the way • Barcode <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>`}
+            ${o.delivery_mode === "courier" ? `<p class="text-[11px] font-bold text-indigo-900">🚚 ${escHtml(o.delivery_name || "Courier")} • Tracking <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>` : o.delivery_mode === "self" ? `<p class="text-[11px] font-bold text-indigo-900">🛵 Out for delivery with ${escHtml(o.delivery_name || "")} • <a href="tel:${escHtml(o.delivery_phone || "")}" class="underline">${escHtml(o.delivery_phone || "")}</a></p>` : `<p class="text-[11px] font-bold text-indigo-900">On the way • Barcode <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>`}
             ${canShip() ? `<button type="button" onclick="chgStatus('${id}', 'Delivered')" class="w-full bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Mark delivered</button>` : ""}
           </div>`;
         } else if (o.status === "Delivered") {
@@ -6599,6 +6637,10 @@ var qrcode = function() {
     function sendWaTracking(id) {
       const o = ipFind(id);
       if (!o) return;
+      if (o.delivery_mode === "courier") {
+        const m = "Hello *" + o.customer_name + "*,\nYour *Sagar Garments* order *" + o.id + "* is shipped with *" + (o.delivery_name || "courier") + "*. Tracking number: *" + (o.tracking_id || "") + "*\nThank you!";
+        return window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(m), "_blank");
+      }
       if (o.delivery_mode === "self") {
         const m = "Hello *" + o.customer_name + "*,\nYour *Sagar Garments* order *" + o.id + "* is out for delivery with *" + (o.delivery_name || "") + "* (" + (o.delivery_phone || "") + "). 🛵\nThank you!";
         return window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(m), "_blank");

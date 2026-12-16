@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="dns-prefetch" href="//gfvyasgyceysfprvxysj.supabase.co">
   <link rel="preconnect" href="https://gfvyasgyceysfprvxysj.supabase.co" crossorigin>
-  <link rel="stylesheet" href="store.css?v=8" />
+  <link rel="stylesheet" href="store.css?v=9" />
   <!-- Device fonts avoid blocking first paint on external font downloads. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -3523,6 +3523,9 @@ var qrcode = function() {
         return "";
       }
       if (o.status === "Expired" || o.status === "Delivered") return "";
+      if ((o.status === "Shipped" || o.status === "Delivered") && o.dMode === "courier") return `<div class="bg-neutral-50 border border-neutral-200 p-2 space-y-1"><p class="font-bold">🚚 Shipped by ${escHtml(o.dName || "courier")}</p>
+        <p>Tracking number: <b class="font-mono">${escHtml(o.tracking)}</b> <button type="button" onclick="copyText('${escHtml(o.tracking)}', this)" class="underline font-bold ml-1">Copy</button></p>
+        <p class="text-neutral-500">Track it on the ${escHtml(o.dName || "courier")} website or app with this number.</p></div>`;
       if (o.status === "Shipped" && o.dMode === "self") return `<div class="bg-emerald-50 border border-emerald-200 p-2 space-y-1.5"><p class="font-bold text-emerald-900">🛵 Out for delivery with ${escHtml(o.dName)}</p>
         <a href="tel:+91${escHtml(o.dPhone)}" class="block border border-neutral-900 py-2 text-center font-bold">📞 Call ${escHtml(o.dName)} (${escHtml(o.dPhone)})</a></div>`;
       if (myCanCancel(o)) return `<button type="button" onclick="cancelMyOrder('${escHtml(o.id)}', this)" class="w-full border border-red-600 text-red-700 font-bold py-2">✕ Cancel order</button>`;
