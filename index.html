@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="dns-prefetch" href="//gfvyasgyceysfprvxysj.supabase.co">
   <link rel="preconnect" href="https://gfvyasgyceysfprvxysj.supabase.co" crossorigin>
-  <link rel="stylesheet" href="store.css?v=14" />
+  <link rel="stylesheet" href="store.css?v=15" />
   <!-- Device fonts avoid blocking first paint on external font downloads. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -87,6 +87,9 @@
     .otp-shake { animation: otpShake .3s; } @keyframes otpShake { 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
     .co-mini img { width: 2.75rem !important; height: 3.5rem !important; }
     .co-mini #coBagJoin { display: none; }
+    .card-sw { width: 24px; height: 24px; border-radius: 9999px; overflow: hidden; border: 1.5px solid #3f3f46; padding: 0; flex-shrink: 0; background: #1f1f22; }
+    .card-sw img { width: 100%; height: 100%; object-fit: cover; }
+    .card-sw.sw-on { border-color: #d9a640; box-shadow: 0 0 0 1.5px #d9a640; }
   </style>
 <script>
 //---------------------------------------------------------------------
@@ -4193,16 +4196,38 @@ var qrcode = function() {
       el.classList.remove("hidden");
     }
 
+    // one entry per colour: {c: name, img: first photo, stock}
+    function cardColours(p) {
+      const out = [];
+      parseArr(p.variants_json, []).forEach(function(v) {
+        if (!v || !v.color) return;
+        let e = out.find(function(x) { return x.c === v.color; });
+        if (!e) { e = { c: v.color, img: v.img || (Array.isArray(v.imgs) && v.imgs[0]) || "", stock: 0 }; out.push(e); }
+        e.stock += Number(v.stock || 0);
+      });
+      return out;
+    }
+    let pendingModalColour = "";
+    function cardPickColour(ev, el, c, img) {
+      ev.stopPropagation();
+      const card = el.closest("[data-card]"); if (!card) return;
+      const im = card.querySelector("img[data-cardimg]");
+      if (im && img) { im.dataset.full = img; im.src = thumbUrl(img); }
+      card.dataset.colour = c;
+      card.querySelectorAll("[data-sw]").forEach(function(b) { b.classList.toggle("sw-on", b === el); });
+    }
+    function openCard(el, id) { pendingModalColour = el.dataset.colour || ""; openProductModal(id); }
     function productCardHtml(p) {
         const mrp = Number(p.mrp || 0);
         const price = Number(p.price || 0);
         const disc = (mrp > price && price > 0) ? Math.round(((mrp - price) / mrp) * 100) : 0;
         const outOfStock = Number(p.stock ?? 0) <= 0;
+        const cols = cardColours(p);
 
         return `
-          <div onclick="openProductModal('${escHtml(p.id)}')" class="lux-card rounded-2xl overflow-hidden cursor-pointer group min-w-0 flex flex-col">
+          <div data-card onclick="openCard(this,'${escHtml(p.id)}')" class="lux-card rounded-2xl overflow-hidden cursor-pointer group min-w-0 flex flex-col">
             <div class="relative overflow-hidden bg-[#1f1f22]">
-              <img ${thumbAttrs(p.img || 'https://placehold.co/600x800/1b1b1e/d9a640?text=Sagar+Garments')} alt="${escHtml(p.name)}" loading="lazy" decoding="async" fetchpriority="low" class="w-full aspect-[3/4] object-cover group-hover:scale-105 transition duration-500" />
+              <img data-cardimg ${thumbAttrs(p.img || 'https://placehold.co/600x800/1b1b1e/d9a640?text=Sagar+Garments')} alt="${escHtml(p.name)}" loading="lazy" decoding="async" fetchpriority="low" class="w-full aspect-[3/4] object-cover group-hover:scale-105 transition duration-500" />
               ${disc > 0 ? `<span class="absolute top-2 left-2 gold-btn rounded-md px-1.5 py-0.5 text-[10px] font-extrabold">${disc}% OFF</span>` : ""}
               ${isClearance(p) && !outOfStock ? `<span class="absolute bottom-0 inset-x-0 bg-rose-600/95 text-white text-center text-[10px] font-extrabold tracking-widest py-1">🔥 CLEARANCE</span>` : ""}
               ${outOfStock ? `<span class="absolute bottom-0 inset-x-0 bg-black/75 text-white text-center text-[11px] font-bold tracking-widest py-1">SOLD OUT</span>` : ""}
@@ -4211,6 +4236,7 @@ var qrcode = function() {
             <div class="p-2.5 space-y-0.5 flex-1 flex flex-col">
               <div class="text-[10px] font-bold tracking-widest uppercase text-[#d9a640] truncate">${escHtml(p.brand || "Sagar")}</div>
               <div class="text-[13px] text-neutral-100 line-clamp-2 leading-snug">${escHtml(p.name)}</div>
+              ${cols.length > 1 ? `<div class="flex items-center gap-1 pt-1">${cols.slice(0, 4).map(function(x, i) { return `<button type="button" data-sw aria-label="${escHtml(x.c)}" title="${escHtml(x.c)}" data-c="${escHtml(x.c)}" data-img="${escHtml(x.img)}" onclick="cardPickColour(event,this,this.dataset.c,this.dataset.img)" class="card-sw ${i === 0 ? "sw-on" : ""} ${x.stock <= 0 ? "opacity-40" : ""}"><img src="${escHtml(thumbUrl(x.img))}" alt="" loading="lazy" /></button>`; }).join("")}<span class="text-[10px] text-[#d9a640] font-bold ml-0.5">${cols.length} Colours</span></div>` : ""}
               <div class="flex items-baseline gap-1.5 pt-0.5 flex-wrap">
                 <span class="text-[15px] font-extrabold text-white">₹${price}</span>
                 ${mrp > price ? `<span class="text-[11px] line-through text-neutral-500">₹${mrp}</span>` : ""}
@@ -4299,7 +4325,9 @@ var qrcode = function() {
 
       selectedColor = colors[0] || "";
       // open on a colour that has stock (so the page never starts on "Out of Stock" when another colour is available)
-      if (modalVariants.length) { const withStock = colors.find(function(c) { return sizes.some(function(sz) { return variantStockFor(c, sz) > 0; }); }); if (withStock) selectedColor = withStock; }
+      const wanted = pendingModalColour; pendingModalColour = "";
+      if (wanted && colors.indexOf(wanted) !== -1) selectedColor = wanted;
+      else if (modalVariants.length) { const withStock = colors.find(function(c) { return sizes.some(function(sz) { return variantStockFor(c, sz) > 0; }); }); if (withStock) selectedColor = withStock; }
       selectedSize = (modalVariants.length ? sizes.find(function(sz) { return variantStockFor(selectedColor, sz) > 0; }) : "") || sizes[0] || "";
 
       renderModalColors(colors);
