@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=13" />
+  <link rel="stylesheet" href="admin.css?v=14" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -2633,12 +2633,21 @@ var qrcode = function() {
         <button type="button" onclick="goTab('customers')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">👥</span><span class="flex-1"><b class="block text-sm">Customers</b><span class="text-[11px] text-slate-500">Customer list, logins, call or WhatsApp</span></span><span>›</span></button>
         <button type="button" onclick="goTab('indiapost')" class="owner-only w-full flex items-center gap-3 p-4 text-left bg-orange-50/60"><span class="text-xl">📮</span><span class="flex-1"><b class="block text-sm">India Post</b><span class="text-[11px] text-slate-500">Book parcel • print label • track</span></span><span>›</span></button>
         <button type="button" onclick="location.href='whatsapp.html'" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">💬</span><span class="flex-1"><b class="block text-sm">WhatsApp Leads</b><span class="text-[11px] text-slate-500">Follow-ups, AI drafts, restock list, weekly report</span></span><span>›</span></button>
+        <button type="button" onclick="goTab('leftpay')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🕒</span><span class="flex-1"><b class="block text-sm">Left without paying <span id="leftPayCount" class="text-slate-400"></span></b><span class="text-[11px] text-slate-500">Customers who chose Pay Online but did not pay</span></span><span class="text-slate-300">›</span></button>
         <button type="button" onclick="goTab('alerts')" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🔔</span><span class="flex-1"><b class="block text-sm">Order Alerts</b><span class="text-[11px] text-slate-500">Ringtone + phone notification for new orders</span></span><span>›</span></button>
         <button type="button" onclick="goTab('profile')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">⚙️</span><span class="flex-1"><b class="block text-sm">Store Settings</b><span class="text-[11px] text-slate-500">COD fee, coupon, UPI, India Post, password</span></span><span>›</span></button>
         <button type="button" onclick="goTab('staff')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">👥</span><span class="flex-1"><b class="block text-sm">Staff & Roles</b><span class="text-[11px] text-slate-500">Give staff their own login with limited access</span></span><span>›</span></button>
         <button type="button" id="adminInstallRow" onclick="installAdminApp()" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">📲</span><span class="flex-1"><b class="block text-sm">Install Admin App</b><span class="text-[11px] text-slate-500">Open admin from your home screen like an app</span></span><span>›</span></button>
         <button type="button" onclick="adminLogout()" class="w-full flex items-center gap-3 p-4 text-left text-rose-600"><span class="text-xl">🚪</span><b class="flex-1 text-sm">Logout</b></button>
       </div>
+    </section>
+
+    <!-- TAB: LEFT WITHOUT PAYING -->
+    <section id="tabLeftpay" class="hidden p-4 space-y-3">
+      <button type="button" onclick="goTab('more')" class="text-xs font-bold text-slate-500">‹ More</button>
+      <h2 class="text-base font-extrabold text-[#1b1f4b]">🕒 Left without paying</h2>
+      <p class="text-[11px] text-slate-500">These are NOT orders. The customer chose Pay Online but did not finish paying. The item was kept for them for 6 minutes, then put back in stock automatically. You can call them if you like.</p>
+      <div id="leftPayList" class="space-y-2"></div>
     </section>
 
     <!-- TAB: INDIA POST (simple ship page) -->
@@ -3493,6 +3502,10 @@ var qrcode = function() {
     ];
 
     let orders = [];
+    let leftUnpaid = [];
+    let reportStart = new Date(0);
+    // Online orders become real orders only after the money arrives. Before that the server just holds the stock for a few minutes.
+    function isUnpaidOnline(o) { return o && o.payment_method === "ONLINE" && !o.payment_verified; }
     let products = [];
     let settingsData = {};
     let orderFilter = "All";
@@ -3851,6 +3864,23 @@ var qrcode = function() {
       if (alertPrefs().on) { clearInterval(alertRingTimer); let n = 0; playTone(2); alertRingTimer = setInterval(function() { if (++n >= 6) return clearInterval(alertRingTimer); playTone(2); }, 5000); }
       refreshAll();
     }
+    function renderLeftUnpaid() {
+      const box = document.getElementById("leftPayList"); if (!box) return;
+      const cnt = document.getElementById("leftPayCount"); if (cnt) cnt.textContent = leftUnpaid.length ? "(" + leftUnpaid.length + ")" : "";
+      if (!leftUnpaid.length) { box.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Nobody yet 👍</p>`; return; }
+      box.innerHTML = leftUnpaid.slice(0, 60).map(function(o) {
+        const ph = String(o.mobile || o.phone || "").replace(/\D/g, "").slice(-10);
+        const waiting = !["Expired", "Cancelled"].includes(o.status) && o.reservation_expires_at && new Date(o.reservation_expires_at) > new Date();
+        const when = new Date(o.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+        return `<div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 space-y-1.5">
+          <div class="flex justify-between gap-2"><b class="text-sm">${escHtml(o.customer_name || "Customer")}</b><b class="text-sm">₹${Math.round(Number(o.total_amount) || 0)}</b></div>
+          <div class="text-[11px] text-slate-500">${escHtml(when)} • ${escHtml(o.city || "")}</div>
+          <div class="text-[11px] text-slate-600 line-clamp-2">${escHtml(o.items || "")}</div>
+          <div class="text-[11px] font-bold ${waiting ? "text-amber-700" : "text-slate-500"}">${waiting ? "⏳ Paying now… (item kept for them)" : "Did not pay • item back in stock"}</div>
+          ${ph ? `<div class="flex gap-2"><a href="tel:${ph}" class="flex-1 text-center bg-slate-100 font-bold text-xs py-2 rounded-xl">📞 Call</a><a href="https://wa.me/91${ph}" target="_blank" class="flex-1 text-center bg-emerald-50 text-emerald-800 font-bold text-xs py-2 rounded-xl">💬 WhatsApp</a></div>` : ""}
+        </div>`;
+      }).join("");
+    }
     function dismissNewOrder() { clearInterval(alertRingTimer); document.getElementById("newOrderBanner").classList.add("hidden"); document.title = alertTitle; }
     function openNewOrder() {
       const id = alertNewId; dismissNewOrder(); goTab("orders");
@@ -3922,14 +3952,14 @@ var qrcode = function() {
     }
 
     function goTab(t) {
-      if (isStaff() && ["home", "customers", "design", "website", "reports", "profile", "accounts", "staff", "indiapost"].indexOf(t) !== -1) t = staffHomeTab();
+      if (isStaff() && ["home", "customers", "design", "website", "reports", "profile", "accounts", "staff", "indiapost", "leftpay"].indexOf(t) !== -1) t = staffHomeTab();
       if (isStaff() && t === "orders" && myRole.orders === "off") t = staffHomeTab();
       if (isStaff() && t === "catalog" && myRole.products === "off") t = staffHomeTab();
-      ["home", "orders", "catalog", "customers", "more", "website", "reports", "design", "profile", "accounts", "staff", "alerts", "indiapost"].forEach(function(x) {
+      ["home", "orders", "catalog", "customers", "more", "website", "reports", "design", "profile", "accounts", "staff", "alerts", "indiapost", "leftpay"].forEach(function(x) {
         const sec = document.getElementById("tab" + x.charAt(0).toUpperCase() + x.slice(1));
         if (sec) sec.classList.toggle("hidden", x !== t);
       });
-      const navKey = (t === "design" || t === "website") ? "website" : (["profile", "accounts", "staff", "alerts", "indiapost", "reports", "customers"].indexOf(t) !== -1 ? "more" : t);
+      const navKey = (t === "design" || t === "website") ? "website" : (["profile", "accounts", "staff", "alerts", "indiapost", "reports", "customers", "leftpay"].indexOf(t) !== -1 ? "more" : t);
       ["home", "orders", "catalog", "website", "more"].forEach(function(x) {
         const btn = document.getElementById("b" + x.charAt(0).toUpperCase() + x.slice(1));
         if (btn) btn.className = "relative flex-1 flex flex-col items-center py-1 " + (x === navKey ? "text-[#ff5722]" : "text-slate-500");
@@ -4517,7 +4547,10 @@ var qrcode = function() {
           badge.textContent = "🟢 LIVE";
           badge.className = "text-[10px] bg-emerald-500/20 text-emerald-300 font-bold px-2.5 py-0.5 rounded-full";
         }
-        orders = oRes.data || [];
+        const allOrd = oRes.data || [];
+        orders = allOrd.filter(function(o) { return !isUnpaidOnline(o); });
+        leftUnpaid = allOrd.filter(isUnpaidOnline);
+        renderLeftUnpaid();
         products = pRes.data || [];
         if (sRes.data) {
           settingsData = Object.assign({}, sRes.data, {
@@ -5832,7 +5865,7 @@ var qrcode = function() {
       document.getElementById("kpiPayCodAmt").textContent = rupees(sum(cod));
       document.getElementById("kpiPayUpi").textContent = upi.length;
       document.getElementById("kpiPayUpiAmt").textContent = rupees(sum(upi));
-      const unpaid = inPer.filter(function(o) { return o.payment_method === "ONLINE" && !o.payment_verified; }).length;
+      const unpaid = leftUnpaid.filter(function(o) { return o.created_at && new Date(o.created_at) >= reportStart; }).length;
       document.getElementById("kpiPayFailed").textContent = unpaid ? unpaid + " online order(s) " + perLabel + " were started but not paid." : "";
       const ids = ["kpiCustLogin", "kpiCustNew", "kpiCustNoOrder"];
       if (!sb) return;
@@ -5864,6 +5897,7 @@ var qrcode = function() {
         b.className = "per-pill flex-1 py-2 rounded-lg " + (Number(b.dataset.per) === dashPeriod ? "bg-[#1b1f4b] text-white" : "text-slate-600");
       });
       const start = new Date(now); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - (dashPeriod - 1));
+      reportStart = start;
       const inPer = orders.filter(function(o) { return o.created_at && new Date(o.created_at) >= start; });
       const sales = inPer.filter(isRealSale);
       const salesAmt = sales.reduce(function(s, o) { return s + Number(o.total_amount || 0); }, 0);
@@ -6393,7 +6427,7 @@ var qrcode = function() {
           next = `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
             <p class="text-[11px] font-bold text-amber-900">${o.payment_method === "ONLINE" ? `Waiting for customer to pay ₹${o.total_amount} online. It confirms automatically when paid.` : `Step 1: Check ₹${o.total_amount} arrived in your UPI / bank app`}${o.utr_ref ? ` • UTR <span class="font-mono">${escHtml(o.utr_ref)}</span>` : ""}</p>
             ${isWaitingPay(o) && o.reservation_expires_at ? `<p class="text-[10px] text-amber-700">Auto-cancels at ${new Date(o.reservation_expires_at).toLocaleTimeString("en-IN", { timeStyle: "short" })} if not paid</p>` : ""}
-            ${isOwner() ? `<button type="button" onclick="toggleUpiVerified('${id}', true)" class="w-full bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">✓ Payment received</button>` : `<p class="text-[10px] text-amber-700">Only the owner can confirm payment.</p>`}
+            ${isOwner() && o.payment_method !== "ONLINE" ? `<button type="button" onclick="toggleUpiVerified('${id}', true)" class="w-full bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">✓ Payment received</button>` : `<p class="text-[10px] text-amber-700">Only the owner can confirm payment.</p>`}
           </div>`;
         } else if (o.status === "Expired" && !isCod) {
           next = `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">

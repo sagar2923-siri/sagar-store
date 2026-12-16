@@ -2882,8 +2882,8 @@ var qrcode = function() {
   <!-- ORDER SUCCESS -->
   <div id="successModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-md p-5 space-y-3 text-center max-h-[92vh] overflow-y-auto">
-      <div class="text-4xl">✅</div>
-      <h3 data-i18n="placed" class="display text-xl">Order placed</h3>
+      <div id="okIcon" class="text-4xl">✅</div>
+      <h3 id="okHead" data-i18n="placed" class="display text-xl">Order placed</h3>
       <div id="okId" class="text-lg font-bold font-mono"></div>
       <div id="okTotal" class="text-sm text-neutral-600"></div>
       <div id="okOnlineBox" class="hidden border-2 border-emerald-600 p-3 space-y-2 text-center">
@@ -3304,8 +3304,9 @@ var qrcode = function() {
       const { data: sessionData } = await sb.auth.getSession();
       const phone = sessionData?.session?.user?.phone;
       if (!phone) return;
-      const { data, error } = await sb.from("sg_orders").select("id,total_amount,payment_method,payment_verified,status,items,created_at,tracking_id,accepted_at,refund_status,refund_amount,cancel_reason,delivery_mode,delivery_name,delivery_phone,shipped_at,delivered_at").eq("phone", phone.replace(/\D/g, "").slice(-10)).order("created_at", { ascending: false }).limit(30);
+      let { data, error } = await sb.from("sg_orders").select("id,total_amount,payment_method,payment_verified,status,items,created_at,tracking_id,accepted_at,refund_status,refund_amount,cancel_reason,delivery_mode,delivery_name,delivery_phone,shipped_at,delivered_at").eq("phone", phone.replace(/\D/g, "").slice(-10)).order("created_at", { ascending: false }).limit(30);
       if (error) { document.getElementById("myOrdersList").innerHTML = '<p class="text-sm text-red-600">Unable to load orders. Please try again.</p>'; return; }
+      data = (data || []).filter(function(o) { return !(o.payment_method === "ONLINE" && !o.payment_verified); });
       store("sg_my_orders", (data || []).map(o => ({ id:o.id,total:o.total_amount,pay:o.payment_method,paid:!!o.payment_verified,status:o.status,items:o.items,tracking:o.tracking_id||"",accepted:!!o.accepted_at,refund:o.refund_status||"",refundAmt:o.refund_amount,reason:o.cancel_reason||"",dMode:o.delivery_mode||"",dName:o.delivery_name||"",dPhone:o.delivery_phone||"",createdAt:o.created_at,acceptedAt:o.accepted_at,shippedAt:o.shipped_at,deliveredAt:o.delivered_at,date:o.created_at ? new Date(o.created_at).toLocaleDateString("en-IN") : "" })));
       renderMyPage();
     }
@@ -4731,7 +4732,7 @@ var qrcode = function() {
       const amt = onlinePay ? "₹" + onlinePay.total : "";
       if (onlinePay && onlinePay.timeUp && st !== "paid" && st !== "loading") st = "timeup";
       if (st === "timeup") {
-        msg.textContent = "⏰ Time over. This order was cancelled because payment was not completed in 5 minutes. Please place the order again.";
+        msg.textContent = "⏰ Time over. Payment was not completed in 5 minutes, so no order was made. Please try again.";
         btn.classList.add("hidden");
         document.getElementById("okUpiNote").classList.add("hidden");
         return;
@@ -4740,6 +4741,10 @@ var qrcode = function() {
         if (onlinePay) onlinePay.paid = true;
         document.getElementById("okOnlineTimer").classList.add("hidden");
         msg.textContent = "✅ Payment of " + amt + " received. Your order is confirmed!";
+        document.getElementById("okHead").textContent = "Order placed";
+        document.getElementById("okIcon").textContent = "✅";
+        document.getElementById("okId").classList.remove("hidden");
+        try { loadCustomerOrders(); } catch (e) {}
         btn.classList.add("hidden");
         document.getElementById("okUpiNote").classList.add("hidden");
         document.getElementById("okTotal").textContent = amt + " (Paid online)";
@@ -5011,7 +5016,7 @@ var qrcode = function() {
 
       store("sg_profile", d);
       fillFields("p");
-      store("sg_my_orders", [{ id: confirmedOrderId, total: confirmedTotal, pay: payMethod, items: itemsSummary, date: new Date().toLocaleDateString("en-IN") }].concat(load("sg_my_orders", [])).slice(0, 20));
+      if (payMethod !== "ONLINE") store("sg_my_orders", [{ id: confirmedOrderId, total: confirmedTotal, pay: payMethod, items: itemsSummary, date: new Date().toLocaleDateString("en-IN") }].concat(load("sg_my_orders", [])).slice(0, 20));
 
       if (buyNowItem) buyNowItem = null; else cart = [];
       appliedCouponPct = 0;
@@ -5022,6 +5027,10 @@ var qrcode = function() {
       updateCartBadge();
       renderMyPage();
       document.getElementById("okId").textContent = confirmedOrderId;
+      // Online: it becomes an order only after payment. Until then show "Complete payment" and no order number.
+      document.getElementById("okHead").textContent = payMethod === "ONLINE" ? "Complete your payment" : "Order placed";
+      document.getElementById("okIcon").textContent = payMethod === "ONLINE" ? "💳" : "✅";
+      document.getElementById("okId").classList.toggle("hidden", payMethod === "ONLINE");
       document.getElementById("okTotal").textContent = `₹${confirmedTotal} (${payMethod})`;
       const utrRef = (document.getElementById("cUtr").value || "").trim();
       document.getElementById("okWa").classList.toggle("hidden", payMethod === "ONLINE");
