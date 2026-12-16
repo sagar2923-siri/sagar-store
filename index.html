@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="dns-prefetch" href="//gfvyasgyceysfprvxysj.supabase.co">
   <link rel="preconnect" href="https://gfvyasgyceysfprvxysj.supabase.co" crossorigin>
-  <link rel="stylesheet" href="store.css?v=13" />
+  <link rel="stylesheet" href="store.css?v=14" />
   <!-- Device fonts avoid blocking first paint on external font downloads. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2860,18 +2860,19 @@ var qrcode = function() {
           <input type="radio" name="payMethod" value="ONLINE" onchange="toggleUpiBox()" />
           <span>Pay Online <span class="font-normal text-neutral-600">• UPI / Card / Net Banking • instant confirmation</span></span>
         </label>
-        <div class="grid grid-cols-2 gap-2">
-          <label class="flex items-center gap-2 bg-neutral-50 border border-neutral-200  p-2.5 cursor-pointer font-bold">
-            <input type="radio" name="payMethod" value="UPI" checked onchange="toggleUpiBox()" />
+        <div class="grid grid-cols-1 gap-2">
+          <!-- Manual "UPI (Zero Fee)" switched off 16 Dec 2026: Pay Online (Razorpay) confirms UPI automatically. -->
+          <label id="payUpiOpt" class="hidden flex items-center gap-2 bg-neutral-50 border border-neutral-200  p-2.5 cursor-pointer font-bold">
+            <input type="radio" name="payMethod" value="UPI" onchange="toggleUpiBox()" />
             <span>UPI (Zero Fee)</span>
           </label>
           <label class="flex items-center gap-2 bg-neutral-50 border border-neutral-200  p-2.5 cursor-pointer font-bold">
-            <input type="radio" name="payMethod" value="COD" onchange="toggleUpiBox()" />
+            <input type="radio" name="payMethod" value="COD" checked onchange="toggleUpiBox()" />
             <span>Cash on Delivery <span id="codFeeLabel" class="font-normal text-neutral-600 whitespace-nowrap">(+₹99)</span></span>
           </label>
         </div>
 
-        <div id="upiPaymentBox" class="bg-neutral-50 border border-neutral-200  p-3 space-y-2">
+        <div id="upiPaymentBox" class="hidden bg-neutral-50 border border-neutral-200  p-3 space-y-2">
           <p class="font-bold text-neutral-800">Pay via UPI ID: <span id="displayUpiId" class="font-mono bg-white px-2 py-0.5 rounded border">paytmqr6oqoeg@ptys</span></p>
           <button type="button" id="copyUpiBtn" onclick="copyText(document.getElementById('displayUpiId').textContent, this)" data-i18n="copyUpi" class="border border-neutral-950 font-bold px-3 py-2">Copy UPI ID</button>
           <input id="cUtr" type="text" placeholder="Enter UPI UTR / Ref No. (Optional)" class="w-full bg-white border border-neutral-200  px-3 py-2" />
@@ -4720,7 +4721,7 @@ var qrcode = function() {
 
     function getSelectedPaymentMethod() {
       const checked = document.querySelector('input[name="payMethod"]:checked');
-      return checked ? checked.value : "UPI";
+      return checked ? checked.value : "COD";
     }
 
 
@@ -4734,7 +4735,7 @@ var qrcode = function() {
       opt.classList.toggle("hidden", !on);
       const radio = opt.querySelector("input");
       if (on && !syncOnlinePayOption.done) { radio.checked = true; syncOnlinePayOption.done = true; toggleUpiBox(); }
-      if (!on && radio.checked) { document.querySelector('input[name="payMethod"][value="UPI"]').checked = true; toggleUpiBox(); }
+      if (!on && radio.checked) { document.querySelector('input[name="payMethod"][value="COD"]').checked = true; toggleUpiBox(); }
     }
     const ONLINE_PAY_MS = 5 * 60 * 1000;
     let onlineTimerId = null;
