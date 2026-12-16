@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=17" />
+  <link rel="stylesheet" href="admin.css?v=18" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -2998,6 +2998,17 @@ var qrcode = function() {
         <input type="hidden" id="mEditId" value="" />
         <input type="hidden" id="mEditStock" value="" />
 
+        <!-- Colours & photos: change photos, add a new colour or size after the product is live -->
+        <div class="bg-amber-50/70 p-3 rounded-xl border border-amber-200 space-y-2">
+          <p class="text-xs font-extrabold text-[#1b1f4b]">📷 Colours &amp; photos</p>
+          <div id="mPhotoGroups" class="space-y-2"></div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div class="flex gap-1"><input id="mNewColor" type="text" autocomplete="off" placeholder="New colour" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-lg px-2 py-2 text-xs" /><button type="button" onclick="mAddColor()" class="bg-[#1b1f4b] text-white text-[11px] font-extrabold px-2.5 rounded-lg">＋ Colour</button></div>
+            <div class="flex gap-1"><input id="mNewSize" type="text" autocomplete="off" placeholder="New size" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-lg px-2 py-2 text-xs" /><button type="button" onclick="mAddSize()" class="bg-[#1b1f4b] text-white text-[11px] font-extrabold px-2.5 rounded-lg">＋ Size</button></div>
+          </div>
+          <p class="text-[10px] text-slate-500">New colour or size starts with stock 0. Set the stock below, then Save.</p>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
           <input id="mName" type="text" placeholder="Product Name *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
           <input id="mBrand" type="text" placeholder="Brand" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
@@ -3033,7 +3044,7 @@ var qrcode = function() {
             </div>
           </div>
           <input id="mVideo" type="url" placeholder="YouTube Video Link" class="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
-          <input id="mImg" type="text" placeholder="Image URL" class="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          <input id="mImg" type="hidden" />
         </div>
 
         <div id="mVariantsBox" class="hidden bg-indigo-50/70 p-3 rounded-xl border border-indigo-100 space-y-2">
@@ -4867,6 +4878,8 @@ var qrcode = function() {
       document.getElementById("mStock").disabled = hasVars;
       document.getElementById("mStock").classList.toggle("opacity-50", hasVars);
       renderEditVariants();
+      document.getElementById("mNewColor").value = ""; document.getElementById("mNewSize").value = "";
+      mRenderPhotos();
 
       document.getElementById("singleEditModal").classList.remove("hidden");
     }
@@ -4884,6 +4897,137 @@ var qrcode = function() {
       }).join("");
     }
 
+    // ----- Edit product: colours & photos (change photos, rename / add / remove colour, add size) -----
+    const mBusy = {};
+    function mColors() {
+      const list = []; editVariants.forEach(function(v) { const c = v.color || ""; if (list.indexOf(c) === -1) list.push(c); });
+      return list.length ? list : [""];
+    }
+    function mSizesNow() {
+      const list = []; editVariants.forEach(function(v) { if (v.size && list.indexOf(v.size) === -1) list.push(v.size); });
+      return list.length ? list : csvList(document.getElementById("mSizes").value);
+    }
+    function mPhotosOf(c) {
+      const v = editVariants.find(function(x) { return (x.color || "") === c && ((x.imgs && x.imgs.length) || x.img); });
+      if (v) return (v.imgs && v.imgs.length ? v.imgs : [v.img]).filter(Boolean).slice(0, 4);
+      return (!editVariants.length || mColors()[0] === c) && document.getElementById("mImg").value ? [document.getElementById("mImg").value] : [];
+    }
+    function mSetPhotos(c, list) {
+      list = list.filter(Boolean).slice(0, 4);
+      if (!editVariants.length) mMakeVariants();
+      editVariants.forEach(function(v) { if ((v.color || "") === c) { v.imgs = list.slice(); v.img = list[0] || ""; } });
+      mRenderPhotos();
+    }
+    // old products without a colour/size list: make one row per size (stock 0, set it below)
+    function mMakeVariants() {
+      if (editVariants.length) return;
+      const sizes = csvList(document.getElementById("mSizes").value); if (!sizes.length) sizes.push("Free Size");
+      const img = document.getElementById("mImg").value;
+      sizes.forEach(function(sz, i) { editVariants.push(mNewVariant("", sz, i, img ? [img] : [])); });
+      if (sizes.length === 1) editVariants[0].stock = Math.max(0, Number(document.getElementById("mStock").value) || 0);
+      mShowVariants();
+    }
+    function mNewVariant(color, size, idx, imgs) {
+      const pid = document.getElementById("mEditId").value;
+      const price = Number(document.getElementById("mPrice").value) || 0;
+      const base = buildAutoSku(document.getElementById("mCat").value, document.getElementById("mName").value, color, size, idx + 1);
+      return { sku: base.replace(/-(\d+)$/, "-" + String(pid).slice(-3) + "N" + Date.now().toString(36).slice(-3).toUpperCase() + "$1"), color: color, size: size,
+        mrp: Number(document.getElementById("mMrp").value) || price, price: price, stock: 0, img: (imgs || [])[0] || "", imgs: (imgs || []).slice() };
+    }
+    function mShowVariants() {
+      const has = editVariants.length > 0;
+      document.getElementById("mVariantsBox").classList.toggle("hidden", !has);
+      document.getElementById("mStock").disabled = has; document.getElementById("mStock").classList.toggle("opacity-50", has);
+      document.getElementById("mSizes").value = mSizesNow().join(", ");
+      renderEditVariants();
+    }
+    function mRenderPhotos() {
+      const groups = mColors(); const many = groups.length > 1;
+      document.getElementById("mPhotoGroups").innerHTML = groups.map(function(c, gi) {
+        const list = mPhotosOf(c); const busy = mBusy[c] || 0;
+        const tiles = [0, 1, 2, 3].map(function(k) {
+          const u = list[k];
+          if (u) return `<div class="relative"><img src="${escHtml(u)}" class="w-full aspect-[3/4] object-cover rounded-lg border ${k === 0 ? "border-[#ff5722] border-2" : "border-slate-200"}" />
+            ${k === 0 ? `<span class="absolute top-1 left-1 bg-[#ff5722] text-white text-[8px] font-extrabold px-1 rounded">MAIN</span>` : `<button type="button" onclick="mPhotoMain(${gi},${k})" class="absolute top-1 left-1 bg-white/90 text-[9px] font-extrabold px-1 rounded">★ Main</button>`}
+            <button type="button" onclick="mPhotoRemove(${gi},${k})" class="absolute top-1 right-1 bg-white/90 text-rose-600 w-5 h-5 rounded-full text-[11px] font-extrabold leading-5">✕</button></div>`;
+          if (k < list.length + busy) return `<div class="w-full aspect-[3/4] rounded-lg bg-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-600 animate-pulse">⏳</div>`;
+          return `<div class="w-full aspect-[3/4] rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-slate-300 text-lg">＋</div>`;
+        }).join("");
+        const left = 4 - list.length - busy;
+        const stock = editVariants.filter(function(v) { return (v.color || "") === c; }).reduce(function(t, v) { return t + (Number(v.stock) || 0); }, 0);
+        return `<div class="bg-white p-2.5 rounded-xl border border-slate-200 space-y-2">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px]">🎨</span>
+            <input type="text" value="${escHtml(c)}" placeholder="${many ? "Colour name" : "Colour (optional)"}" onchange="mRenameColor(${gi}, this.value)" class="flex-1 min-w-0 border border-slate-200 rounded-lg px-2 py-1 text-xs font-extrabold text-[#1b1f4b]" />
+            <span class="text-[10px] font-bold text-slate-500 whitespace-nowrap">${list.length}/4 • ${stock} pcs</span>
+            ${many ? `<button type="button" onclick="mRemoveColor(${gi})" class="text-rose-600 text-[11px] font-extrabold px-1" title="Remove colour">🗑</button>` : ""}
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">${tiles}</div>
+          ${left > 0 ? `<label class="block w-full bg-white border border-[#1b1f4b] text-[#1b1f4b] text-center text-xs font-extrabold py-2 rounded-xl cursor-pointer">📷 ${list.length ? "Add / change photos" : "Select up to 4 photos"}
+            <input type="file" accept="image/*" multiple onchange="mSelectPhotos(event, ${gi})" class="hidden" /></label>` : `<p class="text-[10px] text-slate-500 text-center">4 photos. Tap ✕ on a photo to replace it.</p>`}
+          ${gi > 0 && !list.length && mPhotosOf(groups[0]).length ? `<button type="button" onclick="mPhotoCopyFirst(${gi})" class="w-full text-[11px] font-bold text-indigo-700 underline">⧉ Use the same photos as ${escHtml(groups[0] || "first")}</button>` : ""}
+        </div>`;
+      }).join("");
+      const first = groups.map(function(c) { return mPhotosOf(c)[0]; }).filter(Boolean)[0];
+      if (first) document.getElementById("mImg").value = first;
+    }
+    async function mSelectPhotos(e, gi) {
+      const c = mColors()[gi]; if (c === undefined) return;
+      const have = mPhotosOf(c);
+      const files = Array.from(e.target.files || []).slice(0, Math.max(0, 4 - have.length - (mBusy[c] || 0)));
+      const tooMany = (e.target.files || []).length > files.length;
+      e.target.value = ""; if (!files.length) return;
+      mBusy[c] = (mBusy[c] || 0) + files.length; mRenderPhotos();
+      let fails = 0;
+      const urls = await Promise.all(files.map(async function(f) {
+        try { return await uploadImageToSupabaseStorage(f, "variants/" + (c || "main"), 1200, { silent: true }); } catch (err) { fails++; console.error(err); return ""; }
+      }));
+      mBusy[c] -= files.length;
+      mSetPhotos(c, mPhotosOf(c).concat(urls.filter(Boolean)));
+      if (fails) alert("⚠️ " + fails + " photo(s) could not upload. Check the internet and try again.");
+      else if (tooMany) toastMsg("Only 4 photos per colour. Remove one (✕) to add another.");
+      else toastMsg("✓ Photos added. Press Save.");
+    }
+    function mPhotoMain(gi, k) { const c = mColors()[gi]; const l = mPhotosOf(c); const u = l.splice(k, 1)[0]; l.unshift(u); mSetPhotos(c, l); }
+    function mPhotoRemove(gi, k) { const c = mColors()[gi]; const l = mPhotosOf(c); l.splice(k, 1); mSetPhotos(c, l); }
+    function mPhotoCopyFirst(gi) { const g = mColors(); mSetPhotos(g[gi], mPhotosOf(g[0])); }
+    function mRenameColor(gi, val) {
+      const c = mColors()[gi]; val = String(val || "").trim().replace(/[,]/g, " ");
+      if (val === c) return;
+      if (val && mColors().some(function(x, i) { return i !== gi && x.toLowerCase() === val.toLowerCase(); })) { alert("Colour " + val + " is already there."); return mRenderPhotos(); }
+      if (!editVariants.length) mMakeVariants();
+      editVariants.forEach(function(v) { if ((v.color || "") === c) v.color = val; });
+      renderEditVariants(); mRenderPhotos();
+    }
+    function mAddColor() {
+      const inp = document.getElementById("mNewColor");
+      const c = inp.value.trim().replace(/[,]/g, " ");
+      if (!c) return inp.focus();
+      if (mColors().some(function(x) { return x.toLowerCase() === c.toLowerCase(); })) return alert("Colour " + c + " is already there.");
+      if (!editVariants.length) mMakeVariants();
+      const sizes = mSizesNow(); const start = editVariants.length;
+      sizes.forEach(function(sz, i) { editVariants.push(mNewVariant(c, sz, start + i, [])); });
+      inp.value = ""; mShowVariants(); mRenderPhotos();
+      if (mColors()[0] === "") toastMsg("Tip: type the colour name of the first photos too.");
+      else toastMsg("✓ " + c + " added. Add its photos and stock, then Save.");
+    }
+    function mAddSize() {
+      const inp = document.getElementById("mNewSize");
+      const sz = inp.value.trim().replace(/[,']/g, "").toUpperCase();
+      if (!sz) return inp.focus();
+      if (!editVariants.length) mMakeVariants();
+      if (mSizesNow().some(function(x) { return x.toUpperCase() === sz; })) return alert("Size " + sz + " is already there.");
+      const start = editVariants.length;
+      mColors().forEach(function(c, i) { editVariants.push(mNewVariant(c, sz, start + i, mPhotosOf(c))); });
+      inp.value = ""; mShowVariants(); toastMsg("✓ Size " + sz + " added. Set its stock below, then Save.");
+    }
+    async function mRemoveColor(gi) {
+      const c = mColors()[gi];
+      if (!await askSheet("Remove colour " + (c || "(no name)") + " and its sizes from this product?\n\nOld orders are not changed.", { title: "Remove colour", ok: "Remove", danger: true })) return;
+      editVariants = editVariants.filter(function(v) { return (v.color || "") !== c; });
+      mShowVariants(); mRenderPhotos();
+    }
+
     function closeSingleEditModal() {
       document.getElementById("singleEditModal").classList.add("hidden");
     }
@@ -4897,8 +5041,11 @@ var qrcode = function() {
 
       const stockVal = document.getElementById("mStock").value;
       let finalStock = stockVal !== "" ? Math.max(0, Number(stockVal)) : Number(document.getElementById("mEditStock").value || 10);
+      if (Object.keys(mBusy).some(function(k) { return mBusy[k] > 0; })) return alert("Photos are still uploading. Please wait a moment.");
+      if (editVariants.length && editVariants.some(function(v) { return !String(v.size || "").trim(); })) return alert("Every row needs a size.");
       const variantUpdate = {};
       if (editVariants.length) {
+        document.getElementById("mSizes").value = mSizesNow().join(", ");
         finalStock = editVariants.reduce(function(sum, v) { return sum + Math.max(0, Number(v.stock || 0)); }, 0);
         variantUpdate.variants_json = JSON.stringify(editVariants);
       }
