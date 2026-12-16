@@ -2761,6 +2761,7 @@ var qrcode = function() {
           <button type="button" data-sf="all" onclick="setStockFilter('all')" class="sf-pill px-3 py-1.5 rounded-full">All</button>
           <button type="button" data-sf="low" onclick="setStockFilter('low')" class="sf-pill px-3 py-1.5 rounded-full">⚠️ Low (3 or less)</button>
           <button type="button" data-sf="out" onclick="setStockFilter('out')" class="sf-pill px-3 py-1.5 rounded-full">✕ Out of stock</button>
+          <button type="button" data-sf="clear" onclick="setStockFilter('clear')" class="sf-pill px-3 py-1.5 rounded-full">🔥 Clearance</button>
         </div>
       </div>
 
@@ -3194,6 +3195,20 @@ var qrcode = function() {
             <button type="button" id="sCodSave" onclick="saveCodFee()" class="bg-orange-600 text-white font-extrabold px-4 rounded-xl text-sm">Save fee</button>
           </div>
           <p class="text-[10px] text-slate-600">Tap Free or an amount, or type your own and tap Save fee. It changes on the website at once (top strip, checkout and the order total).</p>
+        </div>
+        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-sm font-extrabold text-rose-900">🎁 Buy more, save more</p>
+            <label class="flex items-center gap-1.5 text-xs font-extrabold"><input id="boOn" type="checkbox" class="w-5 h-5 accent-rose-600" /> On</label>
+          </div>
+          <p id="boNow" class="text-[11px] font-bold text-slate-700"></p>
+          <div class="grid grid-cols-3 gap-2 text-[11px] font-bold text-slate-600">
+            <label class="space-y-1"><span>Buy at least</span><select id="boMin" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-2 text-sm font-extrabold"><option value="2">2 items</option><option value="3">3 items</option><option value="4">4 items</option></select></label>
+            <label class="space-y-1"><span>Extra off</span><select id="boPct" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-2 text-sm font-extrabold"><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option></select></label>
+            <label class="space-y-1"><span>On</span><select id="boScope" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-2 text-sm font-extrabold"><option value="clearance">Clearance</option><option value="all">Everything</option></select></label>
+          </div>
+          <button type="button" id="boSave" onclick="saveBulkOffer()" class="w-full bg-rose-600 text-white font-extrabold py-2.5 rounded-xl text-sm">Save offer</button>
+          <p class="text-[10px] text-slate-600">Any sizes and designs can be mixed. The website shows the offer on the product page and in the bag, and the discount is added automatically. Mark products as Clearance in Products (open a product, tap 🔥 Clearance sale).</p>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
@@ -4405,6 +4420,7 @@ var qrcode = function() {
           sRes.data = settingsData;
           document.getElementById("sName").value = sRes.data.store_name || "SAGAR GARMENTS";
           setCodFeeUi(Number(sRes.data.cod_fee ?? 99));
+          try { setBulkOfferUi(); } catch (e) {}
           document.getElementById("sWa").value = sRes.data.whatsapp_no || "919740403332";
           document.getElementById("sCouponCode").value = sRes.data.coupon_code || "WELCOME5";
           document.getElementById("sCouponPct").value = sRes.data.coupon_percent ?? 5;
@@ -5227,6 +5243,7 @@ var qrcode = function() {
         const stocks = vars.length ? vars.map(function(v) { return Number(v.stock || 0); }) : [Number(p.stock || 0)];
         if (stockFilter === "low") return stocks.some(function(n) { return n <= 3; });
         if (stockFilter === "out") return stocks.some(function(n) { return n <= 0; });
+        if (stockFilter === "clear") return isClearanceId(p.id);
         return true;
       });
 
@@ -5255,6 +5272,8 @@ var qrcode = function() {
                 ${stepper(i, v.stock)}
               </div>`;
             }).join("") : `<div class="flex items-center justify-between gap-2"><div class="text-xs font-extrabold text-slate-800">Total stock</div>${stepper(-1, p.stock)}</div>`}
+            <button type="button" onclick="toggleClearance('${pid}')" class="prod-edit w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-extrabold border ${isClearanceId(p.id) ? "bg-rose-600 text-white border-rose-600" : "bg-white text-rose-700 border-rose-300"}">
+              <span>🔥 Clearance sale${isClearanceId(p.id) ? " • ON" : ""}</span><span>${isClearanceId(p.id) ? "Tap to remove" : "Tap to add"}</span></button>
             <div class="flex items-center justify-between pt-1">
               <span id="saved-${pid}" class="text-[11px] font-bold text-emerald-700"></span>
               <div class="flex gap-1.5">
@@ -5274,7 +5293,7 @@ var qrcode = function() {
                 <span class="flex-1 min-w-0">
                   <span class="block text-sm font-extrabold truncate text-slate-900">${escHtml(p.name)}</span>
                   <span class="block text-[11px] text-slate-500">₹${Number(p.price || 0)} • ${vars.length ? vars.length + " sizes" : escHtml(p.category || "")}</span>
-                  <span class="block mt-1">${stockPill(p.stock)}</span>
+                  <span class="block mt-1">${stockPill(p.stock)}${isClearanceId(p.id) ? ` <span class="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">🔥 CLEARANCE</span>` : ""}</span>
                 </span>
                 ${showCheckboxes ? "" : `<span class="text-slate-400 text-lg">${open ? "▲" : "▼"}</span>`}
               </button>
@@ -6996,6 +7015,52 @@ var qrcode = function() {
       if (settingsData) settingsData.cod_fee = Number(data[0].cod_fee);
       setCodFeeUi(Number(data[0].cod_fee));
       toastMsg(fee > 0 ? "✅ Saved. Cash on Delivery fee is now ₹" + fee : "✅ Saved. Cash on Delivery is now FREE");
+    }
+
+    // ----- Clearance + Buy more, save more (kept in design_json; the server checkout reads the same) -----
+    function designNow() { return (settingsData && settingsData.design_json && typeof settingsData.design_json === "object") ? settingsData.design_json : {}; }
+    function clearanceList() { const c = designNow().clearance; return Array.isArray(c) ? c.map(String) : []; }
+    function isClearanceId(id) { return clearanceList().indexOf(String(id)) !== -1; }
+    async function patchDesign(changes) {
+      const { data, error } = await sb.from("sg_settings").select("design_json").eq("id", 1).single();
+      if (error) { alert("❌ Could not save: " + error.message); return false; }
+      const d = Object.assign({}, (data && data.design_json) || {}, changes);
+      const r = await sb.from("sg_settings").update({ design_json: d }).eq("id", 1).select("id");
+      if (r.error) { alert("❌ Could not save: " + r.error.message); return false; }
+      if (!r.data || !r.data.length) { alert("❌ Not saved. Please log out of the admin and log in again, then try once more."); return false; }
+      settingsData.design_json = d; return true;
+    }
+    async function toggleClearance(id) {
+      if (!sb) return;
+      const { data } = await sb.from("sg_settings").select("design_json").eq("id", 1).single();
+      const cur = Array.isArray(data && data.design_json && data.design_json.clearance) ? data.design_json.clearance.map(String) : [];
+      const on = cur.indexOf(String(id)) === -1;
+      const next = on ? cur.concat([String(id)]) : cur.filter(function(x) { return x !== String(id); });
+      if (!await patchDesign({ clearance: next })) return;
+      renderCatalog(); setBulkOfferUi();
+      toastMsg(on ? "🔥 Added to Clearance sale" : "Removed from Clearance sale");
+    }
+    function bulkOfferNow() { const b = designNow().bulk_offer; return (b && typeof b === "object") ? b : {}; }
+    function setBulkOfferUi() {
+      const b = bulkOfferNow();
+      document.getElementById("boOn").checked = !!b.on;
+      document.getElementById("boMin").value = String(b.min || 2);
+      document.getElementById("boPct").value = String(b.pct || 5);
+      document.getElementById("boScope").value = b.scope === "all" ? "all" : "clearance";
+      const n = products.filter(function(p) { return isClearanceId(p.id); }).length;
+      document.getElementById("boNow").textContent = b.on
+        ? "Now on the website: Buy any " + (b.min || 2) + (b.scope === "all" ? " items" : " Clearance items") + ", get extra " + (b.pct || 5) + "% off." + (b.scope === "all" ? "" : " (" + n + " product" + (n === 1 ? "" : "s") + " in Clearance)")
+        : "Now on the website: Off" + " • " + n + " product" + (n === 1 ? "" : "s") + " in Clearance";
+    }
+    async function saveBulkOffer() {
+      if (!sb) return;
+      const b = { on: document.getElementById("boOn").checked, min: Number(document.getElementById("boMin").value) || 2, pct: Number(document.getElementById("boPct").value) || 5, scope: document.getElementById("boScope").value };
+      const btn = document.getElementById("boSave"); btn.disabled = true; btn.textContent = "⏳ Saving…";
+      const ok = await patchDesign({ bulk_offer: b });
+      btn.disabled = false; btn.textContent = "Save offer";
+      if (!ok) return;
+      setBulkOfferUi();
+      toastMsg(b.on ? "✅ Offer is ON: buy " + b.min + ", get extra " + b.pct + "% off" : "✅ Offer is OFF");
     }
 
     async function saveProfileSettings() {
