@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="dns-prefetch" href="//gfvyasgyceysfprvxysj.supabase.co">
   <link rel="preconnect" href="https://gfvyasgyceysfprvxysj.supabase.co" crossorigin>
-  <link rel="stylesheet" href="store.css?v=7" />
+  <link rel="stylesheet" href="store.css?v=8" />
   <!-- Device fonts avoid blocking first paint on external font downloads. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -3272,9 +3272,9 @@ var qrcode = function() {
       const { data: sessionData } = await sb.auth.getSession();
       const phone = sessionData?.session?.user?.phone;
       if (!phone) return;
-      const { data, error } = await sb.from("sg_orders").select("id,total_amount,payment_method,payment_verified,status,items,created_at,tracking_id,accepted_at,refund_status,refund_amount").eq("phone", phone.replace(/\D/g, "").slice(-10)).order("created_at", { ascending: false }).limit(30);
+      const { data, error } = await sb.from("sg_orders").select("id,total_amount,payment_method,payment_verified,status,items,created_at,tracking_id,accepted_at,refund_status,refund_amount,cancel_reason,delivery_mode,delivery_name,delivery_phone,shipped_at,delivered_at").eq("phone", phone.replace(/\D/g, "").slice(-10)).order("created_at", { ascending: false }).limit(30);
       if (error) { document.getElementById("myOrdersList").innerHTML = '<p class="text-sm text-red-600">Unable to load orders. Please try again.</p>'; return; }
-      store("sg_my_orders", (data || []).map(o => ({ id:o.id,total:o.total_amount,pay:o.payment_method,paid:!!o.payment_verified,status:o.status,items:o.items,tracking:o.tracking_id||"",accepted:!!o.accepted_at,refund:o.refund_status||"",refundAmt:o.refund_amount,date:o.created_at ? new Date(o.created_at).toLocaleDateString("en-IN") : "" })));
+      store("sg_my_orders", (data || []).map(o => ({ id:o.id,total:o.total_amount,pay:o.payment_method,paid:!!o.payment_verified,status:o.status,items:o.items,tracking:o.tracking_id||"",accepted:!!o.accepted_at,refund:o.refund_status||"",refundAmt:o.refund_amount,reason:o.cancel_reason||"",dMode:o.delivery_mode||"",dName:o.delivery_name||"",dPhone:o.delivery_phone||"",createdAt:o.created_at,acceptedAt:o.accepted_at,shippedAt:o.shipped_at,deliveredAt:o.delivered_at,date:o.created_at ? new Date(o.created_at).toLocaleDateString("en-IN") : "" })));
       renderMyPage();
     }
     async function openProfileOrders() {
@@ -3459,6 +3459,7 @@ var qrcode = function() {
           <div class="flex justify-between gap-2 font-bold"><span class="font-mono">${escHtml(o.id)}</span><span>₹${Number(o.total)}</span></div>
           <div class="text-neutral-500">${escHtml(o.date)} • ${escHtml(payLabel(o.pay))} • ${escHtml(o.status || "Order placed")}</div>
           <div>${escHtml(o.items)}</div>
+          ${myOrderSteps(o)}
           ${myOrderExtra(o)}
           <button type="button" onclick="checkMyOrder('${escHtml(o.id)}', this)" class="font-bold underline underline-offset-4 py-1">${t("checkStatus")}</button>
           <div></div>
@@ -3497,6 +3498,22 @@ var qrcode = function() {
           <a href="${waLink(msg)}" target="_blank" rel="noopener" class="bg-emerald-600 text-white py-2 text-center">💬 WhatsApp</a>
         </div></div>`;
     }
+    function myOrderSteps(o) {
+      if (o.status === "Cancelled" || o.status === "Expired") return `<p class="text-red-700 font-bold">✕ ${o.status === "Expired" ? "Not paid" : "Cancelled"}${o.reason ? " • " + escHtml(o.reason) : ""}</p>`;
+      const shipped = o.status === "Shipped" || o.status === "Delivered";
+      const steps = [
+        { t: "Placed", on: true, at: o.createdAt },
+        { t: "Confirmed", on: o.accepted || shipped, at: o.acceptedAt },
+        { t: o.dMode === "self" ? "Out for delivery" : "Shipped", on: shipped, at: o.shippedAt },
+        { t: "Delivered", on: o.status === "Delivered", at: o.deliveredAt }
+      ];
+      let last = 0; steps.forEach(function(st, i) { if (st.on) last = i; });
+      return `<div class="flex items-start py-1">${steps.map(function(st, i) {
+        const line = i < steps.length - 1 ? `<span class="absolute top-[9px] left-1/2 w-full h-0.5 ${i < last ? "bg-emerald-600" : "bg-neutral-200"}"></span>` : "";
+        return `<div class="relative flex-1 flex flex-col items-center min-w-0 text-center">${line}<span class="relative z-[1] w-5 h-5 rounded-full border-2 ${st.on ? "bg-emerald-600 border-emerald-600 text-white" : "bg-white border-neutral-300 text-transparent"} text-[10px] leading-4 font-bold">✓</span>
+          <span class="text-[10px] font-bold mt-0.5 leading-tight ${st.on ? "text-emerald-800" : "text-neutral-400"}">${st.t}</span>${st.on && st.at ? `<span class="text-[9px] text-neutral-400">${new Date(st.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>` : ""}</div>`;
+      }).join("")}</div>`;
+    }
     function myOrderExtra(o) {
       const amt = "₹" + Number(o.refundAmt || o.total);
       if (o.status === "Cancelled") {
@@ -3506,6 +3523,8 @@ var qrcode = function() {
         return "";
       }
       if (o.status === "Expired" || o.status === "Delivered") return "";
+      if (o.status === "Shipped" && o.dMode === "self") return `<div class="bg-emerald-50 border border-emerald-200 p-2 space-y-1.5"><p class="font-bold text-emerald-900">🛵 Out for delivery with ${escHtml(o.dName)}</p>
+        <a href="tel:+91${escHtml(o.dPhone)}" class="block border border-neutral-900 py-2 text-center font-bold">📞 Call ${escHtml(o.dName)} (${escHtml(o.dPhone)})</a></div>`;
       if (myCanCancel(o)) return `<button type="button" onclick="cancelMyOrder('${escHtml(o.id)}', this)" class="w-full border border-red-600 text-red-700 font-bold py-2">✕ Cancel order</button>`;
       return contactSellerHtml(o, o.status === "Shipped" || o.tracking ? "Your order is shipped. For any help, contact the seller." : "The shop has confirmed your order. To cancel or change it, please contact the seller.");
     }
