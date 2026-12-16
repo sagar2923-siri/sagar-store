@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=8" />
+  <link rel="stylesheet" href="admin.css?v=10" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -2360,20 +2360,32 @@ var qrcode = function() {
       <!-- NEW ORDERS (big) -->
       <button type="button" onclick="goTab('orders');setOrderFilter(homeNewFilter)" class="w-full text-left bg-[#ff5722] text-white rounded-2xl p-4 shadow-md flex items-center gap-3">
         <span class="flex-1">
-          <span class="block text-[11px] font-extrabold tracking-wide">🔔 ORDERS WAITING FOR YOU</span>
+          <span class="block text-[11px] font-extrabold tracking-wide">🔔 NEW ORDERS • ACCEPT NOW</span>
           <span id="homeNewN" class="block text-4xl font-extrabold leading-tight">0</span>
           <span id="homeNewSub" class="block text-[11px] font-bold text-orange-100">Tap to see orders ›</span>
         </span>
-        <span class="text-3xl">📦</span>
+        <span class="text-3xl">🛍️</span>
       </button>
-      <div class="bg-white rounded-2xl px-4 py-3 border border-slate-100 shadow-sm flex items-center justify-between text-sm">
-        <span class="font-bold text-slate-600">Today's sales</span>
-        <span id="homeTodayLine" class="font-extrabold text-[#1b1f4b]">₹0 • 0 orders</span>
+
+      <!-- ORDER STAGES (like big shops) -->
+      <div class="bg-white rounded-2xl p-3 border border-slate-100 shadow-sm">
+        <div class="flex items-center justify-between mb-2"><h3 class="text-xs font-extrabold text-slate-500">Orders</h3><button type="button" onclick="goTab('orders');setOrderFilter('All')" class="text-[11px] font-extrabold text-[#ff5722]">See all ›</button></div>
+        <div id="homeStages" class="grid grid-cols-4 gap-1.5 text-center"></div>
       </div>
 
-      <!-- STEP 2: TO-DO -->
-      <div class="space-y-2">
-        <h3 class="text-xs font-extrabold text-slate-500">To do now</h3>
+      <!-- TODAY -->
+      <div class="bg-[#1b1f4b] text-white rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold text-slate-300">Today's sales</p>
+          <p id="homeTodayAmt" class="text-2xl font-extrabold leading-tight">₹0</p>
+          <p id="homeTodayLine" class="text-[11px] text-slate-300 truncate">0 orders</p>
+        </div>
+        <button type="button" onclick="goTab('reports')" class="flex-shrink-0 bg-white/10 text-white text-[11px] font-extrabold px-3 py-2 rounded-xl">📊 Reports</button>
+      </div>
+
+      <!-- TO-DO (only when something needs you) -->
+      <div id="dashTodoWrap" class="space-y-2">
+        <h3 class="text-xs font-extrabold text-slate-500">Needs your attention</h3>
         <div id="dashTodo" class="space-y-2"></div>
       </div>
 
@@ -3272,6 +3284,13 @@ var qrcode = function() {
         <p class="text-[10px] text-slate-400">The secret is stored safely on the server and is never shown again.</p>
       </div>
 
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2">
+        <h2 class="font-extrabold text-[#1b1f4b]">🗜️ Photo size</h2>
+        <p class="text-[11px] text-slate-600">New photos are made small automatically. Tap below once to also make old big photos smaller (the website opens faster). Old files are kept, nothing is deleted.</p>
+        <button type="button" onclick="shrinkOldPhotos()" class="w-full bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-sm">Make old photos smaller</button>
+        <p id="shrinkMsg" class="text-[11px] font-bold text-slate-700"></p>
+      </div>
+
       <div class="bg-white rounded-2xl p-4 border border-violet-200 shadow-sm space-y-3 text-xs">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-extrabold text-violet-900">✨ AI (Claude)</h2>
@@ -3299,6 +3318,25 @@ var qrcode = function() {
     </section>
 
     <button type="button" id="homeFab" onclick="openCreateSheet()" class="owner-only hidden fixed right-4 bottom-[84px] z-40 bg-[#ff5722] text-white font-extrabold text-sm px-5 py-3 rounded-full shadow-[0_6px_16px_rgba(255,87,34,0.45)]">＋ Create</button>
+    <div id="rejectSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <p class="text-base font-extrabold text-rose-700">✕ Reject order <span id="rejId" class="font-mono text-sm"></span></p>
+        <p class="text-[11px] text-slate-600">Choose the reason. The customer gets a WhatsApp message.<span id="rejRefundNote"></span></p>
+        <div id="rejReasons" class="space-y-1.5 text-sm"></div>
+        <button type="button" id="rejBtn" onclick="doRejectOrder()" class="w-full bg-rose-600 text-white font-extrabold py-3 rounded-xl text-sm">✕ Reject order</button>
+        <button type="button" onclick="document.getElementById('rejectSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
+      </div>
+    </div>
+    <div id="selfShipSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <p class="text-base font-extrabold text-[#1b1f4b]">🛵 Own delivery <span id="ssId" class="font-mono text-sm"></span></p>
+        <p class="text-[11px] text-slate-600">For nearby customers. Your delivery boy takes the parcel. The customer gets his name and phone on WhatsApp and on the website.</p>
+        <input id="ssName" type="text" placeholder="Delivery boy name" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+        <input id="ssPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Delivery boy phone (10 digits)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+        <button type="button" onclick="doSelfShip()" class="w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-xl text-sm">🛵 Send out for delivery</button>
+        <button type="button" onclick="document.getElementById('selfShipSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
+      </div>
+    </div>
     <div id="createSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
       <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
         <p class="text-base font-extrabold text-[#1b1f4b]">What do you want to create?</p>
@@ -3451,6 +3489,25 @@ var qrcode = function() {
         }, type, quality);
       });
     }
+    // Keeps lowering quality, then size, until the photo is under maxBytes.
+    // Phones that cannot make WebP (iPhone / some browsers) make JPEG, which needs this most.
+    async function imageToSmallBlob(img, maxWidth, keepPng, maxBytes, minWidth) {
+      if (keepPng) return imageToBlob(img, maxWidth, 0.8, true);
+      let w = Math.min(maxWidth, img.width || maxWidth);
+      const floor = Math.min(w, minWidth || 600);
+      let best = null;
+      for (let round = 0; round < 6; round++) {
+        for (const q of [0.8, 0.72, 0.64, 0.56]) {
+          const b = await imageToBlob(img, w, q, false);
+          if (!best || b.size < best.size) best = b;
+          if (b.size <= maxBytes) return b;
+        }
+        if (w <= floor) break;
+        w = Math.max(floor, Math.round(w * 0.85));
+      }
+      return best;
+    }
+    const PHOTO_MAX_BYTES = { main: 200 * 1024, thumb: 40 * 1024, banners: 250 * 1024, other: 150 * 1024 };
     async function compressImageToBlob(file, maxWidth, quality, keepPng) {
       const img = await loadImageFile(file);
       return imageToBlob(img, maxWidth || 800, quality || 0.78, keepPng);
@@ -3497,11 +3554,12 @@ var qrcode = function() {
       if (spec) { maxWidth = spec.w; if (!opts.silent) await checkPhotoSize(file, spec); }
       const keepPng = /^(logo|brands)$/.test(String(folder)) && /png|webp/i.test(file.type || "");
       const img = await loadImageFile(file);
-      const blob = await imageToBlob(img, maxWidth, 0.8, keepPng);
-      const ext = keepPng ? "png" : (blob.type === "image/webp" ? "webp" : "jpg");
-      const safeFolder = String(folder).replace(/[^a-zA-Z0-9_-]/g, "_");
       // Product photos also get a small copy (NAME_t) for lists and cards on the website.
       const withThumb = !keepPng && /^(covers|variants)/.test(String(folder));
+      const cap = withThumb ? PHOTO_MAX_BYTES.main : (/^banners/.test(String(folder)) ? PHOTO_MAX_BYTES.banners : PHOTO_MAX_BYTES.other);
+      const blob = await imageToSmallBlob(img, maxWidth, keepPng, cap, withThumb ? 800 : 500);
+      const ext = keepPng ? "png" : (blob.type === "image/webp" ? "webp" : "jpg");
+      const safeFolder = String(folder).replace(/[^a-zA-Z0-9_-]/g, "_");
       const base = `${safeFolder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       const fileName = withThumb ? `${base}_m.${ext}` : `${base}.${ext}`;
       const up = async function(name, b) {
@@ -3510,7 +3568,7 @@ var qrcode = function() {
       };
       let thumbSize = 0;
       if (withThumb) {
-        const tb = await imageToBlob(img, 480, 0.75, false);
+        const tb = await imageToSmallBlob(img, 480, false, PHOTO_MAX_BYTES.thumb, 360);
         thumbSize = tb.size;
         await Promise.all([up(fileName, blob), up(`${base}_t.${tb.type === "image/webp" ? "webp" : "jpg"}`, tb)]);
       } else {
@@ -3526,6 +3584,62 @@ var qrcode = function() {
         throw new Error("Could not retrieve public image URL");
       }
       return pubData.publicUrl;
+    }
+
+    // ---- Make old (big) photos smaller: new small copies are uploaded and the links are switched.
+    // Old files are NOT deleted, so nothing can break.
+    const SHRINK_LIMIT = 250 * 1024;
+    async function shrinkOldPhotos() {
+      const box = document.getElementById("shrinkMsg");
+      const base = "/storage/v1/object/public/" + MEDIA_BUCKET + "/";
+      const re = /https?:\/\/[^"'\s\\]+\/storage\/v1\/object\/public\/sg-media\/[^"'\s\\?]+\.(?:jpe?g|png|webp)/gi;
+      const skipSettingKeys = { logo_url: 1, upi_qr_url: 1 };
+      const urls = new Set();
+      products.forEach(function(p) { (String(p.img || "") + " " + String(p.variants_json || "")).replace(re, function(u) { urls.add(u); return u; }); });
+      Object.keys(settingsData || {}).forEach(function(k) {
+        if (skipSettingKeys[k]) return;
+        const v = settingsData[k]; const t = typeof v === "string" ? v : (v && typeof v === "object" ? JSON.stringify(v) : "");
+        t.replace(re, function(u) { if (!/\/(brands|logo|qr)\//.test(u)) urls.add(u); return u; });
+      });
+      box.textContent = "⏳ Checking " + urls.size + " photos…";
+      const map = {}; let before = 0, after = 0, done = 0, failed = 0;
+      for (const u of urls) {
+        try {
+          const r = await fetch(u, { cache: "no-store" }); if (!r.ok) continue;
+          const blob = await r.blob();
+          if (blob.size <= SHRINK_LIMIT && !/_m\.(jpe?g)$/i.test(u)) continue;
+          const path = u.split(base)[1] || "";
+          const folder = path.split("/")[0] || "products";
+          const file = new File([blob], "old" + (blob.type === "image/png" ? ".png" : ".jpg"), { type: blob.type || "image/jpeg" });
+          const isProduct = /^(covers|variants)/.test(folder);
+          const spec = photoSpecFor(folder);
+          const newUrl = await uploadImageToSupabaseStorage(file, isProduct ? folder.replace(/^variants_/, "variants/") : folder, spec ? spec.w : 1000, { silent: true });
+          map[u] = newUrl; before += blob.size; after += (lastUploadStats ? lastUploadStats.after : 0); done++;
+          box.textContent = "⏳ Made " + done + " photos smaller…";
+        } catch (e) { failed++; }
+      }
+      const swap = function(t) { return String(t).replace(re, function(u) { return map[u] || u; }); };
+      if (!done) { box.textContent = failed ? "⚠️ Could not change " + failed + " photos. Try again." : "✅ All photos are already small. Nothing to do."; return; }
+      let saveErr = "";
+      for (const p of products) {
+        const img2 = swap(p.img || ""), var2 = swap(p.variants_json || "");
+        if (img2 !== String(p.img || "") || var2 !== String(p.variants_json || "")) {
+          const upd = { img: img2 }; if (p.variants_json != null) upd.variants_json = var2;
+          const { error } = await sb.from("sg_products").update(upd).eq("id", p.id);
+          if (error) saveErr = error.message;
+        }
+      }
+      const supd = {};
+      Object.keys(settingsData || {}).forEach(function(k) {
+        if (skipSettingKeys[k]) return;
+        const v = settingsData[k];
+        if (typeof v === "string") { const n = swap(v); if (n !== v) supd[k] = n; }
+        else if (v && typeof v === "object") { const t = JSON.stringify(v), n = swap(t); if (n !== t) supd[k] = JSON.parse(n); }
+      });
+      if (Object.keys(supd).length) { const { error } = await sb.from("sg_settings").update(supd).eq("id", 1); if (error) saveErr = error.message; }
+      const kb = function(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.round(n / 1024) + " KB"; };
+      box.textContent = (saveErr ? "⚠️ Saved with an error: " + saveErr + " • " : "✅ ") + done + " photos made smaller: " + kb(before) + " → " + kb(after) + (failed ? " • " + failed + " could not be changed" : "") + ". The website now loads faster.";
+      await refreshAll();
     }
 
     // ================= ROLES =================
@@ -5638,33 +5752,49 @@ var qrcode = function() {
         </div>`;
       }).join("") : `<p class="text-center text-slate-500 py-2">No sales ${perLabel} yet.</p>`;
 
-      // ② To-do
+      // ② Order stages + things that need the owner
       const needPayCheck = orders.filter(function(o) { return o.payment_method !== "COD" && o.payment_method !== "ONLINE" && !o.payment_verified && !isClosed(o) && o.status !== "Delivered"; });
-      const needPack = orders.filter(function(o) { return matchesFilter(o, "Confirmed") && (o.payment_method === "COD" || o.payment_verified); });
-      const needDeliverMark = orders.filter(function(o) { return o.status === "Shipped"; });
+      const newOnes = orders.filter(function(o) { return matchesFilter(o, "New"); });
+      const toShip = orders.filter(function(o) { return matchesFilter(o, "ToShip"); });
+      const onWay = orders.filter(function(o) { return o.status === "Shipped"; });
+      const d7 = new Date(now); d7.setDate(d7.getDate() - 7);
+      const delivered7 = orders.filter(function(o) { return o.status === "Delivered" && new Date(o.delivered_at || o.created_at) >= d7; });
+      const STAGES = [
+        { n: newOnes.length, t: "New", icon: "🆕", f: "New", cls: "bg-sky-50 text-sky-800" },
+        { n: toShip.length, t: "To ship", icon: "📦", f: "ToShip", cls: "bg-emerald-50 text-emerald-800" },
+        { n: onWay.length, t: "On the way", icon: "🚚", f: "Shipped", cls: "bg-indigo-50 text-indigo-800" },
+        { n: delivered7.length, t: "Delivered 7d", icon: "✅", f: "Delivered", cls: "bg-slate-50 text-slate-700" }
+      ];
+      document.getElementById("homeStages").innerHTML = STAGES.map(function(st) {
+        return `<button type="button" onclick="goTab('orders');setOrderFilter('${st.f}')" class="${st.cls} rounded-xl py-2 px-1 min-w-0">
+          <span class="block text-base leading-none">${st.icon}</span><span class="block text-xl font-extrabold leading-tight">${st.n}</span><span class="block text-[10px] font-bold truncate">${st.t}</span></button>`;
+      }).join("");
+      const refundTodo = orders.filter(function(o) { return o.status === "Cancelled" && (o.refund_status === "failed" || o.refund_status === "manual"); });
       const todo = [
         { n: needPayCheck.length, icon: "💰", title: "Check UPI payments", hint: "Check your bank app, then tap \"Payment received\"", filter: "Pending Payment", color: "amber" },
-        { n: needPack.length, icon: "📦", title: "Pack & ship", hint: "Pack, print label, enter barcode, tap \"Ship\"", filter: "Confirmed", color: "emerald" },
-        { n: needDeliverMark.length, icon: "🚚", title: "Parcels on the way", hint: "When delivered, tap \"Mark delivered\"", filter: "Shipped", color: "indigo" }
+        { n: refundTodo.length, icon: "↩", title: "Money to return", hint: "Refund failed or paid by UPI. Open and finish it", filter: "Closed", color: "rose" }
       ];
-      const COLORS = { amber: "bg-amber-50 border-amber-200 text-amber-900", emerald: "bg-emerald-50 border-emerald-200 text-emerald-900", indigo: "bg-indigo-50 border-indigo-200 text-indigo-900" };
+      const COLORS = { amber: "bg-amber-50 border-amber-200 text-amber-900", rose: "bg-rose-50 border-rose-200 text-rose-900" };
       const anyTodo = todo.some(function(t) { return t.n > 0; });
-      // Home: big "orders waiting" card + today's sales line
-      const waitingN = needPack.length + needPayCheck.length;
-      homeNewFilter = needPack.length ? "Confirmed" : (needPayCheck.length ? "Pending Payment" : "All");
+      const waitingN = newOnes.length + needPayCheck.length;
+      homeNewFilter = newOnes.length ? "New" : (needPayCheck.length ? "Pending Payment" : (toShip.length ? "ToShip" : "All"));
       document.getElementById("homeNewN").textContent = waitingN;
-      document.getElementById("homeNewSub").textContent = waitingN ? [needPack.length ? needPack.length + " to pack & ship" : "", needPayCheck.length ? needPayCheck.length + " payment to check" : ""].filter(Boolean).join(" • ") + " ›" : "All done. Tap to see orders ›";
+      document.getElementById("homeNewSub").textContent = waitingN ? [newOnes.length ? newOnes.length + " to accept" : "", needPayCheck.length ? needPayCheck.length + " payment to check" : ""].filter(Boolean).join(" • ") + " ›" : (toShip.length ? "No new orders • " + toShip.length + " to pack & ship ›" : "All done. Tap to see orders ›");
       const t0 = new Date(); t0.setHours(0, 0, 0, 0);
       const todayAll = orders.filter(function(o) { return o.created_at && new Date(o.created_at) >= t0; });
       const todaySales = todayAll.filter(isRealSale);
-      document.getElementById("homeTodayLine").textContent = rupees(todaySales.reduce(function(a, o) { return a + Number(o.total_amount || 0); }, 0)) + " • " + todayAll.filter(function(o) { return !isClosed(o); }).length + " orders";
-      document.getElementById("dashTodo").innerHTML = anyTodo ? todo.filter(function(t) { return t.n > 0; }).map(function(t) {
-        return `<button type="button" onclick="goTab('orders');setOrderFilter('${t.filter}')" class="w-full text-left flex items-center gap-3 p-3.5 rounded-2xl border ${COLORS[t.color]}">
+      const sumOf = function(list) { return list.reduce(function(a, o) { return a + Number(o.total_amount || 0); }, 0); };
+      const codT = todaySales.filter(function(o) { return o.payment_method === "COD"; });
+      document.getElementById("homeTodayAmt").textContent = rupees(sumOf(todaySales));
+      document.getElementById("homeTodayLine").textContent = todayAll.filter(function(o) { return !isClosed(o); }).length + " orders" + (todaySales.length ? " • Online " + rupees(sumOf(todaySales) - sumOf(codT)) + " • COD " + rupees(sumOf(codT)) : "");
+      document.getElementById("dashTodoWrap").classList.toggle("hidden", !anyTodo);
+      document.getElementById("dashTodo").innerHTML = todo.filter(function(t) { return t.n > 0; }).map(function(t) {
+        return `<button type="button" onclick="goTab('orders');setOrderFilter('${t.filter}')" class="w-full text-left flex items-center gap-3 p-3 rounded-2xl border ${COLORS[t.color]}">
           <span class="text-2xl">${t.icon}</span>
           <span class="flex-1 min-w-0"><span class="block text-sm font-extrabold">${t.title}</span><span class="block text-[11px] opacity-80">${t.hint}</span></span>
           <span class="text-xl font-extrabold">${t.n}</span><span class="text-lg">›</span>
         </button>`;
-      }).join("") : `<div class="bg-white rounded-2xl p-4 border border-slate-100 text-center text-xs text-slate-500">🎉 Nothing pending right now.</div>`;
+      }).join("");
 
       // ③ Low stock (3 or less)
       const low = [];
@@ -5682,12 +5812,12 @@ var qrcode = function() {
       });
       low.sort(function(x, y) { return x.stock - y.stock; });
       const repSt = document.getElementById("repStockLine"); if (repSt) repSt.textContent = low.length ? low.length + " sizes low or out of stock" : "All sizes have stock";
-      document.getElementById("dashLowStock").innerHTML = low.length ? low.slice(0, 8).map(function(l) {
+      document.getElementById("dashLowStock").innerHTML = low.length ? low.slice(0, 5).map(function(l) {
         return `<button type="button" onclick="goTab('catalog');setCatalogMode('list');expandedProducts.add('${escHtml(l.id)}');setStockFilter('low')" class="w-full flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 last:border-0 text-left">
           <span class="min-w-0 truncate"><b>${escHtml(l.name)}</b> <span class="text-slate-500">${escHtml(l.label)}</span></span>
           <span class="flex-shrink-0 text-[11px] font-extrabold px-2 py-0.5 rounded-full ${l.stock <= 0 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${l.stock <= 0 ? 'Out of stock' : l.stock + ' left'}</span>
         </button>`;
-      }).join("") + (low.length > 8 ? `<p class="text-[11px] text-slate-400 pt-1">${low.length - 8} more → see Products tab</p>` : "")
+      }).join("") + (low.length > 5 ? `<p class="text-[11px] text-slate-400 pt-1">${low.length - 5} more → see Products tab</p>` : "")
         : `<p class="text-center text-slate-500 py-2">✅ All products have enough stock.</p>`;
 
       // ④ Last 7 days
@@ -5743,10 +5873,86 @@ var qrcode = function() {
       "Expired": { kn: "⌛ Not paid • Expired", cls: "bg-rose-100 text-rose-700" }
     };
     function statusBadge(o) {
-      const info = STATUS_INFO[o.status] || { kn: o.status, cls: "bg-slate-100 text-slate-700" };
+      let info = STATUS_INFO[o.status] || { kn: o.status, cls: "bg-slate-100 text-slate-700" };
+      if (matchesFilter(o, "Confirmed")) info = o.accepted_at ? { kn: "📦 Accepted • Pack it", cls: "bg-emerald-100 text-emerald-800" } : { kn: "🆕 New • Accept it", cls: "bg-sky-100 text-sky-800" };
+      if (o.status === "Shipped" && o.delivery_mode === "self") info = { kn: "🛵 Out for delivery", cls: "bg-indigo-100 text-indigo-800" };
       return `<span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full ${info.cls}">${escHtml(info.kn)}</span>`;
     }
     function isClosed(o) { return o.status === "Cancelled" || o.status === "Expired"; }
+    // Progress line like big shops: Placed → Accepted → Shipped → Delivered
+    function orderStepsHtml(o) {
+      if (isClosed(o)) return `<div class="flex items-center gap-2 text-[10px] font-bold text-rose-700 bg-rose-50 rounded-lg px-2.5 py-1.5">✕ ${o.status === "Expired" ? "Not paid • Expired" : "Cancelled"}${o.cancel_reason ? " • " + escHtml(o.cancel_reason) : ""}</div>`;
+      const shipped = o.status === "Shipped" || o.status === "Delivered";
+      const steps = [
+        { t: "Placed", on: true, at: o.created_at },
+        { t: "Accepted", on: !!o.accepted_at || shipped, at: o.accepted_at },
+        { t: o.delivery_mode === "self" ? "Out" : "Shipped", on: shipped, at: o.shipped_at },
+        { t: "Delivered", on: o.status === "Delivered", at: o.delivered_at }
+      ];
+      let last = 0; steps.forEach(function(st, i) { if (st.on) last = i; });
+      return `<div class="flex items-start">${steps.map(function(st, i) {
+        const dot = st.on ? "bg-emerald-600 border-emerald-600 text-white" : "bg-white border-slate-300 text-transparent";
+        const line = i < steps.length - 1 ? `<span class="absolute top-[9px] left-1/2 w-full h-0.5 ${i < last ? "bg-emerald-600" : "bg-slate-200"}"></span>` : "";
+        return `<div class="relative flex-1 flex flex-col items-center min-w-0">${line}<span class="relative z-[1] w-5 h-5 rounded-full border-2 ${dot} text-[10px] leading-4 text-center font-extrabold">✓</span>
+          <span class="text-[9px] font-bold mt-0.5 ${st.on ? "text-emerald-800" : "text-slate-400"}">${st.t}</span>${st.on && st.at && i > 0 ? `<span class="text-[8px] text-slate-400">${new Date(st.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>` : ""}</div>`;
+      }).join("")}</div>`;
+    }
+    const REJECT_REASONS = ["Out of stock", "Size not available", "Cannot deliver to this address", "Customer asked to cancel", "Payment problem"];
+    let rejectId = "";
+    function openReject(id) {
+      const o = orders.find(function(x) { return x.id === id; }); if (!o) return;
+      rejectId = id;
+      document.getElementById("rejId").textContent = id;
+      const paid = o.payment_method === "ONLINE" && o.payment_verified;
+      document.getElementById("rejRefundNote").textContent = paid ? " ₹" + o.total_amount + " goes back to the customer automatically (Razorpay)." : (o.payment_method !== "COD" && o.payment_verified ? " Paid by UPI: send the money back yourself." : "");
+      document.getElementById("rejReasons").innerHTML = REJECT_REASONS.map(function(r, i) {
+        return `<label class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5"><input type="radio" name="rejR" value="${escHtml(r)}" ${i === 0 ? "checked" : ""} /> ${escHtml(r)}</label>`;
+      }).join("");
+      document.getElementById("rejectSheet").classList.remove("hidden");
+    }
+    async function doRejectOrder() {
+      const o = orders.find(function(x) { return x.id === rejectId; }); if (!o) return;
+      const reason = (document.querySelector("input[name=rejR]:checked") || {}).value || "";
+      const btn = document.getElementById("rejBtn"); btn.disabled = true; btn.textContent = "⏳ Rejecting…";
+      const res = await payFnAdmin({ action: "cancel", order_id: o.id, by: "owner" });
+      btn.disabled = false; btn.textContent = "✕ Reject order";
+      if (!res.ok) return alert("Could not reject: " + (res.message || ""));
+      await sb.from("sg_orders").update({ cancel_reason: reason }).eq("id", o.id);
+      document.getElementById("rejectSheet").classList.add("hidden");
+      let money = "";
+      if (res.refund === "pending" || res.refund === "processed") money = "\n\nYour payment of ₹" + res.amount + " has been refunded. It usually reaches your account within 48 hours (some banks take up to 5–7 working days).";
+      else if (res.refund === "manual") money = "\n\nWe will send your ₹" + res.amount + " back by UPI.";
+      else if (res.refund === "failed") money = "\n\nYour refund of ₹" + res.amount + " will be sent soon.";
+      const msg = "Hello " + o.customer_name + ",\nSorry, we could not accept your order *" + o.id + "* from *Sagar Garments & Footwear*.\nReason: " + reason + "." + money + "\n\nPlease visit sagargarments.in for other options. 🙏";
+      window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg), "_blank");
+      if (res.refund === "failed") alert("Order rejected, but the refund did not start: " + (res.message || "") + "\nTap Retry refund on the order.");
+      await refreshAll();
+    }
+    let selfShipId = "";
+    function openSelfShip(id) {
+      selfShipId = id;
+      const last = JSON.parse(localStorage.getItem("sg_last_rider") || "{}");
+      document.getElementById("ssId").textContent = id;
+      document.getElementById("ssName").value = last.name || "";
+      document.getElementById("ssPhone").value = last.phone || "";
+      document.getElementById("selfShipSheet").classList.remove("hidden");
+    }
+    async function doSelfShip() {
+      const o = orders.find(function(x) { return x.id === selfShipId; }); if (!o) return;
+      const name = document.getElementById("ssName").value.trim();
+      const phone = document.getElementById("ssPhone").value.replace(/\D/g, "").slice(-10);
+      if (!name) return alert("Enter the delivery boy name.");
+      if (phone.length !== 10) return alert("Enter a 10-digit phone number.");
+      if (o.payment_method !== "COD" && !o.payment_verified && !confirm("Payment is not verified yet. Send anyway?")) return;
+      if (!o.stock_deducted) await deductOrderStock(o);
+      const { error } = await sb.from("sg_orders").update({ status: "Shipped", stock_deducted: true, delivery_mode: "self", delivery_name: name, delivery_phone: phone }).eq("id", o.id);
+      if (error) return alert("Error: " + error.message);
+      localStorage.setItem("sg_last_rider", JSON.stringify({ name: name, phone: phone }));
+      document.getElementById("selfShipSheet").classList.add("hidden");
+      const msg = "Hello " + o.customer_name + ",\nYour *Sagar Garments* order *" + o.id + "* is out for delivery today. 🛵\nDelivery by: *" + name + "* (" + phone + ")" + (o.payment_method === "COD" ? "\nPlease keep ₹" + o.total_amount + " ready (Cash on Delivery)." : "") + "\nThank you!";
+      window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg), "_blank");
+      await refreshAll();
+    }
     async function payFnAdmin(body) {
       const { data, error } = await sb.functions.invoke("sg-pay", { body: body });
       if (error) {
@@ -5757,7 +5963,7 @@ var qrcode = function() {
       return data || { ok: false };
     }
     async function acceptOrder(id) {
-      if (!confirm("Accept this order? After this the customer cannot cancel it from the website.")) return;
+      if (!confirm("Accept this order?\nAfter this the customer cannot cancel it from the website.")) return;
       const { error } = await sb.from("sg_orders").update({ accepted_at: new Date().toISOString() }).eq("id", id).is("accepted_at", null);
       if (error) alert("Error: " + error.message);
       await refreshAll();
@@ -5788,6 +5994,8 @@ var qrcode = function() {
       if (f === "Closed") return isClosed(o);
       if (f === "Pending Payment") return isWaitingPay(o) || (o.payment_method !== "COD" && !o.payment_verified && !isClosed(o) && o.status !== "Delivered");
       if (f === "Confirmed") return o.status === "Confirmed" || o.status === "Accepted" || o.status === "New Order";
+      if (f === "New") return matchesFilter(o, "Confirmed") && !o.accepted_at && (o.payment_method === "COD" || o.payment_verified);
+      if (f === "ToShip") return matchesFilter(o, "Confirmed") && !!o.accepted_at;
       return o.status === f;
     }
 
@@ -5899,7 +6107,8 @@ var qrcode = function() {
     const ORDER_PILLS = [
       { f: "All", t: "All" },
       { f: "Pending Payment", t: "⏳ Payment" },
-      { f: "Confirmed", t: "📦 To ship" },
+      { f: "New", t: "🆕 New" },
+      { f: "ToShip", t: "📦 To ship" },
       { f: "Shipped", t: "🚚 Shipped" },
       { f: "Delivered", t: "✅ Delivered" },
       { f: "Closed", t: "✕ Cancelled" }
@@ -5968,19 +6177,29 @@ var qrcode = function() {
             <button type="button" onclick="restoreExpiredPaid('${id}')" class="owner-only w-full bg-white border border-emerald-400 text-emerald-700 font-extrabold py-2 rounded-xl text-xs">↩ Payment received late • Restore order</button>
           </div>`;
         } else if (!isClosed(o) && matchesFilter(o, "Confirmed")) {
-          next = `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
-            ${o.accepted_at ? `<p class="text-[10px] font-bold text-emerald-700">✓ Accepted ${fmtDate(o.accepted_at)} • customer can no longer cancel</p>` : (isOwner() ? `<button type="button" onclick="acceptOrder('${id}')" class="w-full bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Accept order</button><p class="text-[10px] text-emerald-800">Until you accept, the customer can cancel on the website${o.payment_method === "ONLINE" ? " (money goes back automatically)" : ""}.</p>` : "")}
-            <p class="text-[11px] font-bold text-emerald-900">${isCod ? "Step 1: Confirm on WhatsApp • " : ""}Pack it, print label, enter India Post barcode</p>
-            ${isCod ? `<button type="button" onclick="sendWaCodConfirm('${id}')" class="w-full bg-white border border-emerald-300 text-emerald-800 font-extrabold py-2 rounded-xl text-xs">💬 Ask customer to confirm COD</button>` : ""}
-            ${isOwner() ? `<button type="button" onclick="goTab('indiapost'); ipOpenShip('${id}')" class="w-full bg-[#ff5722] text-white font-extrabold py-2.5 rounded-xl text-sm">📮 Ship with India Post</button>` : ""}
-            ${canShip() ? `<div class="flex gap-1.5">
-              <input id="trk-${id}" type="text" maxlength="13" value="${escHtml(o.tracking_id || "")}" placeholder="Barcode e.g. EB468827991IN" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-sm uppercase" />
-              <button type="button" onclick="saveTracking('${id}')" class="bg-[#1b1f4b] text-white text-xs font-extrabold px-3.5 rounded-xl">🚚 Ship</button>
+          next = !o.accepted_at ? `<div class="bg-sky-50 border border-sky-200 rounded-xl p-3 space-y-2">
+            <p class="text-[11px] font-bold text-sky-900">🆕 New order • Accept or reject${o.payment_method === "ONLINE" ? "" : (isCod ? " • Cash on Delivery" : "")}</p>
+            ${isOwner() ? `<div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="openReject('${id}')" class="bg-white border-2 border-rose-300 text-rose-700 font-extrabold py-2.5 rounded-xl text-sm">✕ Reject</button>
+              <button type="button" onclick="acceptOrder('${id}')" class="bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Accept</button>
+            </div>
+            <p class="text-[10px] text-sky-800">Until you accept, the customer can cancel on the website${o.payment_method === "ONLINE" ? " (money goes back automatically)" : ""}.</p>` : `<p class="text-[10px] text-sky-800">Waiting for the owner to accept.</p>`}
+            ${isCod ? `<button type="button" onclick="sendWaCodConfirm('${id}')" class="w-full bg-white border border-sky-300 text-sky-800 font-extrabold py-2 rounded-xl text-xs">💬 Ask customer to confirm COD</button>` : ""}
+          </div>` : `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
+            <p class="text-[11px] font-bold text-emerald-900">📦 Pack it, then choose how to send</p>
+            ${canShip() ? `<div class="grid grid-cols-2 gap-2">
+              ${isOwner() ? `<button type="button" onclick="goTab('indiapost'); ipOpenShip('${id}')" class="bg-[#ff5722] text-white font-extrabold py-2.5 rounded-xl text-xs">📮 India Post</button>` : `<span></span>`}
+              <button type="button" onclick="openSelfShip('${id}')" class="bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-xs">🛵 Own delivery</button>
+            </div>
+            <div class="flex gap-1.5">
+              <input id="trk-${id}" type="text" maxlength="13" value="${escHtml(o.tracking_id || "")}" placeholder="India Post barcode e.g. EB468827991IN" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs uppercase" />
+              <button type="button" onclick="saveTracking('${id}')" class="bg-white border border-[#1b1f4b] text-[#1b1f4b] text-xs font-extrabold px-3 rounded-xl">🚚 Ship</button>
             </div>` : ""}
+            ${isOwner() ? `<button type="button" onclick="openReject('${id}')" class="text-[11px] font-bold text-rose-600 underline">✕ Cannot send? Reject order</button>` : ""}
           </div>`;
         } else if (o.status === "Shipped") {
           next = `<div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-2">
-            <p class="text-[11px] font-bold text-indigo-900">On the way • Barcode <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>
+            ${o.delivery_mode === "self" ? `<p class="text-[11px] font-bold text-indigo-900">🛵 Out for delivery with ${escHtml(o.delivery_name || "")} • <a href="tel:${escHtml(o.delivery_phone || "")}" class="underline">${escHtml(o.delivery_phone || "")}</a></p>` : `<p class="text-[11px] font-bold text-indigo-900">On the way • Barcode <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>`}
             ${canShip() ? `<button type="button" onclick="chgStatus('${id}', 'Delivered')" class="w-full bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Mark delivered</button>` : ""}
           </div>`;
         } else if (o.status === "Delivered") {
@@ -5997,6 +6216,7 @@ var qrcode = function() {
             <div><p class="font-extrabold text-sm text-[#1b1f4b]">${id}</p><p class="text-[10px] text-slate-400">${fmtDate(o.created_at)}</p></div>
             ${statusBadge(o)}
           </div>
+          ${orderStepsHtml(o)}
           <div class="space-y-2">${itemsHtml}</div>
           <div class="flex items-center justify-between border-t border-slate-100 pt-2">
             <div class="min-w-0"><p class="font-bold truncate">${escHtml(o.customer_name)}</p><p class="text-[11px] text-slate-500 truncate">${escHtml(o.city || "")} ${escHtml(o.pincode || "")}</p></div>
@@ -6412,6 +6632,10 @@ var qrcode = function() {
     function sendWaTracking(id) {
       const o = ipFind(id);
       if (!o) return;
+      if (o.delivery_mode === "self") {
+        const m = "Hello *" + o.customer_name + "*,\nYour *Sagar Garments* order *" + o.id + "* is out for delivery with *" + (o.delivery_name || "") + "* (" + (o.delivery_phone || "") + "). 🛵\nThank you!";
+        return window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(m), "_blank");
+      }
       const trkLine = o.tracking_id
         ? `%0A📮 *India Post Barcode:* ${o.tracking_id}%0A🔗 Track here: https://www.indiapost.gov.in`
         : `%0A📦 Your order is packed and will be dispatched via India Post shortly.`;
