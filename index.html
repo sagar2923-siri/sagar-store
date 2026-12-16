@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="dns-prefetch" href="//gfvyasgyceysfprvxysj.supabase.co">
   <link rel="preconnect" href="https://gfvyasgyceysfprvxysj.supabase.co" crossorigin>
-  <link rel="stylesheet" href="store.css?v=15" />
+  <link rel="stylesheet" href="store.css?v=16" />
   <!-- Device fonts avoid blocking first paint on external font downloads. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -87,6 +87,12 @@
     .otp-shake { animation: otpShake .3s; } @keyframes otpShake { 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
     .co-mini img { width: 2.75rem !important; height: 3.5rem !important; }
     .co-mini #coBagJoin { display: none; }
+    .col-tile { position: relative; flex-shrink: 0; width: 78px; padding: 0; border: 2px solid #e5e5e5; background: #fff; border-radius: 10px; overflow: hidden; }
+    .col-tile img { width: 100%; height: 100px; object-fit: cover; display: block; }
+    .col-tile .col-name { display: block; font-size: 10px; font-weight: 700; color: #404040; padding: 3px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .col-tile.col-on { border-color: #d9a640; }
+    .col-tile .col-tick { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; border-radius: 9999px; background: #d9a640; color: #000; font-size: 11px; font-weight: 800; line-height: 18px; }
+    .col-tile.col-none img { opacity: .4; }
     .card-sw { width: 24px; height: 24px; border-radius: 9999px; overflow: hidden; border: 1.5px solid #3f3f46; padding: 0; flex-shrink: 0; background: #1f1f22; }
     .card-sw img { width: 100%; height: 100%; object-fit: cover; }
     .card-sw.sw-on { border-color: #d9a640; box-shadow: 0 0 0 1.5px #d9a640; }
@@ -2707,8 +2713,8 @@ var qrcode = function() {
       <div id="mOfferLine" class="hidden"></div>
 
       <div id="mColorsBlock" class="space-y-1.5 hidden">
-        <div class="text-xs font-bold text-neutral-700">Select Color:</div>
-        <div id="mColorsList" class="flex flex-wrap gap-1.5"></div>
+        <div class="text-xs font-bold text-neutral-700">Color: <span id="mColorName" class="text-neutral-950"></span></div>
+        <div id="mColorsList" class="flex gap-2 overflow-x-auto pb-1"></div>
       </div>
 
       <div id="mSizesBlock" class="space-y-1.5">
@@ -4375,9 +4381,13 @@ var qrcode = function() {
         return;
       }
       blk.classList.remove("hidden");
+      const nm = document.getElementById("mColorName"); if (nm) nm.textContent = selectedColor || "";
+      const photoOf = function(c) { const v = modalVariants.find(function(x) { return x.color === c && (x.img || (Array.isArray(x.imgs) && x.imgs[0])); }); return v ? (v.img || v.imgs[0]) : ""; };
+      const allPhotos = colors.every(function(c) { return !!photoOf(c); });
       list.innerHTML = colors.map(function(c) {
         const active = c === selectedColor;
         const none = modalVariants.length && !modalVariants.some(function(v) { return v.color === c && Number(v.stock || 0) > 0; });
+        if (allPhotos) return `<button type="button" aria-label="${escHtml(c)}" onclick="selectedColor='${escHtml(c)}';autoPickSize();renderModalColors(${JSON.stringify(colors).replace(/"/g, '&quot;')});syncModalVariantDetails();" class="col-tile ${active ? 'col-on' : ''} ${none ? 'col-none' : ''}"><img src="${escHtml(thumbUrl(photoOf(c)))}" alt="" loading="lazy" />${active ? '<span class="col-tick">✓</span>' : ''}<span class="col-name">${none ? 'Sold out' : escHtml(c)}</span></button>`;
         return `<button type="button" onclick="selectedColor='${escHtml(c)}';autoPickSize();renderModalColors(${JSON.stringify(colors).replace(/"/g, '&quot;')});syncModalVariantDetails();" class="min-w-[44px] px-3.5 py-2.5 text-xs font-bold border transition ${active ? 'bg-neutral-950 text-white border-neutral-950' : 'bg-white text-neutral-700 border-neutral-200'} ${none ? 'line-through opacity-50' : ''}">${escHtml(c)}</button>`;
       }).join("");
     }
