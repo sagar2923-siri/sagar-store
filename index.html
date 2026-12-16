@@ -4715,6 +4715,8 @@ var qrcode = function() {
     function setOnlineState(st, extra) {
       const box = document.getElementById("okOnlineBox"), msg = document.getElementById("okOnlineMsg"), btn = document.getElementById("okOnlineBtn");
       box.classList.remove("hidden");
+      // "Send order on WhatsApp" only after the online payment is done (an unpaid order is not a real order yet)
+      document.getElementById("okWa").classList.toggle("hidden", st !== "paid");
       const amt = onlinePay ? "₹" + onlinePay.total : "";
       if (onlinePay && onlinePay.timeUp && st !== "paid" && st !== "loading") st = "timeup";
       if (st === "timeup") {
@@ -5002,6 +5004,7 @@ var qrcode = function() {
       document.getElementById("okId").textContent = confirmedOrderId;
       document.getElementById("okTotal").textContent = `₹${confirmedTotal} (${payMethod})`;
       const utrRef = (document.getElementById("cUtr").value || "").trim();
+      document.getElementById("okWa").classList.toggle("hidden", payMethod === "ONLINE");
       document.getElementById("okWa").href = waLink(`Order ${confirmedOrderId}\n${itemsSummary}\nTotal: ₹${confirmedTotal} (${payMethod})\n${payMethod === "UPI" && utrRef ? "UPI UTR/Ref: " + utrRef + "\n" : ""}${name}\n${address}\n${city}, ${d.State} - ${pincode}`);
       document.getElementById("cUtr").value = "";
       const upiPay = document.getElementById("okUpiPay");
