@@ -2956,6 +2956,16 @@ var qrcode = function() {
     function initSupabaseClient() {
       if (storeLoadStarted) return;
       storeLoadStarted = true;
+      // An admin (email) login saved here by the old admin page is moved to the admin's own place,
+      // so it is never mistaken for the customer's mobile login.
+      try {
+        const def = "sb-gfvyasgyceysfprvxysj-auth-token";
+        const raw = localStorage.getItem(def);
+        if (raw) {
+          const ss = JSON.parse(raw); const u = ss && (ss.user || (ss.currentSession && ss.currentSession.user));
+          if (u && u.email && !u.phone) { if (!localStorage.getItem("sg-admin-auth")) localStorage.setItem("sg-admin-auth", raw); localStorage.removeItem(def); }
+        }
+      } catch (e) {}
       if (window.supabase && window.supabase.createClient) {
         try {
           sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
