@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=14" />
+  <link rel="stylesheet" href="admin.css?v=15" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -6485,8 +6485,8 @@ var qrcode = function() {
           <div class="flex gap-1.5">
             <a href="tel:${escHtml(o.phone)}" class="${btn}"><span class="text-base">📞</span>Call</a>
             <button type="button" onclick="sendWaOrder('${id}')" class="${btn}"><span class="text-base">💬</span>WhatsApp</button>
-            <button type="button" onclick="printIndiaPostA6('${id}')" class="${btn}"><span class="text-base">🏷️</span>Label</button>
-            <button type="button" onclick="printInvoice('${id}')" class="${btn}"><span class="text-base">🧾</span>Bill</button>
+            ${isClosed(o) ? "" : `<button type="button" onclick="printIndiaPostA6('${id}')" class="${btn}"><span class="text-base">🏷️</span>Label</button>
+            <button type="button" onclick="printInvoice('${id}')" class="${btn}"><span class="text-base">🧾</span>Bill</button>`}
           </div>
           <details class="text-[11px]">
             <summary class="text-slate-500 font-bold cursor-pointer">Address & more options</summary>
@@ -6542,6 +6542,7 @@ var qrcode = function() {
     function printInvoice(id) {
       const o = orders.find(function(x) { return x.id === id; });
       if (!o) return;
+      if (isClosed(o)) { alert("This order is " + o.status.toLowerCase() + ". No bill for it."); return; }
       const its = orderItems(o);
       const itemsSum = its.reduce(function(s, it) { return s + Number(it.price || 0) * (Number(it.qty) || 1); }, 0);
       const extra = Number(o.total_amount || 0) - itemsSum;
@@ -6995,6 +6996,7 @@ var qrcode = function() {
     function printIndiaPostA6(id) {
       const o = ipFind(id);
       if (!o) return;
+      if (!o.__demo && isClosed(o)) { alert("This order is " + o.status.toLowerCase() + ". Do not send a parcel for it."); return; }
       const isCod = o.payment_method === "COD";
       const isVerifiedPrepaid = !isCod && Boolean(o.payment_verified);
       if (!o.__demo && !isCod && !isVerifiedPrepaid) {
