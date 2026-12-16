@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=15" />
+  <link rel="stylesheet" href="admin.css?v=16" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -6235,7 +6235,7 @@ var qrcode = function() {
     function refundLine(o) {
       if (o.status !== "Cancelled") return "";
       const amt = "₹" + (o.refund_amount || o.total_amount);
-      const who = o.cancelled_by === "customer" ? "Cancelled by customer" : (o.cancelled_by === "owner" ? "Cancelled by shop" : "Cancelled");
+      const who = o.cancelled_by === "customer" ? "Cancelled by customer" : (o.cancelled_by === "owner" ? "Cancelled by shop" : (o.cancelled_by === "sold_out" ? "Paid late, item sold out • auto refund" : "Cancelled"));
       let r = "";
       if (o.refund_status === "processed" || o.refund_status === "pending") r = `💸 Refund ${amt} ${o.refund_status === "processed" ? "sent" : "started"} by Razorpay${o.refund_id ? ` • <span class="font-mono">${escHtml(o.refund_id)}</span>` : ""}`;
       else if (o.refund_status === "failed") r = `⚠️ Refund ${amt} FAILED${o.refund_note ? ": " + escHtml(o.refund_note) : ""}`;
@@ -6312,9 +6312,10 @@ var qrcode = function() {
       const o = orders.find(function(x) { return String(x.id) === String(id); });
       if (!o) return;
       if (!(await askSheet("Customer paid after the order expired?\nCheck ₹" + o.total_amount + " arrived in your bank / UPI app. The order will be restored and stock reduced again.", { ok: "Restore order" }))) return;
-      await deductOrderStock(o);
-      const { error } = await sb.from("sg_orders").update({ status: "Confirmed", payment_verified: true, stock_deducted: true, stock_restored: false, reservation_expires_at: null }).eq("id", id);
-      if (error) alert("Error: " + error.message); else alert("✅ Order restored. Pack and ship it.");
+      // server checks stock first (the last piece may have sold to someone else)
+      const { error } = await sb.rpc("sg_restore_late_paid", { p_order_id: id });
+      if (error && /SOLD_OUT/.test(error.message || "")) alert("❌ Some items are sold out now, so this order can't be restored.\nPlease refund ₹" + o.total_amount + " to the customer.");
+      else if (error) alert("Error: " + error.message); else alert("✅ Order restored. Pack and ship it.");
       await refreshAll();
     }
 
@@ -6431,7 +6432,7 @@ var qrcode = function() {
           </div>`;
         } else if (o.status === "Expired" && !isCod) {
           next = `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-            <p class="text-[11px] font-bold ${o.payment_verified ? "text-emerald-800" : "text-slate-700"}">${o.payment_verified ? "💳 Paid online AFTER the 30-min hold ended (stock was returned). Restore it to ship." : "Not paid in 30 min, so it was cancelled and stock returned. Customer paid late?"}</p>
+            <p class="text-[11px] font-bold ${o.payment_verified ? "text-emerald-800" : "text-slate-700"}">${o.payment_verified ? "💳 Paid AFTER the hold ended (stock was returned). Restore it to ship." : "Not paid in time, so it was cancelled and stock returned. Customer paid late?"}</p>
             <button type="button" onclick="restoreExpiredPaid('${id}')" class="owner-only w-full bg-white border border-emerald-400 text-emerald-700 font-extrabold py-2 rounded-xl text-xs">↩ Payment received late • Restore order</button>
           </div>`;
         } else if (!isClosed(o) && matchesFilter(o, "Confirmed")) {

@@ -4709,6 +4709,7 @@ var qrcode = function() {
     function setCartStep(step) {
       const co = step === "checkout";
       if (co && !coList().length) return;
+      if (co && !buyNowItem && bagProblems().length) { renderCartDrawer(); alert("Some items in your bag are out of stock. Please remove them to continue."); return; }
       document.getElementById("cartBagPart").classList.toggle("hidden", co);
       document.getElementById("cartBagFoot").classList.toggle("hidden", co || !cart.length);
       document.getElementById("cartCheckoutPart").classList.toggle("hidden", !co);
@@ -4844,6 +4845,15 @@ var qrcode = function() {
       // "Send order on WhatsApp" only after the online payment is done (an unpaid order is not a real order yet)
       document.getElementById("okWa").classList.toggle("hidden", st !== "paid");
       const amt = onlinePay ? "₹" + onlinePay.total : "";
+      if (st === "soldout") {
+        if (onlinePay) onlinePay.soldOut = true;
+        document.getElementById("okOnlineTimer").classList.add("hidden");
+        msg.textContent = "😔 " + (extra || "Sorry, this item sold out while you were paying. Your full money is being refunded.");
+        btn.classList.add("hidden");
+        document.getElementById("okUpiNote").classList.add("hidden");
+        return;
+      }
+      if (onlinePay && onlinePay.soldOut) return;
       if (onlinePay && onlinePay.timeUp && st !== "paid" && st !== "loading") st = "timeup";
       if (st === "timeup") {
         msg.textContent = "⏰ Time over. Payment was not completed in 5 minutes, so no order was made. Please try again.";
@@ -4894,8 +4904,9 @@ var qrcode = function() {
       const { data, error } = await sb.functions.invoke("sg-pay", { body: body });
       if (error) {
         let msg = "";
-        try { const j = await error.context.json(); msg = j && j.message; } catch (e) {}
-        return { ok: false, message: msg || "Could not reach the payment server." };
+        let j = null;
+        try { j = await error.context.json(); msg = j && j.message; } catch (e) {}
+        return Object.assign({}, j || {}, { ok: false, message: msg || "Could not reach the payment server." });
       }
       return data || { ok: false };
     }
@@ -4941,6 +4952,7 @@ var qrcode = function() {
           setOnlineState("loading");
           const v = await payFn({ action: "verify", order_id: onlinePay.orderId, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature });
           if (v.ok) setOnlineState("paid");
+          else if (v.sold_out) setOnlineState("soldout", v.message);
           else setOnlineState("failed", "If money was deducted, it will be confirmed automatically in a few minutes. Otherwise tap below.");
         }
       });
@@ -4957,12 +4969,40 @@ var qrcode = function() {
       renderCartDrawer();
     }
 
+    // live stock for a bag item (from the latest product list); null when unknown
+    function bagStockLeft(item) {
+      const p = allProducts.find(function(x) { return String(x.id) === String(item.id); });
+      if (!p) return null;
+      const vs = parseArr(p.variants_json, []);
+      if (vs.length) { const v = vs.find(function(x) { return String(x.sku || "") === String(item.sku || ""); }); return v ? Number(v.stock || 0) : 0; }
+      return Number(p.stock || 0);
+    }
+    function bagProblems() { return cart.filter(function(it) { const l = bagStockLeft(it); return l !== null && l < Number(it.qty); }); }
+    function removeCartItem(idx) { cart.splice(idx, 1); updateCartBadge(); renderCartDrawer(); }
     function renderCartDrawer() {
       const list = document.getElementById("cartItemsList");
       if (!cart.length) {
         list.innerHTML = `<div class="text-center text-neutral-400 py-4">Your bag is empty.</div>`;
       } else {
         list.innerHTML = cart.map(function(item, idx) {
+          const left = bagStockLeft(item);
+          if (left !== null && left < Number(item.qty)) {
+            return `
+            <div class="flex items-center justify-between gap-2 bg-rose-50 border border-rose-200 p-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img ${thumbAttrs(item.img || 'https://placehold.co/80x80')} class="w-11 h-11 object-cover bg-white border flex-shrink-0 opacity-50" />
+                <div class="min-w-0">
+                  <div class="font-bold text-neutral-900 truncate">${escHtml(item.name)}</div>
+                  <div class="text-[11px] text-neutral-500">${escHtml(item.variant)} • ₹${item.price}</div>
+                  <div class="text-[11px] font-extrabold text-rose-700">${left <= 0 ? "Out of stock" : "Only " + left + " left"}</div>
+                </div>
+              </div>
+              <div class="flex flex-col items-end gap-1 flex-shrink-0">
+                ${left > 0 ? `<button type="button" onclick="cart[${idx}].qty=${left};updateCartBadge();renderCartDrawer()" class="text-[11px] font-bold border border-neutral-300 bg-white px-2 py-1">Keep ${left}</button>` : ""}
+                <button type="button" onclick="removeCartItem(${idx})" class="text-[11px] font-bold text-rose-700 underline">Remove</button>
+              </div>
+            </div>`;
+          }
           return `
             <div class="flex items-center justify-between gap-2 bg-neutral-50 border border-neutral-200 p-2.5">
               <div class="flex items-center gap-2.5 min-w-0">
