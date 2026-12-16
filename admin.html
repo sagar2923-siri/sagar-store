@@ -6432,7 +6432,7 @@ var qrcode = function() {
           </div>`;
         } else if (o.status === "Expired" && !isCod) {
           next = `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-            <p class="text-[11px] font-bold ${o.payment_verified ? "text-emerald-800" : "text-slate-700"}">${o.payment_verified ? "💳 Paid AFTER the hold ended (stock was returned). Restore it to ship." : "Not paid in 30 min, so it was cancelled and stock returned. Customer paid late?"}</p>
+            <p class="text-[11px] font-bold ${o.payment_verified ? "text-emerald-800" : "text-slate-700"}">${o.payment_verified ? "💳 Paid AFTER the hold ended (stock was returned). Restore it to ship." : "Not paid in time, so it was cancelled and stock returned. Customer paid late?"}</p>
             <button type="button" onclick="restoreExpiredPaid('${id}')" class="owner-only w-full bg-white border border-emerald-400 text-emerald-700 font-extrabold py-2 rounded-xl text-xs">↩ Payment received late • Restore order</button>
           </div>`;
         } else if (!isClosed(o) && matchesFilter(o, "Confirmed")) {
