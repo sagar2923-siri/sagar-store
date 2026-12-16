@@ -4726,6 +4726,12 @@ var qrcode = function() {
     }
     function setOnlineState(st, extra) {
       const box = document.getElementById("okOnlineBox"), msg = document.getElementById("okOnlineMsg"), btn = document.getElementById("okOnlineBtn");
+      // Razorpay uses the phone's Back history; when the customer exits it, that Back would also close our payment screen.
+      // Keep the payment screen (Try Payment Again + timer) on top.
+      if (st !== "loading") {
+        const keep = function() { if (onlinePay) document.getElementById("successModal").classList.remove("hidden"); };
+        keep(); setTimeout(keep, 400); setTimeout(keep, 1200);
+      }
       box.classList.remove("hidden");
       // "Send order on WhatsApp" only after the online payment is done (an unpaid order is not a real order yet)
       document.getElementById("okWa").classList.toggle("hidden", st !== "paid");
