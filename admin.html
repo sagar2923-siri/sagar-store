@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=16" />
+  <link rel="stylesheet" href="admin.css?v=17" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -2820,30 +2820,43 @@ var qrcode = function() {
 
           <!-- Step 2: details -->
           <div class="space-y-2 text-xs">
-            <p class="text-xs font-extrabold text-[#ff5722]">Step 2: Name &amp; price</p>
+            <p class="text-xs font-extrabold text-[#ff5722]">Step 2: Brand, name &amp; price</p>
+            <!-- Brand -> Model: pick from lists, no typing -->
+            <div id="bmBox" class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-[11px] font-extrabold text-[#1b1f4b]">1. Brand</p>
+                <button type="button" id="bmEditBtn" onclick="bmToggleEdit()" class="text-[10px] font-bold text-slate-500 underline">Edit list</button>
+              </div>
+              <div id="bmBrands" class="flex flex-wrap gap-1.5"></div>
+              <div id="bmNewBrand" class="hidden flex gap-1.5">
+                <input id="bmBrandName" type="text" autocomplete="off" placeholder="New brand name (e.g. Jockey)" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
+                <button type="button" onclick="bmSaveBrand()" class="bg-[#1b1f4b] text-white text-xs font-extrabold px-3 rounded-lg">Save</button>
+                <button type="button" onclick="bmShow('bmNewBrand', false)" class="text-slate-500 text-sm font-bold px-1">✕</button>
+              </div>
+              <div id="bmModelWrap" class="hidden space-y-1.5 pt-1 border-t border-amber-200">
+                <p class="text-[11px] font-extrabold text-[#1b1f4b]">2. Model <span class="font-medium text-slate-500">of <span id="bmBrandLbl"></span></span></p>
+                <div id="bmModels" class="flex flex-wrap gap-1.5"></div>
+                <div id="bmNewModel" class="hidden space-y-1.5">
+                  <input id="bmModelName" type="text" autocomplete="off" placeholder="Model name (e.g. Track Pant)" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
+                  <div class="flex gap-1.5">
+                    <select id="bmModelCat" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-lg px-2 py-2 text-sm"></select>
+                    <button type="button" onclick="bmSaveModel()" class="bg-[#1b1f4b] text-white text-xs font-extrabold px-3 rounded-lg">Save</button>
+                    <button type="button" onclick="bmShow('bmNewModel', false)" class="text-slate-500 text-sm font-bold px-1">✕</button>
+                  </div>
+                </div>
+              </div>
+              <p id="bmHint" class="text-[10px] text-slate-600"></p>
+              <input id="pBrand" type="hidden" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Category <span class="font-medium">(filled by the model, change if needed)</span></label>
+              <select id="pCat" onchange="onCategoryChanged()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2.5 text-sm">
+                <option value="T-Shirts">T-Shirts</option>
+              </select>
+            </div>
             <div>
               <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Product name *</label>
               <input id="pName" type="text" placeholder="e.g. Slim Fit Check Shirt" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Brand</label>
-                <input id="pBrand" type="text" list="brandList" autocomplete="off" placeholder="Type or pick" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
-                <datalist id="brandList"></datalist>
-                <div id="brandChips" class="flex flex-wrap gap-1 mt-1"></div>
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Category</label>
-                <select id="pCat" onchange="onCategoryChanged()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2.5 text-sm">
-                  <option value="T-Shirts">T-Shirts</option>
-                  <option value="Shirts">Shirts</option>
-                  <option value="Trackpants & Joggers">Trackpants & Joggers</option>
-                  <option value="Jeans & Cargos">Jeans & Cargos</option>
-                  <option value="Vests & Innerwear">Vests & Innerwear</option>
-                  <option value="Jackets & Rainwear">Jackets & Rainwear</option>
-                  <option value="Footwear">Footwear</option>
-                </select>
-              </div>
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
@@ -4917,7 +4930,7 @@ var qrcode = function() {
     // =========================================================
     let addMode = localStorage.getItem("sg_add_mode") || "quick";
     const SIZE_SETS = {
-      clothing: ["XS", "S", "M", "L", "XL", "XXL", "3XL", "Free Size"],
+      clothing: ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL", "Free Size"],
       waist: ["26", "28", "30", "32", "34", "36", "38", "40", "42"],
       foot: ["5", "6", "7", "8", "9", "10", "11", "12"]
     };
@@ -4970,17 +4983,8 @@ var qrcode = function() {
       sel.innerHTML = cats.map(function(c) { return `<option value="${escHtml(c)}">${escHtml(c)}</option>`; }).join("") + `<option value="__new">＋ New category…</option>`;
       sel.value = cats.indexOf(cur) !== -1 ? cur : (localStorage.getItem("sg_last_cat") || cats[0]);
       if (!sel.value) sel.value = cats[0];
-      // brands: used before + website brand list
-      const brands = [];
-      products.map(function(p) { return p.brand; }).concat((topBrands || []).map(function(b) { return b.name; }))
-        .forEach(function(b) { b = String(b || "").trim(); if (b && b !== "Sagar" && brands.indexOf(b) === -1) brands.push(b); });
-      document.getElementById("brandList").innerHTML = brands.map(function(b) { return `<option value="${escHtml(b)}"></option>`; }).join("");
-      const recent = []; products.slice().sort(function(a, b) { return String(b.created_at || "").localeCompare(String(a.created_at || "")); })
-        .forEach(function(p) { const b = String(p.brand || "").trim(); if (b && b !== "Sagar" && recent.indexOf(b) === -1) recent.push(b); });
-      document.getElementById("brandChips").innerHTML = recent.slice(0, 4).map(function(b) {
-        return `<button type="button" onclick="document.getElementById('pBrand').value=this.textContent" class="text-[10px] font-bold bg-white border border-slate-200 rounded-full px-2 py-0.5">${escHtml(b)}</button>`;
-      }).join("");
       if (!document.getElementById("pBrand").value) document.getElementById("pBrand").value = localStorage.getItem("sg_last_brand") || "";
+      bmModel = ""; bmRender();
       renderTplChips();
       renderSizeChips();
       renderPhotoGroups();
@@ -5003,6 +5007,7 @@ var qrcode = function() {
       const sel = document.getElementById("pCat");
       if (t.cat) { if (!Array.from(sel.options).some(function(o) { return o.value === t.cat; })) sel.insertAdjacentHTML("afterbegin", `<option value="${escHtml(t.cat)}">${escHtml(t.cat)}</option>`); sel.value = t.cat; }
       if (t.brand) document.getElementById("pBrand").value = t.brand;
+      bmModel = ""; bmRender();
       if (t.price) document.getElementById("pPrice").value = t.price;
       if (t.mrp) document.getElementById("pMrp").value = t.mrp;
       if (t.desc) document.getElementById("pDesc").value = t.desc;
@@ -5040,6 +5045,145 @@ var qrcode = function() {
       const r = await sb.from("sg_settings").update({ design_json: d }).eq("id", 1);
       if (r.error) return alert("Error: " + r.error.message);
       settingsData.design_json = d; renderTplChips(); toastMsg(okMsg);
+    }
+
+    // ----- Brand -> Model lists (kept in sg_settings.design_json.catalog; no typing when adding a product) -----
+    // catalog = { brands: [ { name, models: [ { name, cat, d: {last price, mrp, sizes, desc, parcel, chart} } ] } ] }
+    let bmModel = "", bmEdit = false, bmAutoName = "";
+    function bmKey(x) { return String(x || "").trim().toLowerCase().replace(/[^a-z0-9]/g, ""); }
+    function bmCatalog() {
+      const c = designNow().catalog;
+      if (c && Array.isArray(c.brands)) return c;
+      // first time: start from brands already used on products and on the website brand list
+      const brands = [];
+      products.map(function(p) { return p.brand; }).concat((topBrands || []).map(function(b) { return b.name; }))
+        .forEach(function(b) { b = String(b || "").trim(); if (b && b !== "Sagar" && !brands.some(function(x) { return bmKey(x.name) === bmKey(b); })) brands.push({ name: b, models: [] }); });
+      return { brands: brands };
+    }
+    function bmFindBrand(cat, name) { return cat.brands.find(function(b) { return bmKey(b.name) === bmKey(name); }); }
+    function bmShow(id, on) { document.getElementById(id).classList.toggle("hidden", !on); if (on) { const i = document.querySelector("#" + id + " input"); if (i) { i.value = ""; i.focus(); } } }
+    function bmChip(label, on, click, del) {
+      return `<span class="inline-flex items-center rounded-full border text-xs font-extrabold ${on ? "bg-[#1b1f4b] text-white border-[#1b1f4b]" : "bg-white text-slate-700 border-slate-300"}">
+        <button type="button" onclick="${click}" class="px-3 py-1.5">${escHtml(label)}</button>${bmEdit && del ? `<button type="button" onclick="${del}" class="pr-2.5 text-rose-500" title="Remove">✕</button>` : ""}</span>`;
+    }
+    function bmRender() {
+      const cat = bmCatalog();
+      const cur = document.getElementById("pBrand").value.trim();
+      const br = bmFindBrand(cat, cur);
+      document.getElementById("bmBrands").innerHTML = cat.brands.map(function(b, i) {
+        return bmChip(b.name, br === b, "bmPickBrand(" + i + ")", "bmRemoveBrand(" + i + ")");
+      }).join("") + (cur && !br ? bmChip(cur, true, "", "") : "")
+        + `<button type="button" onclick="bmShow('bmNewBrand', true)" class="px-3 py-1.5 rounded-full text-xs font-bold border border-dashed border-slate-400 text-slate-600 bg-white">＋ New brand</button>`;
+      document.getElementById("bmModelWrap").classList.toggle("hidden", !cur);
+      document.getElementById("bmBrandLbl").textContent = cur;
+      const models = (br && br.models) || [];
+      document.getElementById("bmModels").innerHTML = models.map(function(m, i) {
+        return bmChip(m.name, bmKey(m.name) === bmKey(bmModel), "bmPickModel(" + i + ")", "bmRemoveModel(" + i + ")");
+      }).join("") + `<button type="button" onclick="bmNewModel()" class="px-3 py-1.5 rounded-full text-xs font-bold border border-dashed border-slate-400 text-slate-600 bg-white">＋ New model</button>`;
+      document.getElementById("bmEditBtn").textContent = bmEdit ? "Done" : "Edit list";
+      document.getElementById("bmHint").textContent = !cur ? "Tap a brand. Add a brand only once, then just tap it."
+        : !bmModel ? (models.length ? "Tap the model. Category, sizes and last price fill automatically." : "Add this brand's models once (T-Shirt, Track Pant, Shorts…).")
+        : "✓ " + cur + " • " + bmModel + " filled. Check the price, then add stock.";
+    }
+    function bmToggleEdit() { bmEdit = !bmEdit; bmRender(); }
+    function bmPickBrand(i) {
+      const b = bmCatalog().brands[i]; if (!b) return;
+      document.getElementById("pBrand").value = b.name; bmModel = ""; bmRender();
+    }
+    function bmNewModel() {
+      const sel = document.getElementById("bmModelCat");
+      sel.innerHTML = Array.from(document.getElementById("pCat").options).filter(function(o) { return o.value !== "__new"; })
+        .map(function(o) { return `<option value="${escHtml(o.value)}">${escHtml(o.value)}</option>`; }).join("");
+      sel.value = document.getElementById("pCat").value;
+      bmShow("bmNewModel", true);
+    }
+    async function bmWrite(cat, quiet) {
+      const { data, error } = await sb.from("sg_settings").select("design_json").eq("id", 1).single();
+      if (error) { if (!quiet) alert("❌ Could not save the list: " + error.message); return false; }
+      const d = Object.assign({}, (data && data.design_json) || {}, { catalog: cat });
+      const r = await sb.from("sg_settings").update({ design_json: d }).eq("id", 1).select("id");
+      if (r.error || !r.data || !r.data.length) { if (!quiet) alert("❌ The list was not saved (only the owner can change it). It is used for this product only."); return false; }
+      settingsData.design_json = d; return true;
+    }
+    async function bmSaveBrand() {
+      const name = document.getElementById("bmBrandName").value.trim().replace(/\s+/g, " ");
+      if (!name) return document.getElementById("bmBrandName").focus();
+      const cat = JSON.parse(JSON.stringify(bmCatalog()));
+      const have = bmFindBrand(cat, name);
+      document.getElementById("pBrand").value = have ? have.name : name; bmModel = "";
+      bmShow("bmNewBrand", false);
+      if (!have) { cat.brands.push({ name: name, models: [] }); if (await bmWrite(cat)) toastMsg("✓ Brand " + name + " saved"); }
+      bmRender();
+    }
+    async function bmSaveModel() {
+      const name = document.getElementById("bmModelName").value.trim().replace(/\s+/g, " ");
+      if (!name) return document.getElementById("bmModelName").focus();
+      const catName = document.getElementById("bmModelCat").value;
+      const cat = JSON.parse(JSON.stringify(bmCatalog()));
+      const brand = document.getElementById("pBrand").value.trim();
+      let br = bmFindBrand(cat, brand);
+      if (!br) { br = { name: brand, models: [] }; cat.brands.push(br); }
+      br.models = br.models || [];
+      let m = br.models.find(function(x) { return bmKey(x.name) === bmKey(name); });
+      if (!m) { m = { name: name, cat: catName }; br.models.push(m); } else m.cat = catName;
+      bmShow("bmNewModel", false);
+      if (await bmWrite(cat)) toastMsg("✓ Model " + name + " saved");
+      bmApplyModel(m);
+    }
+    function bmPickModel(i) {
+      const br = bmFindBrand(bmCatalog(), document.getElementById("pBrand").value);
+      const m = br && br.models && br.models[i]; if (m) bmApplyModel(m);
+    }
+    // Fill the form from the model: category, sizes, parcel, size chart, last price. Never overwrites what was typed.
+    function bmApplyModel(m) {
+      bmModel = m.name;
+      const val = function(id) { return document.getElementById(id).value.trim(); };
+      const setIfEmpty = function(id, v) { if (v != null && v !== "" && !val(id)) document.getElementById(id).value = v; };
+      const sel = document.getElementById("pCat");
+      if (m.cat) { if (!Array.from(sel.options).some(function(o) { return o.value === m.cat; })) sel.insertAdjacentHTML("afterbegin", `<option value="${escHtml(m.cat)}">${escHtml(m.cat)}</option>`); sel.value = m.cat; }
+      const d = m.d || {};
+      const tpl = BUILTIN_TEMPLATES.find(function(t) { return t.cat === m.cat; }) || {};
+      const brand = val("pBrand");
+      const auto = (brand + " " + m.name).trim();
+      if (!val("pName") || val("pName") === bmAutoName) { document.getElementById("pName").value = auto; bmAutoName = auto; }
+      setIfEmpty("pPrice", d.price); setIfEmpty("pMrp", d.mrp); setIfEmpty("pDesc", d.desc);
+      if (!val("vSizes")) document.getElementById("vSizes").value = d.sizes || tpl.sizes || "";
+      const parcel = d.weight ? d : tpl;
+      if (parcel.weight) { document.getElementById("pWeight").value = parcel.weight; document.getElementById("pDimL").value = parcel.l || 25; document.getElementById("pDimB").value = parcel.b || 20; document.getElementById("pDimH").value = parcel.h || 4; }
+      if (d.chart) chartLoad("p", d.chart);
+      else if (tpl.cols && tpl.cols.length && !(chartState.p && chartState.p.rows && chartState.p.rows.length)) { chartState.p = { cols: tpl.cols.slice(), rows: [] }; chartFillSizesQuiet(); }
+      renderSizeChips(); refreshDraftVariants(); bmRender();
+      toastMsg("✓ " + auto + (d.price ? " • last price ₹" + d.price : ""));
+    }
+    async function bmRemoveBrand(i) {
+      const cat = JSON.parse(JSON.stringify(bmCatalog())); const b = cat.brands[i]; if (!b) return;
+      if (!await askSheet("Remove brand " + b.name + " from the list?\n\nProducts already added are not changed.", { title: "Remove brand", ok: "Remove", danger: true })) return;
+      cat.brands.splice(i, 1);
+      if (bmKey(document.getElementById("pBrand").value) === bmKey(b.name)) { document.getElementById("pBrand").value = ""; bmModel = ""; }
+      if (await bmWrite(cat)) toastMsg("Brand removed"); bmRender();
+    }
+    async function bmRemoveModel(i) {
+      const cat = JSON.parse(JSON.stringify(bmCatalog())); const br = bmFindBrand(cat, document.getElementById("pBrand").value);
+      const m = br && br.models && br.models[i]; if (!m) return;
+      if (!await askSheet("Remove model " + m.name + " from " + br.name + "?\n\nProducts already added are not changed.", { title: "Remove model", ok: "Remove", danger: true })) return;
+      br.models.splice(i, 1); if (bmKey(bmModel) === bmKey(m.name)) bmModel = "";
+      if (await bmWrite(cat)) toastMsg("Model removed"); bmRender();
+    }
+    // After a product is saved: remember brand + model and its last price, sizes, details, parcel and size chart (quietly).
+    async function bmLearn(payload, sizes) {
+      try {
+        const brand = String(payload.brand || "").trim(); if (!brand || brand === "Sagar") return;
+        const cat = JSON.parse(JSON.stringify(bmCatalog()));
+        let br = bmFindBrand(cat, brand); if (!br) { br = { name: brand, models: [] }; cat.brands.push(br); }
+        br.models = br.models || [];
+        if (bmModel) {
+          let m = br.models.find(function(x) { return bmKey(x.name) === bmKey(bmModel); });
+          if (!m) { m = { name: bmModel }; br.models.push(m); }
+          m.cat = payload.category || m.cat;
+          m.d = { price: payload.price, mrp: payload.mrp, sizes: sizes, desc: payload.description || "", weight: payload.weight_g, l: payload.dim_l, b: payload.dim_b, h: payload.dim_h, chart: payload.size_chart || "" };
+        }
+        await bmWrite(cat, true);
+      } catch (e) { /* the list is only a helper; never block saving a product */ }
     }
 
     function onCategoryChanged() {
@@ -5196,7 +5340,7 @@ var qrcode = function() {
         const cats = Array.from(document.getElementById("pCat").options).map(function(o) { return o.value; }).filter(function(v) { return v !== "__new"; });
         const r = await callAi({ action: "product", image_url: url, categories: cats, hint: document.getElementById("pName").value.trim() });
         if (r.name) document.getElementById("pName").value = r.name;
-        if (r.brand) document.getElementById("pBrand").value = r.brand;
+        if (r.brand) { document.getElementById("pBrand").value = r.brand; bmRender(); }
         if (r.category && cats.indexOf(r.category) !== -1) { document.getElementById("pCat").value = r.category; renderSizeChips(); }
         if (r.weight_g > 0) document.getElementById("pWeight").value = Math.round(r.weight_g);
         msg.textContent = "✅ Filled by AI. Please check, then add price & sizes." + (r.note ? " " + r.note : "");
@@ -5229,6 +5373,7 @@ var qrcode = function() {
       document.getElementById("pName").value = "";
       document.getElementById("pName").placeholder = "New name (copied from: " + p.name + ")";
       document.getElementById("pBrand").value = p.brand || "";
+      bmModel = ""; bmRender();
       document.getElementById("pPrice").value = p.price || "";
       document.getElementById("pMrp").value = p.mrp || "";
       document.getElementById("pDesc").value = p.description || "";
@@ -5269,6 +5414,7 @@ var qrcode = function() {
       document.getElementById("pStockEach").value = "";
       document.getElementById("pWeight").value = 300; document.getElementById("pDimL").value = 25; document.getElementById("pDimB").value = 20; document.getElementById("pDimH").value = 4;
       document.getElementById("pBrand").value = localStorage.getItem("sg_last_brand") || "";
+      bmModel = ""; bmRender();
       const sel = document.getElementById("pCat"); const lc = localStorage.getItem("sg_last_cat");
       if (lc && Array.from(sel.options).some(function(o) { return o.value === lc; })) sel.value = lc;
       chartClear("p");
@@ -5354,6 +5500,7 @@ var qrcode = function() {
         if (error) return alert("Supabase Error: " + error.message);
         if (brand) localStorage.setItem("sg_last_brand", brand);
         if (cat) localStorage.setItem("sg_last_cat", cat);
+        bmLearn(payload, document.getElementById("vSizes").value);
         document.getElementById("savedWhat").textContent = name + " • ₹" + basePrice + " • " + totalStock + " in stock";
         document.getElementById("savedSheet").classList.remove("hidden");
         refreshAll();
@@ -6764,7 +6911,7 @@ var qrcode = function() {
         const cats = Array.from(document.getElementById("pCat").options).map(function(o) { return o.value; });
         const r = await callAi({ action: "product", image_url: url, categories: cats, hint: document.getElementById("pName").value.trim() });
         if (r.name) document.getElementById("pName").value = r.name;
-        if (r.brand) document.getElementById("pBrand").value = r.brand;
+        if (r.brand) { document.getElementById("pBrand").value = r.brand; bmRender(); }
         if (r.category && cats.indexOf(r.category) !== -1) document.getElementById("pCat").value = r.category;
         if (r.weight_g > 0) document.getElementById("pWeight").value = Math.round(r.weight_g);
         const colours = Array.isArray(r.colors) ? r.colors.join(", ") : "";
