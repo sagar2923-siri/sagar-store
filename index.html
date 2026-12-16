@@ -4739,6 +4739,7 @@ var qrcode = function() {
       }
       if (st === "paid") {
         if (onlinePay) onlinePay.paid = true;
+        if (onlinePay && onlinePay.clearBag) { onlinePay.clearBag = false; cart = []; updateCartBadge(); try { renderCartDrawer(); } catch (e) {} }
         document.getElementById("okOnlineTimer").classList.add("hidden");
         msg.textContent = "✅ Payment of " + amt + " received. Your order is confirmed!";
         document.getElementById("okHead").textContent = "Order placed";
@@ -5018,7 +5019,9 @@ var qrcode = function() {
       fillFields("p");
       if (payMethod !== "ONLINE") store("sg_my_orders", [{ id: confirmedOrderId, total: confirmedTotal, pay: payMethod, items: itemsSummary, date: new Date().toLocaleDateString("en-IN") }].concat(load("sg_my_orders", [])).slice(0, 20));
 
-      if (buyNowItem) buyNowItem = null; else cart = [];
+      // Online: keep the bag until the money arrives (a customer who leaves without paying keeps their bag).
+      const bagUsed = !buyNowItem;
+      if (buyNowItem) buyNowItem = null; else if (payMethod !== "ONLINE") cart = [];
       appliedCouponPct = 0;
       document.getElementById("couponInput").value = "";
       document.getElementById("couponFeedback").textContent = "";
@@ -5046,7 +5049,7 @@ var qrcode = function() {
         const note = document.getElementById("okUpiNote");
         note.textContent = "Pay within 5 minutes. If payment fails, tap Try Payment Again.";
         note.classList.remove("hidden");
-        onlinePay = { orderId: confirmedOrderId, name: name, phone: phone, total: confirmedTotal, deadline: Date.now() + ONLINE_PAY_MS };
+        onlinePay = { orderId: confirmedOrderId, name: name, phone: phone, total: confirmedTotal, deadline: Date.now() + ONLINE_PAY_MS, clearBag: bagUsed };
         setOnlineState("pending");
         startOnlineTimer();
         openLayer("successModal");
