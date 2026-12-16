@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="dns-prefetch" href="//gfvyasgyceysfprvxysj.supabase.co">
   <link rel="preconnect" href="https://gfvyasgyceysfprvxysj.supabase.co" crossorigin>
-  <link rel="stylesheet" href="store.css?v=12" />
+  <link rel="stylesheet" href="store.css?v=13" />
   <!-- Device fonts avoid blocking first paint on external font downloads. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -85,6 +85,8 @@
     .otp-box { width: 2.9rem; height: 3.4rem; text-align: center; font-size: 1.4rem; font-weight: 700; border: 2px solid #d4d4d4; border-radius: 0.75rem; outline: none; }
     .otp-box:focus { border-color: #f97316; }
     .otp-shake { animation: otpShake .3s; } @keyframes otpShake { 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+    .co-mini img { width: 2.75rem !important; height: 3.5rem !important; }
+    .co-mini #coBagJoin { display: none; }
   </style>
 <script>
 //---------------------------------------------------------------------
@@ -2772,7 +2774,7 @@ var qrcode = function() {
     <div class="bg-white w-full sm:max-w-lg h-[100dvh] sm:h-auto max-h-[100dvh] sm:max-h-[92vh] overflow-y-auto p-5 space-y-4">
       <div class="flex items-center justify-between border-b pb-2.5">
         <div class="flex items-center gap-2">
-          <button type="button" id="cartBackBtn" onclick="setCartStep('bag')" class="hidden text-sm font-bold">‹</button>
+          <button type="button" id="cartBackBtn" onclick="cartBack()" class="hidden text-sm font-bold">‹</button>
           <h3 id="cartTitle" class="text-base font-bold text-neutral-950">My Bag</h3>
         </div>
         <button type="button" onclick="closeCartDrawer()" class="w-8 h-8  bg-neutral-100 font-bold text-xs">✕</button>
@@ -2811,6 +2813,13 @@ var qrcode = function() {
         <div id="coItems" class="space-y-2"></div>
         <div id="coBagJoin" class="hidden"></div>
       </div>
+      <div id="coReviewPart" class="space-y-3">
+        <div id="coSumSlot"></div>
+        <div class="sticky bottom-0 bg-white pt-2 pb-1">
+          <button type="button" onclick="setCoStep('pay')" class="w-full bg-neutral-950 hover:bg-neutral-800 text-white font-bold py-3.5 rounded-full text-sm shadow-lg">Confirm Order &amp; Continue <span id="coReviewAmt"></span></button>
+        </div>
+      </div>
+      <div id="coPayPart" class="hidden space-y-4">
       <!-- STEP 1: MOBILE -->
       <div class="border border-neutral-200 rounded-xl p-3 space-y-2 text-xs">
         <h4 class="font-bold text-sm text-neutral-950"><span class="inline-flex w-5 h-5 rounded-full bg-neutral-950 text-white text-[11px] items-center justify-center mr-1">1</span> Mobile Number</h4>
@@ -2869,11 +2878,11 @@ var qrcode = function() {
         </div>
       </div>
 
-      <div id="coSumSlot"></div>
       <div class="sticky bottom-0 bg-white pt-2 pb-1">
         <button type="button" onclick="placeOrder()" class="w-full bg-neutral-950 hover:bg-neutral-800 text-white font-bold py-3.5 rounded-full text-sm shadow-lg">
           Place Order <span id="placeOrderAmt"></span>
         </button>
+      </div>
       </div>
       </div>
     </div>
@@ -4492,8 +4501,17 @@ var qrcode = function() {
       buyNowItem = null;
       openCartDrawer();
       buyNowItem = item;
+      // Bag has other items: bill them together automatically (offer applies). "Buy only this item" undoes it.
+      const others = cart.filter(function(c) { return !(c.sku === item.sku && c.variant === item.variant); });
+      if (others.length) { const snap = JSON.parse(JSON.stringify(cart)); joinBagToOrder(); bnUndo = { cart: snap, item: item }; }
       renderCartDrawer();
       setCartStep("checkout");
+    }
+    let bnUndo = null;
+    function buyOnlyThis() {
+      if (!bnUndo) return;
+      cart = bnUndo.cart; buyNowItem = bnUndo.item; bnUndo = null;
+      updateCartBadge(); renderCartDrawer();
     }
 
     // ---- Quick add sheet: pick size & colour right from the product card ----
@@ -4600,6 +4618,22 @@ var qrcode = function() {
     }
 
 
+    let coStep = "review";
+    function setCoStep(st) {
+      coStep = st;
+      document.getElementById("coReviewPart").classList.toggle("hidden", st !== "review");
+      document.getElementById("coPayPart").classList.toggle("hidden", st !== "pay");
+      // the order list stays on top in both steps; on the payment step it is shown small
+      document.getElementById("coItems").parentElement.classList.toggle("co-mini", st === "pay");
+      document.getElementById("cartBackBtn").classList.toggle("hidden", st === "review" && !!buyNowItem);
+      document.getElementById("cartTitle").textContent = st === "pay" ? "Address & Payment" : "Confirm Your Order";
+      const scroller = document.querySelector("#cartModal > div"); if (scroller) scroller.scrollTop = 0;
+      if (st === "pay") { syncCheckoutLogin(); try { syncCheckoutAddress(); } catch (e) {} }
+    }
+    function cartBack() {
+      if (coStep === "pay" && !document.getElementById("cartCheckoutPart").classList.contains("hidden")) return setCoStep("review");
+      setCartStep("bag");
+    }
     function setCartStep(step) {
       const co = step === "checkout";
       if (co && !coList().length) return;
@@ -4618,9 +4652,11 @@ var qrcode = function() {
       const scroller = document.querySelector("#cartModal > div");
       if (scroller) scroller.scrollTop = 0;
       if (co) { syncCheckoutLogin(); try { syncCheckoutAddress(); } catch (e) {} }
+      if (co) setCoStep("review");
     }
 
     function openCartDrawer() {
+      bnUndo = null;
       renderCartDrawer();
       setCartStep("bag");
       try { syncCheckoutAddress(); } catch (e) {}
@@ -4885,7 +4921,11 @@ var qrcode = function() {
         const gain = n ? multiBuy([buyNowItem].concat(others)).disc : 0;
         jb.innerHTML = !n ? "" : `<div class="bg-amber-50 border border-amber-200 p-2.5 space-y-2"><div class="font-bold text-amber-900">🛍️ Your bag has ${n} more item${n === 1 ? "" : "s"}.${gain > 0 ? ` Add ${n === 1 ? "it" : "them"} to this order and save ₹${gain} more (extra ${bulkOffer().pct}% off).` : ` Add ${n === 1 ? "it" : "them"} to this order?`}</div>
           <button type="button" onclick="joinBagToOrder()" class="w-full bg-neutral-950 text-white font-bold py-2.5 rounded-full">+ Add bag item${n === 1 ? "" : "s"} to this order</button></div>`;
-        jb.classList.toggle("hidden", !n);
+        if (!n && bnUndo && !buyNowItem) {
+          const bagN = cart.reduce(function(a, c) { return a + Number(c.qty); }, 0) - Number(bnUndo.item.qty || 1);
+          jb.innerHTML = `<div class="bg-emerald-50 border border-emerald-200 p-2.5 text-[12px] text-emerald-900"><b>✓ ${bagN} item${bagN === 1 ? "" : "s"} from your bag added to this order${mb.disc > 0 ? ` • extra ${bulkOffer().pct}% off applied` : ""}.</b> <button type="button" onclick="buyOnlyThis()" class="underline font-bold text-neutral-700 ml-1">Buy only ${escHtml(bnUndo.item.name)}</button></div>`;
+        }
+        jb.classList.toggle("hidden", !jb.innerHTML);
       }
       const codFee = getSelectedPaymentMethod() === "COD" ? codFeeNow() : 0;
       const total = Math.max(0, subtotal - discount - mb.disc) + codFee;
@@ -4911,14 +4951,19 @@ var qrcode = function() {
         const n = coList().reduce(function(a, it) { return a + Number(it.qty); }, 0);
         document.getElementById("coItemsCount").textContent = n + (n === 1 ? " item" : " items");
         coItems.innerHTML = coList().map(function(it) {
-          return `<div class="flex items-center gap-2.5"><img ${thumbAttrs(it.img || "")} alt="" class="w-11 h-14 object-cover bg-neutral-100 border flex-shrink-0" />
-            <div class="flex-1 min-w-0"><div class="font-bold text-neutral-900 truncate">${escHtml(it.name)}</div><div class="text-neutral-500">${escHtml(it.variant)} • Qty ${it.qty}</div></div>
-            <div class="font-bold text-neutral-900">₹${Number(it.price) * Number(it.qty)}</div></div>`;
+          const vp = String(it.variant || "").split(" / ");
+          const col = vp.length > 1 ? vp[0] : "", sz = vp.length > 1 ? vp.slice(1).join(" / ") : vp[0];
+          const chip = function(k, v) { return v ? `<span class="inline-block bg-neutral-100 border border-neutral-200 px-2 py-0.5 rounded font-bold text-neutral-800 mr-1 mt-1">${k}: ${escHtml(v)}</span>` : ""; };
+          return `<div class="flex items-start gap-3 py-1"><img ${thumbAttrs(it.img || "")} alt="" class="w-20 h-24 object-cover bg-neutral-100 border flex-shrink-0" />
+            <div class="flex-1 min-w-0"><div class="font-bold text-sm text-neutral-900">${escHtml(it.name)}</div>
+            <div class="text-[12px]">${chip("Colour", col)}${chip("Size", sz)}${chip("Qty", String(it.qty))}</div>
+            <div class="font-bold text-sm text-neutral-900 mt-1.5">₹${Number(it.price) * Number(it.qty)}</div></div></div>`;
         }).join("");
       }
       document.getElementById("sumTotal").textContent = "₹" + total;
       const pb = document.getElementById("cartProceedBtn"); if (pb) pb.textContent = "Proceed to Checkout • ₹" + total;
       const pa = document.getElementById("placeOrderAmt"); if (pa) pa.textContent = "• ₹" + total;
+      const ra = document.getElementById("coReviewAmt"); if (ra) ra.textContent = "• ₹" + total;
       const bf = document.getElementById("cartBagFoot"); if (bf && !document.getElementById("cartBagPart").classList.contains("hidden")) bf.classList.toggle("hidden", !cart.length);
       if (!coList().length && !document.getElementById("cartCheckoutPart").classList.contains("hidden")) setCartStep("bag");
     }
