@@ -229,7 +229,21 @@
 <script>
 const SUPABASE_URL = "https://gfvyasgyceysfprvxysj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU";
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Admin login is kept apart from the customer login on the website (same address),
+// so logging in to the admin does not log the customer out (and the other way round).
+const SG_ADMIN_KEY = "sg-admin-auth";
+(function moveAdminSession() {
+  try {
+    const def = "sb-gfvyasgyceysfprvxysj-auth-token";
+    const raw = localStorage.getItem(def); if (!raw) return;
+    const s = JSON.parse(raw); const u = s && (s.user || (s.currentSession && s.currentSession.user));
+    if (u && u.email && !u.phone) {
+      if (!localStorage.getItem(SG_ADMIN_KEY)) localStorage.setItem(SG_ADMIN_KEY, raw);
+      localStorage.removeItem(def);
+    }
+  } catch (e) {}
+})();
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: SG_ADMIN_KEY } });
 
 let SETTINGS = null;
 const REVIEW_TEXT = "Thank you for shopping at Sagar Garments 🙏\nIf you liked our products and service, please give us a quick review on Google. It helps us a lot:";

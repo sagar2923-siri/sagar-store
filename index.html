@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="dns-prefetch" href="//gfvyasgyceysfprvxysj.supabase.co">
   <link rel="preconnect" href="https://gfvyasgyceysfprvxysj.supabase.co" crossorigin>
-  <link rel="stylesheet" href="store.css?v=10" />
+  <link rel="stylesheet" href="store.css?v=11" />
   <!-- Device fonts avoid blocking first paint on external font downloads. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2478,6 +2478,10 @@ var qrcode = function() {
       <!-- PROMO -->
       <section id="promoBox"></section>
 
+      <!-- BUY MORE SAVE MORE + PRODUCT ROWS -->
+      <section id="boBanner" class="hidden"></section>
+      <div id="homeRows" class="space-y-7"></div>
+
       <!-- 3. BRANDS -->
       <section id="brandsSection" class="space-y-3">
         <h2 data-i18n="brands" class="text-xl sm:text-2xl font-extrabold">Our Brands</h2>
@@ -2695,6 +2699,8 @@ var qrcode = function() {
         <span id="mSkuLabel" class="ml-auto text-[11px] font-mono text-neutral-500"></span>
       </div>
 
+      <div id="mOfferLine" class="hidden"></div>
+
       <div id="mColorsBlock" class="space-y-1.5 hidden">
         <div class="text-xs font-bold text-neutral-700">Select Color:</div>
         <div id="mColorsList" class="flex flex-wrap gap-1.5"></div>
@@ -2728,6 +2734,11 @@ var qrcode = function() {
         <summary class="flex items-center justify-between cursor-pointer list-none text-sm font-bold text-neutral-900">Product Details <span class="text-neutral-400 group-open:rotate-180 transition">⌄</span></summary>
         <ul id="mDescList" class="mt-2 space-y-1.5 text-[13px] text-neutral-700 list-disc pl-5"></ul>
       </details>
+
+      <div id="mAlsoBox" class="hidden -mx-5 px-5 py-4 bg-[#0b0b0c] space-y-3">
+        <div class="text-base font-extrabold text-white">You may also like</div>
+        <div id="mAlsoList" class="flex gap-2.5 overflow-x-auto no-scrollbar"></div>
+      </div>
     </div>
   </div>
 
@@ -2769,6 +2780,7 @@ var qrcode = function() {
 
       <div id="cartBagPart" class="space-y-4">
       <div id="cartItemsList" class="space-y-2 text-xs"></div>
+      <div id="boBagHint" class="hidden"></div>
 
       <div id="couponBox" class="bg-neutral-50 border border-neutral-200  p-3 space-y-2 text-xs">
         <div class="flex gap-2">
@@ -2782,6 +2794,7 @@ var qrcode = function() {
       <div id="sumBox" class="bg-neutral-50  p-3 space-y-1 text-xs border border-neutral-200">
         <div class="flex justify-between"><span data-i18n="sumSubtotal">Items Subtotal:</span><span id="sumSubtotal" class="font-bold">₹0</span></div>
         <div class="flex justify-between text-emerald-700"><span data-i18n="sumDiscount">Coupon Discount:</span><span id="sumDiscount" class="font-bold">-₹0</span></div>
+        <div id="sumMultiRow" class="hidden flex justify-between text-emerald-700"><span id="sumMultiLbl">Buy more offer:</span><span id="sumMulti" class="font-bold">-₹0</span></div>
         <div class="flex justify-between"><span>Shipping:</span><span class="font-bold text-emerald-700">FREE</span></div>
         <div id="sumCodRow" class="hidden flex justify-between"><span>Cash on Delivery fee:</span><span id="sumDelivery" class="font-bold">₹0</span></div>
         <div class="flex justify-between text-sm font-bold text-neutral-950 pt-1 border-t"><span data-i18n="sumTotal">Total Payable:</span><span id="sumTotal">₹0</span></div>
@@ -2956,6 +2969,16 @@ var qrcode = function() {
     function initSupabaseClient() {
       if (storeLoadStarted) return;
       storeLoadStarted = true;
+      // An admin (email) login saved here by the old admin page is moved to the admin's own place,
+      // so it is never mistaken for the customer's mobile login.
+      try {
+        const def = "sb-gfvyasgyceysfprvxysj-auth-token";
+        const raw = localStorage.getItem(def);
+        if (raw) {
+          const ss = JSON.parse(raw); const u = ss && (ss.user || (ss.currentSession && ss.currentSession.user));
+          if (u && u.email && !u.phone) { if (!localStorage.getItem("sg-admin-auth")) localStorage.setItem("sg-admin-auth", raw); localStorage.removeItem(def); }
+        }
+      } catch (e) {}
       if (window.supabase && window.supabase.createClient) {
         try {
           sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -3749,6 +3772,7 @@ var qrcode = function() {
       renderTopBrands();
       applyFilters();
       renderPromo();
+      renderHomeRows();
       updateCartBadge();
       renderAllCats();
       renderMyPage();
@@ -4022,7 +4046,7 @@ var qrcode = function() {
     }
 
     function resetHomeFilters() {
-      offersOnly = false;
+      offersOnly = false; clearanceOnly = false;
       activeCategoryFilter = "All";
       activeBrandFilter = "";
       document.getElementById("searchInput").value = "";
@@ -4050,6 +4074,7 @@ var qrcode = function() {
       if (activeCategoryFilter && activeCategoryFilter !== "All") labelParts.push("Category: " + activeCategoryFilter);
       if (q) labelParts.push("Search: " + q);
       if (offersOnly) labelParts.push("Offers only");
+      if (clearanceOnly) labelParts.push("Clearance sale");
       document.getElementById("activeFilterLabel").textContent = labelParts.length ? labelParts.join(" • ") : "";
 
       filteredProducts = allProducts.filter(function(p) {
@@ -4062,9 +4087,10 @@ var qrcode = function() {
         const brandOk = !activeBrandFilter || pBrand.includes(activeBrandFilter.toLowerCase());
         const searchOk = !q || pName.includes(q) || pBrand.includes(q) || pId.includes(q) || pCat.includes(q);
         const offerOk = !offersOnly || (Number(p.mrp || 0) > Number(p.price || 0) && Number(p.price || 0) > 0);
-        return catOk && brandOk && searchOk && offerOk;
+        const clrOk = !clearanceOnly || isClearance(p);
+        return catOk && brandOk && searchOk && offerOk && clrOk;
       });
-      const ct = document.getElementById("collectionTitle"); if (ct) ct.textContent = offersOnly ? "Offers" : "Collection";
+      const ct = document.getElementById("collectionTitle"); if (ct) ct.textContent = clearanceOnly ? "🔥 Clearance Sale" : (offersOnly ? "Offers" : "Collection");
 
       if (sort === "price_asc") filteredProducts.sort(function(a, b) { return Number(a.price || 0) - Number(b.price || 0); });
       if (sort === "price_desc") filteredProducts.sort(function(a, b) { return Number(b.price || 0) - Number(a.price || 0); });
@@ -4092,6 +4118,69 @@ var qrcode = function() {
       grid.innerHTML = filteredProducts.map(productCardHtml).join("");
     }
 
+    // ===== Clearance + Buy more, save more (same rule as the server checkout) =====
+    function clearanceIds() { const c = designCfg().clearance; return Array.isArray(c) ? c.map(String) : []; }
+    function isClearance(p) { return !!p && clearanceIds().indexOf(String(p.id)) !== -1; }
+    function bulkOffer() {
+      const b = designCfg().bulk_offer || {};
+      return { on: !!b.on && Number(b.pct) > 0, min: Math.min(10, Math.max(2, Number(b.min) || 2)), pct: Math.min(50, Math.max(0, Number(b.pct) || 0)), all: b.scope === "all" };
+    }
+    function offerAppliesTo(pid) { const b = bulkOffer(); return b.on && (b.all || clearanceIds().indexOf(String(pid)) !== -1); }
+    function offerWords() { const b = bulkOffer(); return "Buy any " + b.min + (b.all ? "" : " Clearance items") + ", get extra " + b.pct + "% off"; }
+    function multiBuy(list) {
+      const b = bulkOffer(); let qty = 0, amt = 0;
+      (list || []).forEach(function(it) { if (offerAppliesTo(it.id)) { qty += Number(it.qty) || 0; amt += Number(it.price) * (Number(it.qty) || 0); } });
+      const disc = (b.on && qty >= b.min) ? Math.round(amt * b.pct / 100) : 0;
+      return { qty: qty, disc: disc, need: b.on ? Math.max(0, b.min - qty) : 0 };
+    }
+    function rowCardHtml(p) { return `<div class="w-[46%] sm:w-52 flex-shrink-0">${productCardHtml(p)}</div>`; }
+    function productRow(title, list, more, sub) {
+      if (!list.length) return "";
+      return `<section class="space-y-3"><div class="flex items-end justify-between gap-2"><div><h2 class="text-xl sm:text-2xl font-extrabold">${title}</h2>${sub ? `<div class="text-[11px] font-bold text-[#f3d68b]">${sub}</div>` : ""}</div>${more ? `<button type="button" onclick="${more}" class="text-xs font-extrabold tracking-wider text-[#d9a640] flex-shrink-0">VIEW ALL →</button>` : ""}</div>
+        <div class="flex gap-2.5 overflow-x-auto no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0 items-stretch">${list.map(rowCardHtml).join("")}</div></section>`;
+    }
+    function recentIds() { try { const r = JSON.parse(localStorage.getItem("sg_recent") || "[]"); return Array.isArray(r) ? r.map(String) : []; } catch (e) { return []; } }
+    function rememberViewed(id) { try { const r = recentIds().filter(function(x) { return x !== String(id); }); r.unshift(String(id)); localStorage.setItem("sg_recent", JSON.stringify(r.slice(0, 12))); } catch (e) {} }
+    function inStock(p) { return Number(p.stock ?? 0) > 0; }
+    function renderHomeRows() {
+      const box = document.getElementById("homeRows"); if (!box) return;
+      const b = bulkOffer(), clr = allProducts.filter(function(p) { return isClearance(p) && inStock(p); });
+      const ban = document.getElementById("boBanner");
+      if (b.on && (b.all || clr.length)) {
+        ban.innerHTML = `<button type="button" onclick="${b.all ? "resetHomeFilters();document.getElementById('productsSection').scrollIntoView({behavior:'smooth'})" : "showClearance()"}" class="w-full rounded-2xl gold-bg p-[1.5px] text-left"><div class="rounded-2xl bg-[#141416] px-4 py-3 flex items-center gap-3">
+          <div class="text-3xl">🎁</div><div class="flex-1 min-w-0"><b class="block text-sm text-[#f3d68b] uppercase tracking-wide">${escHtml(offerWords())}</b><span class="block text-[11px] text-neutral-300">Mix any sizes and designs. Discount is added automatically in your bag.</span></div>
+          <span class="text-[#f3d68b] font-extrabold">→</span></div></button>`;
+        ban.classList.remove("hidden");
+      } else ban.classList.add("hidden");
+      const recent = recentIds().map(function(id) { return allProducts.find(function(p) { return String(p.id) === id; }); }).filter(Boolean).slice(0, 10);
+      const newest = allProducts.slice().sort(function(x, y) { return String(y.created_at || "").localeCompare(String(x.created_at || "")); }).filter(inStock).slice(0, 10);
+      const under = allProducts.filter(function(p) { return inStock(p) && Number(p.price) > 0 && Number(p.price) <= 999; }).sort(function(x, y) { return Number(x.price) - Number(y.price); }).slice(0, 10);
+      box.innerHTML = productRow("🔥 Clearance Sale", clr.slice(0, 10), "showClearance()", b.on && !b.all ? offerWords() : "Last pieces at special prices")
+        + productRow("Recently Viewed", recent, "", "")
+        + productRow("New Arrivals", newest, "", "")
+        + productRow("Under ₹999", under, "", "");
+    }
+    let clearanceOnly = false;
+    function showClearance() {
+      showView("home"); resetHomeFilters(); clearanceOnly = true; applyFilters();
+      setTimeout(function() { document.getElementById("productsSection").scrollIntoView({ behavior: "smooth", block: "start" }); }, 50);
+    }
+    function renderAlsoLike(p) {
+      const box = document.getElementById("mAlsoBox"); if (!box) return;
+      const cat = String(p.category || "").toLowerCase();
+      let list = allProducts.filter(function(x) { return String(x.id) !== String(p.id) && inStock(x) && String(x.category || "").toLowerCase() === cat; });
+      if (list.length < 4) list = list.concat(allProducts.filter(function(x) { return String(x.id) !== String(p.id) && inStock(x) && list.indexOf(x) === -1; }));
+      list = list.slice(0, 8);
+      document.getElementById("mAlsoList").innerHTML = list.map(function(x) { return `<div class="w-40 flex-shrink-0">${productCardHtml(x)}</div>`; }).join("");
+      box.classList.toggle("hidden", !list.length);
+    }
+    function renderOfferLine(p) {
+      const el = document.getElementById("mOfferLine"); if (!el) return;
+      if (!offerAppliesTo(p.id)) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+      el.innerHTML = `<div class="bg-rose-50 border border-rose-200 text-rose-800 px-3 py-2 text-xs font-bold">🎁 ${escHtml(offerWords())}. Mix any sizes and designs.${isClearance(p) ? ` <span class="ml-1 bg-rose-600 text-white px-1.5 py-0.5 text-[10px]">CLEARANCE</span>` : ""}</div>`;
+      el.classList.remove("hidden");
+    }
+
     function productCardHtml(p) {
         const mrp = Number(p.mrp || 0);
         const price = Number(p.price || 0);
@@ -4103,6 +4192,7 @@ var qrcode = function() {
             <div class="relative overflow-hidden bg-[#1f1f22]">
               <img ${thumbAttrs(p.img || 'https://placehold.co/600x800/1b1b1e/d9a640?text=Sagar+Garments')} alt="${escHtml(p.name)}" loading="lazy" decoding="async" fetchpriority="low" class="w-full aspect-[3/4] object-cover group-hover:scale-105 transition duration-500" />
               ${disc > 0 ? `<span class="absolute top-2 left-2 gold-btn rounded-md px-1.5 py-0.5 text-[10px] font-extrabold">${disc}% OFF</span>` : ""}
+              ${isClearance(p) && !outOfStock ? `<span class="absolute bottom-0 inset-x-0 bg-rose-600/95 text-white text-center text-[10px] font-extrabold tracking-widest py-1">🔥 CLEARANCE</span>` : ""}
               ${outOfStock ? `<span class="absolute bottom-0 inset-x-0 bg-black/75 text-white text-center text-[11px] font-bold tracking-widest py-1">SOLD OUT</span>` : ""}
               <button type="button" aria-label="Wishlist" onclick="event.stopPropagation();toggleWish('${escHtml(p.id)}')" class="absolute top-1.5 right-1.5 w-9 h-9 rounded-full bg-black/55 text-[#f3d68b] text-lg">${wishlist.indexOf(String(p.id)) === -1 ? "♡" : "♥"}</button>
             </div>
@@ -4219,6 +4309,10 @@ var qrcode = function() {
       }
 
       renderProductDesc(p);
+      renderOfferLine(p);
+      renderAlsoLike(p);
+      rememberViewed(p.id);
+      const mScroll = document.querySelector("#productModal > div"); if (mScroll) mScroll.scrollTop = 0;
       syncWishBtn();
       document.getElementById("mAskWa").href = waLink(`${p.name} (${p.id}) ₹${p.price}`);
       openLayer("productModal");
@@ -4228,6 +4322,7 @@ var qrcode = function() {
 
     function closeProductModal() {
       closeLayers();
+      try { renderHomeRows(); } catch (e) {}
     }
 
     function renderModalColors(colors) {
@@ -4757,8 +4852,21 @@ var qrcode = function() {
       const subtotal = coList().reduce(function(s, item) { return s + Number(item.price) * Number(item.qty); }, 0);
       if (!cart.length && !buyNowItem) { appliedCouponPct = 0; const ci = document.getElementById("couponInput"); if (ci) ci.value = ""; }
       const discount = Math.round((subtotal * appliedCouponPct) / 100);
+      const mb = multiBuy(coList());
       const codFee = getSelectedPaymentMethod() === "COD" ? codFeeNow() : 0;
-      const total = Math.max(0, subtotal - discount + codFee);
+      const total = Math.max(0, subtotal - discount - mb.disc) + codFee;
+
+      document.getElementById("sumMulti").textContent = "-₹" + mb.disc;
+      document.getElementById("sumMultiLbl").textContent = "Buy " + bulkOffer().min + " offer (extra " + bulkOffer().pct + "%):";
+      document.getElementById("sumMultiRow").classList.toggle("hidden", mb.disc <= 0);
+      const bh = document.getElementById("boBagHint");
+      if (bh) {
+        const show = cart.length && bulkOffer().on && (mb.qty > 0 || bulkOffer().all);
+        bh.innerHTML = !show ? "" : (mb.disc > 0
+          ? `<div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2 text-xs font-bold">🎉 Extra ${bulkOffer().pct}% off applied: you save ₹${mb.disc}</div>`
+          : `<div class="bg-rose-50 border border-rose-200 text-rose-800 px-3 py-2 text-xs font-bold">🎁 Add ${mb.need} more${bulkOffer().all ? "" : " Clearance"} item${mb.need === 1 ? "" : "s"} (any size) to get extra ${bulkOffer().pct}% off.${bulkOffer().all ? "" : ` <button type="button" onclick="closeCartDrawer();showClearance()" class="underline">See Clearance</button>`}</div>`);
+        bh.classList.toggle("hidden", !show);
+      }
 
       document.getElementById("sumSubtotal").textContent = "₹" + subtotal;
       document.getElementById("sumDiscount").textContent = "-₹" + discount;
@@ -4834,7 +4942,7 @@ var qrcode = function() {
       const discount = Math.round((subtotal * appliedCouponPct) / 100);
       const payMethod = getSelectedPaymentMethod();
       const codFee = payMethod === "COD" ? codFeeNow() : 0;
-      const totalAmount = Math.max(0, subtotal - discount + codFee);
+      const totalAmount = Math.max(0, subtotal - discount - multiBuy(coItemsList).disc) + codFee;
       const totalWeight = coItemsList.reduce(function(s, item) { return s + Number(item.weight_g || 300) * Number(item.qty || 1); }, 0);
       const itemsSummary = coItemsList.map(function(item) { return `${item.name} (${item.variant}) x${item.qty}`; }).join(", ");
       const orderId = "ORD" + Math.floor(10000000 + Math.random() * 90000000);
