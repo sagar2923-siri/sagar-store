@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=6" />
+  <link rel="stylesheet" href="admin.css?v=12" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -2360,20 +2360,32 @@ var qrcode = function() {
       <!-- NEW ORDERS (big) -->
       <button type="button" onclick="goTab('orders');setOrderFilter(homeNewFilter)" class="w-full text-left bg-[#ff5722] text-white rounded-2xl p-4 shadow-md flex items-center gap-3">
         <span class="flex-1">
-          <span class="block text-[11px] font-extrabold tracking-wide">🔔 ORDERS WAITING FOR YOU</span>
+          <span class="block text-[11px] font-extrabold tracking-wide">🔔 NEW ORDERS • ACCEPT NOW</span>
           <span id="homeNewN" class="block text-4xl font-extrabold leading-tight">0</span>
           <span id="homeNewSub" class="block text-[11px] font-bold text-orange-100">Tap to see orders ›</span>
         </span>
-        <span class="text-3xl">📦</span>
+        <span class="text-3xl">🛍️</span>
       </button>
-      <div class="bg-white rounded-2xl px-4 py-3 border border-slate-100 shadow-sm flex items-center justify-between text-sm">
-        <span class="font-bold text-slate-600">Today's sales</span>
-        <span id="homeTodayLine" class="font-extrabold text-[#1b1f4b]">₹0 • 0 orders</span>
+
+      <!-- ORDER STAGES (like big shops) -->
+      <div class="bg-white rounded-2xl p-3 border border-slate-100 shadow-sm">
+        <div class="flex items-center justify-between mb-2"><h3 class="text-xs font-extrabold text-slate-500">Orders</h3><button type="button" onclick="goTab('orders');setOrderFilter('All')" class="text-[11px] font-extrabold text-[#ff5722]">See all ›</button></div>
+        <div id="homeStages" class="grid grid-cols-4 gap-1.5 text-center"></div>
       </div>
 
-      <!-- STEP 2: TO-DO -->
-      <div class="space-y-2">
-        <h3 class="text-xs font-extrabold text-slate-500">To do now</h3>
+      <!-- TODAY -->
+      <div class="bg-[#1b1f4b] text-white rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold text-slate-300">Today's sales</p>
+          <p id="homeTodayAmt" class="text-2xl font-extrabold leading-tight">₹0</p>
+          <p id="homeTodayLine" class="text-[11px] text-slate-300 truncate">0 orders</p>
+        </div>
+        <button type="button" onclick="goTab('reports')" class="flex-shrink-0 bg-white/10 text-white text-[11px] font-extrabold px-3 py-2 rounded-xl">📊 Reports</button>
+      </div>
+
+      <!-- TO-DO (only when something needs you) -->
+      <div id="dashTodoWrap" class="space-y-2">
+        <h3 class="text-xs font-extrabold text-slate-500">Needs your attention</h3>
         <div id="dashTodo" class="space-y-2"></div>
       </div>
 
@@ -2620,6 +2632,7 @@ var qrcode = function() {
         <button type="button" onclick="goTab('reports')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">📊</span><span class="flex-1"><b class="block text-sm text-[#0f766e]">Reports</b><span class="text-[11px] text-slate-500">Sales chart, top sellers, accounts, stock</span></span><span>›</span></button>
         <button type="button" onclick="goTab('customers')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">👥</span><span class="flex-1"><b class="block text-sm">Customers</b><span class="text-[11px] text-slate-500">Customer list, logins, call or WhatsApp</span></span><span>›</span></button>
         <button type="button" onclick="goTab('indiapost')" class="owner-only w-full flex items-center gap-3 p-4 text-left bg-orange-50/60"><span class="text-xl">📮</span><span class="flex-1"><b class="block text-sm">India Post</b><span class="text-[11px] text-slate-500">Book parcel • print label • track</span></span><span>›</span></button>
+        <button type="button" onclick="location.href='whatsapp.html'" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">💬</span><span class="flex-1"><b class="block text-sm">WhatsApp Leads</b><span class="text-[11px] text-slate-500">Follow-ups, AI drafts, restock list, weekly report</span></span><span>›</span></button>
         <button type="button" onclick="goTab('alerts')" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🔔</span><span class="flex-1"><b class="block text-sm">Order Alerts</b><span class="text-[11px] text-slate-500">Ringtone + phone notification for new orders</span></span><span>›</span></button>
         <button type="button" onclick="goTab('profile')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">⚙️</span><span class="flex-1"><b class="block text-sm">Store Settings</b><span class="text-[11px] text-slate-500">COD fee, coupon, UPI, India Post, password</span></span><span>›</span></button>
         <button type="button" onclick="goTab('staff')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">👥</span><span class="flex-1"><b class="block text-sm">Staff & Roles</b><span class="text-[11px] text-slate-500">Give staff their own login with limited access</span></span><span>›</span></button>
@@ -2691,7 +2704,8 @@ var qrcode = function() {
             </div>
           </div>
           <div class="space-y-2">
-            <p class="font-extrabold text-slate-700">Step 4 • Barcode series (given by India Post)</p>
+            <p class="font-extrabold text-slate-700">Step 4 • Barcode series (optional)</p>
+            <p class="text-[11px] text-slate-500">Leave empty: India Post gives the barcode automatically.</p>
             <div class="grid grid-cols-2 gap-2">
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">First barcode</span><input id="ipSerFrom" placeholder="e.g. EB468827991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Last barcode</span><input id="ipSerTo" placeholder="e.g. EB468837991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
@@ -2702,7 +2716,7 @@ var qrcode = function() {
             <p class="font-extrabold text-slate-700">Step 5 • Mode</p>
             <div class="flex gap-2">
               <button type="button" data-ipenv="uat" onclick="ipSetEnv('uat')" class="ip-env flex-1 py-2.5 rounded-xl border-2 font-extrabold">🧪 Test (Sandbox)</button>
-              <button type="button" data-ipenv="live" onclick="ipSetEnv('live')" class="ip-env flex-1 py-2.5 rounded-xl border-2 font-extrabold">🟢 Live</button>
+              <button type="button" data-ipenv="live" onclick="ipSetEnv('live', true)" class="ip-env flex-1 py-2.5 rounded-xl border-2 font-extrabold">🟢 Live</button>
             </div>
             <input id="ipLiveBase" type="text" placeholder="Live address from India Post (https://…)" class="hidden w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" />
             <div class="flex gap-2 items-center"><span class="text-[11px] font-bold text-slate-500">Usual service:</span>
@@ -3220,7 +3234,7 @@ var qrcode = function() {
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-500 mb-1">Contract ID</label>
-            <input id="sContractId" type="text" placeholder="41367422" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input id="sContractId" type="text" placeholder="41135364" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-500 mb-1">Article Type</label>
@@ -3270,6 +3284,13 @@ var qrcode = function() {
         <p class="text-[10px] text-slate-400">The secret is stored safely on the server and is never shown again.</p>
       </div>
 
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2">
+        <h2 class="font-extrabold text-[#1b1f4b]">🗜️ Photo size</h2>
+        <p class="text-[11px] text-slate-600">New photos are made small automatically. Tap below once to also make old big photos smaller (the website opens faster). Old files are kept, nothing is deleted.</p>
+        <button type="button" onclick="shrinkOldPhotos()" class="w-full bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-sm">Make old photos smaller</button>
+        <p id="shrinkMsg" class="text-[11px] font-bold text-slate-700"></p>
+      </div>
+
       <div class="bg-white rounded-2xl p-4 border border-violet-200 shadow-sm space-y-3 text-xs">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-extrabold text-violet-900">✨ AI (Claude)</h2>
@@ -3297,6 +3318,54 @@ var qrcode = function() {
     </section>
 
     <button type="button" id="homeFab" onclick="openCreateSheet()" class="owner-only hidden fixed right-4 bottom-[84px] z-40 bg-[#ff5722] text-white font-extrabold text-sm px-5 py-3 rounded-full shadow-[0_6px_16px_rgba(255,87,34,0.45)]">＋ Create</button>
+    <div id="acceptSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <p class="text-base font-extrabold text-emerald-700">✅ Accept order <span id="accId" class="font-mono text-sm"></span></p>
+        <div id="acceptSum" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm space-y-1"></div>
+        <p id="accCodTip" class="hidden text-[11px] font-bold text-orange-800 bg-orange-50 border border-orange-200 rounded-xl p-2.5">Cash on Delivery: first ask the customer on WhatsApp, then accept.</p>
+        <p class="text-[11px] text-slate-600">After you accept, the customer cannot cancel it on the website. Next step: pack it and send.</p>
+        <button type="button" id="accBtn" onclick="doAcceptOrder()" class="w-full bg-emerald-600 text-white font-extrabold py-3.5 rounded-xl text-base">✅ Yes, accept order</button>
+        <button type="button" onclick="document.getElementById('acceptSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
+      </div>
+    </div>
+    <div id="askSheet" class="hidden fixed inset-0 z-[95] bg-black/40 flex items-end justify-center">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <p id="askTitle" class="text-base font-extrabold text-[#1b1f4b]"></p>
+        <p id="askText" class="text-sm text-slate-700 whitespace-pre-line"></p>
+        <button type="button" id="askOk" class="w-full text-white font-extrabold py-3 rounded-xl text-sm"></button>
+        <button type="button" id="askNo" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm"></button>
+      </div>
+    </div>
+    <div id="rejectSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <p class="text-base font-extrabold text-rose-700">✕ Reject order <span id="rejId" class="font-mono text-sm"></span></p>
+        <p class="text-[11px] text-slate-600">Choose the reason. The customer gets a WhatsApp message.<span id="rejRefundNote"></span></p>
+        <div id="rejReasons" class="space-y-1.5 text-sm"></div>
+        <button type="button" id="rejBtn" onclick="doRejectOrder()" class="w-full bg-rose-600 text-white font-extrabold py-3 rounded-xl text-sm">✕ Reject order</button>
+        <button type="button" onclick="document.getElementById('rejectSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
+      </div>
+    </div>
+    <div id="selfShipSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <p class="text-base font-extrabold text-[#1b1f4b]">🛵 Own delivery <span id="ssId" class="font-mono text-sm"></span></p>
+        <p class="text-[11px] text-slate-600">For nearby customers. Your delivery boy takes the parcel. The customer gets his name and phone on WhatsApp and on the website.</p>
+        <input id="ssName" type="text" placeholder="Delivery boy name" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+        <input id="ssPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Delivery boy phone (10 digits)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+        <button type="button" onclick="doSelfShip()" class="w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-xl text-sm">🛵 Send out for delivery</button>
+        <button type="button" onclick="document.getElementById('selfShipSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
+      </div>
+    </div>
+    <div id="courierSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <p class="text-base font-extrabold text-[#1b1f4b]">🚚 Other courier <span id="crId" class="font-mono text-sm"></span></p>
+        <p class="text-[11px] text-slate-600">When India Post cannot deliver. The customer gets the courier name and tracking ID on WhatsApp and on the website.</p>
+        <input id="crName" list="crList" type="text" placeholder="Courier company (e.g. DTDC)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+        <datalist id="crList"><option value="DTDC"><option value="Delhivery"><option value="Blue Dart"><option value="Professional Courier"><option value="Shree Maruti Courier"><option value="Ekart"><option value="XpressBees"><option value="Shree Anjani Courier"></datalist>
+        <input id="crTrk" type="text" placeholder="Tracking / AWB number" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm uppercase" />
+        <button type="button" onclick="doCourierShip()" class="w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-xl text-sm">🚚 Mark shipped</button>
+        <button type="button" onclick="document.getElementById('courierSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
+      </div>
+    </div>
     <div id="createSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
       <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
         <p class="text-base font-extrabold text-[#1b1f4b]">What do you want to create?</p>
@@ -3449,6 +3518,25 @@ var qrcode = function() {
         }, type, quality);
       });
     }
+    // Keeps lowering quality, then size, until the photo is under maxBytes.
+    // Phones that cannot make WebP (iPhone / some browsers) make JPEG, which needs this most.
+    async function imageToSmallBlob(img, maxWidth, keepPng, maxBytes, minWidth) {
+      if (keepPng) return imageToBlob(img, maxWidth, 0.8, true);
+      let w = Math.min(maxWidth, img.width || maxWidth);
+      const floor = Math.min(w, minWidth || 600);
+      let best = null;
+      for (let round = 0; round < 6; round++) {
+        for (const q of [0.8, 0.72, 0.64, 0.56]) {
+          const b = await imageToBlob(img, w, q, false);
+          if (!best || b.size < best.size) best = b;
+          if (b.size <= maxBytes) return b;
+        }
+        if (w <= floor) break;
+        w = Math.max(floor, Math.round(w * 0.85));
+      }
+      return best;
+    }
+    const PHOTO_MAX_BYTES = { main: 200 * 1024, thumb: 40 * 1024, banners: 250 * 1024, other: 150 * 1024 };
     async function compressImageToBlob(file, maxWidth, quality, keepPng) {
       const img = await loadImageFile(file);
       return imageToBlob(img, maxWidth || 800, quality || 0.78, keepPng);
@@ -3481,7 +3569,7 @@ var qrcode = function() {
       const tips = [];
       if (off > 0.12) tips.push("Shape is different: your photo is " + d.w + " × " + d.h + ". Best is " + spec.w + " × " + spec.h + " (" + spec.shape + "). The edges will be cut on the website.");
       if (d.w < spec.w * 0.6) tips.push("Photo is small (" + d.w + " px wide). It may look blurry. Best width is " + spec.w + " px.");
-      if (tips.length && !confirm("📐 " + spec.name + "\n\n" + tips.join("\n\n") + "\n\nOK = upload anyway\nCancel = choose another photo")) throw new Error("Cancelled. Please choose a photo of size " + spec.w + " × " + spec.h + ".");
+      if (tips.length && !await askSheet("📐 " + spec.name + "\n\n" + tips.join("\n\n") + "", { ok: "Upload anyway", no: "Choose another photo" })) throw new Error("Cancelled. Please choose a photo of size " + spec.w + " × " + spec.h + ".");
     }
 
     async function uploadImageToSupabaseStorage(file, folder, maxWidth, opts) {
@@ -3495,11 +3583,12 @@ var qrcode = function() {
       if (spec) { maxWidth = spec.w; if (!opts.silent) await checkPhotoSize(file, spec); }
       const keepPng = /^(logo|brands)$/.test(String(folder)) && /png|webp/i.test(file.type || "");
       const img = await loadImageFile(file);
-      const blob = await imageToBlob(img, maxWidth, 0.8, keepPng);
-      const ext = keepPng ? "png" : (blob.type === "image/webp" ? "webp" : "jpg");
-      const safeFolder = String(folder).replace(/[^a-zA-Z0-9_-]/g, "_");
       // Product photos also get a small copy (NAME_t) for lists and cards on the website.
       const withThumb = !keepPng && /^(covers|variants)/.test(String(folder));
+      const cap = withThumb ? PHOTO_MAX_BYTES.main : (/^banners/.test(String(folder)) ? PHOTO_MAX_BYTES.banners : PHOTO_MAX_BYTES.other);
+      const blob = await imageToSmallBlob(img, maxWidth, keepPng, cap, withThumb ? 800 : 500);
+      const ext = keepPng ? "png" : (blob.type === "image/webp" ? "webp" : "jpg");
+      const safeFolder = String(folder).replace(/[^a-zA-Z0-9_-]/g, "_");
       const base = `${safeFolder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       const fileName = withThumb ? `${base}_m.${ext}` : `${base}.${ext}`;
       const up = async function(name, b) {
@@ -3508,7 +3597,7 @@ var qrcode = function() {
       };
       let thumbSize = 0;
       if (withThumb) {
-        const tb = await imageToBlob(img, 480, 0.75, false);
+        const tb = await imageToSmallBlob(img, 480, false, PHOTO_MAX_BYTES.thumb, 360);
         thumbSize = tb.size;
         await Promise.all([up(fileName, blob), up(`${base}_t.${tb.type === "image/webp" ? "webp" : "jpg"}`, tb)]);
       } else {
@@ -3524,6 +3613,62 @@ var qrcode = function() {
         throw new Error("Could not retrieve public image URL");
       }
       return pubData.publicUrl;
+    }
+
+    // ---- Make old (big) photos smaller: new small copies are uploaded and the links are switched.
+    // Old files are NOT deleted, so nothing can break.
+    const SHRINK_LIMIT = 250 * 1024;
+    async function shrinkOldPhotos() {
+      const box = document.getElementById("shrinkMsg");
+      const base = "/storage/v1/object/public/" + MEDIA_BUCKET + "/";
+      const re = /https?:\/\/[^"'\s\\]+\/storage\/v1\/object\/public\/sg-media\/[^"'\s\\?]+\.(?:jpe?g|png|webp)/gi;
+      const skipSettingKeys = { logo_url: 1, upi_qr_url: 1 };
+      const urls = new Set();
+      products.forEach(function(p) { (String(p.img || "") + " " + String(p.variants_json || "")).replace(re, function(u) { urls.add(u); return u; }); });
+      Object.keys(settingsData || {}).forEach(function(k) {
+        if (skipSettingKeys[k]) return;
+        const v = settingsData[k]; const t = typeof v === "string" ? v : (v && typeof v === "object" ? JSON.stringify(v) : "");
+        t.replace(re, function(u) { if (!/\/(brands|logo|qr)\//.test(u)) urls.add(u); return u; });
+      });
+      box.textContent = "⏳ Checking " + urls.size + " photos…";
+      const map = {}; let before = 0, after = 0, done = 0, failed = 0;
+      for (const u of urls) {
+        try {
+          const r = await fetch(u, { cache: "no-store" }); if (!r.ok) continue;
+          const blob = await r.blob();
+          if (blob.size <= SHRINK_LIMIT && !/_m\.(jpe?g)$/i.test(u)) continue;
+          const path = u.split(base)[1] || "";
+          const folder = path.split("/")[0] || "products";
+          const file = new File([blob], "old" + (blob.type === "image/png" ? ".png" : ".jpg"), { type: blob.type || "image/jpeg" });
+          const isProduct = /^(covers|variants)/.test(folder);
+          const spec = photoSpecFor(folder);
+          const newUrl = await uploadImageToSupabaseStorage(file, isProduct ? folder.replace(/^variants_/, "variants/") : folder, spec ? spec.w : 1000, { silent: true });
+          map[u] = newUrl; before += blob.size; after += (lastUploadStats ? lastUploadStats.after : 0); done++;
+          box.textContent = "⏳ Made " + done + " photos smaller…";
+        } catch (e) { failed++; }
+      }
+      const swap = function(t) { return String(t).replace(re, function(u) { return map[u] || u; }); };
+      if (!done) { box.textContent = failed ? "⚠️ Could not change " + failed + " photos. Try again." : "✅ All photos are already small. Nothing to do."; return; }
+      let saveErr = "";
+      for (const p of products) {
+        const img2 = swap(p.img || ""), var2 = swap(p.variants_json || "");
+        if (img2 !== String(p.img || "") || var2 !== String(p.variants_json || "")) {
+          const upd = { img: img2 }; if (p.variants_json != null) upd.variants_json = var2;
+          const { error } = await sb.from("sg_products").update(upd).eq("id", p.id);
+          if (error) saveErr = error.message;
+        }
+      }
+      const supd = {};
+      Object.keys(settingsData || {}).forEach(function(k) {
+        if (skipSettingKeys[k]) return;
+        const v = settingsData[k];
+        if (typeof v === "string") { const n = swap(v); if (n !== v) supd[k] = n; }
+        else if (v && typeof v === "object") { const t = JSON.stringify(v), n = swap(t); if (n !== t) supd[k] = JSON.parse(n); }
+      });
+      if (Object.keys(supd).length) { const { error } = await sb.from("sg_settings").update(supd).eq("id", 1); if (error) saveErr = error.message; }
+      const kb = function(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.round(n / 1024) + " KB"; };
+      box.textContent = (saveErr ? "⚠️ Saved with an error: " + saveErr + " • " : "✅ ") + done + " photos made smaller: " + kb(before) + " → " + kb(after) + (failed ? " • " + failed + " could not be changed" : "") + ". The website now loads faster.";
+      await refreshAll();
     }
 
     // ================= ROLES =================
@@ -3604,7 +3749,7 @@ var qrcode = function() {
     }
     async function removeStaff(i) {
       const st = staffCache[i]; if (!st) return;
-      if (!confirm("Remove " + (st.name || st.email) + "? Their login will stop working immediately.")) return;
+      if (!await askSheet("Remove " + (st.name || st.email) + "? Their login will stop working immediately.")) return;
       const r = await staffCall({ action: "remove", email: st.email });
       if (!r.ok) return alert("⚠️ " + r.message);
       clearStaffForm(); await loadStaff();
@@ -3707,7 +3852,7 @@ var qrcode = function() {
     }
     function copyTopic() { if (alertTopic && navigator.clipboard) navigator.clipboard.writeText(alertTopic); document.getElementById("alMsg").textContent = "Copied."; }
     async function newAlertTopic() {
-      if (!confirm("Make a new private name? You must Connect your phone again.")) return;
+      if (!await askSheet("Make a new private name? You must Connect your phone again.")) return;
       const { data, error } = await sb.rpc("sg_alert_new_topic");
       if (!error && data && data.topic) { showAlertTopic(data.topic); document.getElementById("alMsg").textContent = "✅ New name made. Tap Connect this phone again."; }
     }
@@ -3780,8 +3925,9 @@ var qrcode = function() {
     };
 
     function ipToShip(o) { return !isClosed(o) && !isWaitingPay(o) && matchesFilter(o, "Confirmed") && (o.payment_method === "COD" || o.payment_verified); }
-    function ipOnWay(o) { return o.status === "Shipped"; }
-    function ipDone(o) { return o.status === "Delivered"; }
+    function ipNotPost(o) { return o.delivery_mode === "self" || o.delivery_mode === "courier"; }
+    function ipOnWay(o) { return o.status === "Shipped" && !ipNotPost(o); }
+    function ipDone(o) { return o.status === "Delivered" && !ipNotPost(o); }
 
     function ipSetView(v) { ipView = v; renderIndiaPost(); }
 
@@ -3841,7 +3987,12 @@ var qrcode = function() {
 
     async function ipCall(body) {
       if (ipDemo) { await new Promise(function(r) { setTimeout(r, 600); }); return ipDemoAnswer(body); }
-      const { data, error } = await sb.functions.invoke("sg-indiapost", { body: body });
+      let { data, error } = await sb.functions.invoke("sg-indiapost", { body: body });
+      if (error && error.context && (error.context.status === 401 || error.context.status === 403)) {
+        // Login on the phone got old: refresh it once and try again.
+        try { await sb.auth.refreshSession(); } catch (e) {}
+        ({ data, error } = await sb.functions.invoke("sg-indiapost", { body: body }));
+      }
       if (error) {
         let msg = error.message || "Error";
         try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (e) {}
@@ -3885,13 +4036,14 @@ var qrcode = function() {
       const o = ipFind(id);
       if (!o) return;
       const size = ipSizeFor(o);
-      ipSh = { id: o.id, size: size, svc: ipCfg.default_service === "SP" ? "SP" : "BP", weight: Number(o.total_weight_g) > 0 ? Number(o.total_weight_g) + 100 : IP_SIZES[size].w, l: IP_SIZES[size].l, b: IP_SIZES[size].b, h: IP_SIZES[size].h };
+      ipSh = { id: o.id, size: size, svc: ipCfg.default_service === "SP" ? "SP" : "BP", weight: Number(o.total_weight_g) > 0 ? Number(o.total_weight_g) + 100 : IP_SIZES[size].w, l: IP_SIZES[size].l, b: IP_SIZES[size].b, h: IP_SIZES[size].h,
+        mode: "DROPOFF", pdate: ipPickupDefaultDate(), pslot: "10:00-13:00" };
       document.getElementById("ipShTitle").textContent = o.__demo ? "🧪 Demo order" : "Ship order " + o.id;
       ipRenderSheet();
       document.getElementById("ipSheet").classList.remove("hidden");
       ipPrice();
     }
-    function ipCloseSheet() { document.getElementById("ipSheet").classList.add("hidden"); ipDemo = false; }
+    function ipCloseSheet() { ipStopScan(); document.getElementById("ipSheet").classList.add("hidden"); ipDemo = false; }
 
     // ---------- DEMO MODE: practice only. No database, no stock, no India Post call. ----------
     let ipDemo = false, ipDemoOrder = null;
@@ -3921,6 +4073,16 @@ var qrcode = function() {
       return { ok: false, error: "Demo" };
     }
     function ipPickSize(s) { const p = IP_SIZES[s]; ipSh.size = s; ipSh.weight = p.w; ipSh.l = p.l; ipSh.b = p.b; ipSh.h = p.h; ipRenderSheet(); ipPrice(); }
+    // Handover: drop at post office, or India Post picks up from the shop
+    function ipIstDate(addDays) { return new Date(Date.now() + 5.5 * 3600 * 1000 + (addDays || 0) * 86400000).toISOString().slice(0, 10); }
+    function ipPickupDefaultDate() { const h = new Date(Date.now() + 5.5 * 3600 * 1000).getUTCHours(); return ipIstDate(h >= 11 ? 1 : 0); }
+    function ipPickMode(m) { ipSh.mode = m; ipRenderSheet(); ipPrice(); }
+    function ipPickSlot(v) { ipSh.pslot = v; ipRenderSheet(); ipPrice(); }
+    function ipPickupText(dateStr, slot) {
+      const d = new Date(dateStr + "T00:00:00");
+      const ds = isNaN(d) ? dateStr : d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+      return ds + ", " + (slot === "13:00-16:00" ? "1 PM – 4 PM" : "10 AM – 1 PM");
+    }
     function ipPickSvc(s) { ipSh.svc = s; ipRenderSheet(); ipPrice(); }
     function ipWeightChanged(v) { ipDimChanged("weight", v); }
     function ipDimChanged(k, v) { ipSh[k] = Math.round(Number(v) || 0); ipDimHint(); clearTimeout(ipSh.t); if (!ipDimError()) ipSh.t = setTimeout(ipPrice, 700); }
@@ -3960,6 +4122,41 @@ var qrcode = function() {
         const on = ipSh.svc === k;
         return `<button type="button" onclick="ipPickSvc('${k}')" class="flex-1 rounded-2xl border-2 p-2.5 text-center ${on ? "border-[#1b1f4b] bg-indigo-50" : "border-slate-200 bg-white"}"><p class="font-extrabold text-sm">${t}</p><p class="text-[10px] text-slate-500">${sub}</p></button>`;
       };
+      const custBox = `
+        <div class="bg-slate-50 rounded-2xl p-3 space-y-1">
+          <p class="font-extrabold text-sm">${escHtml(o.customer_name || "-")} • 📞 ${escHtml(o.phone || "")}</p>
+          <p class="text-slate-600">${escHtml(o.address || "")} - <b>${escHtml(o.pincode || "")}</b></p>
+          <p class="pt-1">${isCod ? `<span class="bg-amber-100 text-amber-900 font-extrabold px-2 py-1 rounded-lg">💵 COD: India Post collects ₹${o.total_amount}</span>` : `<span class="bg-emerald-100 text-emerald-900 font-extrabold px-2 py-1 rounded-lg">✅ Paid online • no cash to collect</span>`}</p>
+        </div>`;
+      if (!connected) {
+        // Not connected to the India Post API yet: book in the India Post app, then save the barcode here.
+        const step = function(n, t) { return `<p class="font-extrabold text-slate-800 text-sm"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#ff5722] text-white text-xs mr-1">${n}</span>${t}</p>`; };
+        document.getElementById("ipShBody").innerHTML = custBox + `
+          <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
+            ${step(1, "Book in the India Post app")}
+            <div class="flex gap-2">
+              <button type="button" onclick="ipCopyAddr('${escHtml(o.id)}')" class="flex-1 bg-slate-100 font-extrabold py-3 rounded-xl text-sm">📋 Copy address</button>
+              <a href="https://app.indiapost.gov.in" target="_blank" rel="noopener" class="flex-1 bg-[#d71920] text-white text-center font-extrabold py-3 rounded-xl text-sm">📮 Open India Post</a>
+            </div>
+            <p class="text-[11px] text-slate-500">Parcel Contractual${isCod ? ` • tick COD ₹${o.total_amount}` : ""} • Drop-off: Belagavi H.O</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
+            ${step(2, "Type or scan the barcode India Post gave")}
+            <div class="flex gap-1.5">
+              <input id="ipManBarcode" type="text" maxlength="16" autocomplete="off" placeholder="e.g. CX501386292IN" class="flex-1 min-w-0 bg-white border-2 border-slate-300 rounded-xl px-3 py-3 text-base font-extrabold uppercase tracking-wider" />
+              <button type="button" id="ipScanBtn" onclick="ipScanBarcode()" class="${"BarcodeDetector" in window ? "" : "hidden "}bg-slate-100 font-extrabold px-3 rounded-xl text-sm">📷 Scan</button>
+            </div>
+            <div id="ipScanBox" class="hidden relative rounded-xl overflow-hidden bg-black"><video id="ipScanVideo" playsinline muted class="w-full"></video>
+              <button type="button" onclick="ipStopScan()" class="absolute top-2 right-2 bg-white/90 font-extrabold px-3 py-1 rounded-lg text-xs">✕ Stop</button></div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
+            ${step(3, "Save • order becomes Shipped")}
+            <button type="button" onclick="ipManualShip()" class="w-full bg-emerald-600 text-white font-extrabold py-4 rounded-2xl text-base">✅ Save & Mark Shipped</button>
+            <p class="text-[10px] text-slate-500 text-center">Print the label from the India Post app. One-click booking here starts automatically once India Post connects.</p>
+          </div>
+          ${extra || ""}`;
+        return;
+      }
       document.getElementById("ipShBody").innerHTML = (ipDemo ? ipDemoBanner() : "") + `
         <div class="bg-slate-50 rounded-2xl p-3 space-y-1">
           <p class="font-extrabold text-sm">${escHtml(o.customer_name || "-")} • 📞 ${escHtml(o.phone || "")}</p>
@@ -3976,10 +4173,26 @@ var qrcode = function() {
           </div>
           <p id="ipDimHint" class="text-[11px] font-bold text-slate-500"></p></div>
         <div class="space-y-2"><p class="font-extrabold text-slate-700">2. Service</p><div class="flex gap-2">${svcBtn("BP", "📦 India Post Parcel", "Your contract • cheaper")}${svcBtn("SP", "⚡ Speed Post", "Faster • costs more")}</div></div>
+        <div class="space-y-2"><p class="font-extrabold text-slate-700">3. Handover</p>
+          <div class="flex gap-2">
+            <button type="button" onclick="ipPickMode('DROPOFF')" class="flex-1 rounded-2xl border-2 p-2.5 text-center ${ipSh.mode !== "PICKUP" ? "border-[#1b1f4b] bg-indigo-50" : "border-slate-200 bg-white"}"><p class="font-extrabold text-sm">🏤 Drop-off</p><p class="text-[10px] text-slate-500">We take it to the post office</p></button>
+            <button type="button" onclick="ipPickMode('PICKUP')" class="flex-1 rounded-2xl border-2 p-2.5 text-center ${ipSh.mode === "PICKUP" ? "border-[#1b1f4b] bg-indigo-50" : "border-slate-200 bg-white"}"><p class="font-extrabold text-sm">🚚 Pickup</p><p class="text-[10px] text-slate-500">India Post collects from shop</p></button>
+          </div>
+          ${ipSh.mode === "PICKUP" ? `<div class="bg-slate-50 rounded-2xl p-3 space-y-2">
+            <label class="flex items-center gap-2 font-bold text-slate-600">Pickup date
+              <input type="date" min="${ipIstDate(0)}" max="${ipIstDate(7)}" value="${ipSh.pdate}" onchange="ipSh.pdate=this.value" class="flex-1 bg-white border border-slate-300 rounded-lg px-2 py-2 text-sm font-bold text-slate-800" /></label>
+            <div class="flex gap-2">
+              ${[["10:00-13:00", "10 AM – 1 PM"], ["13:00-16:00", "1 PM – 4 PM"]].map(function(t) {
+                return `<button type="button" onclick="ipPickSlot('${t[0]}')" class="flex-1 rounded-xl border-2 py-2 font-extrabold ${ipSh.pslot === t[0] ? "border-[#ff5722] bg-orange-50" : "border-slate-200 bg-white"}">${t[1]}</button>`;
+              }).join("")}
+            </div>
+            <p class="text-[10px] text-slate-500">India Post comes to the shop address on the label. Keep the parcel packed with the label stuck on.</p>
+          </div>` : ""}
+        </div>
         <div id="ipPriceBox" class="rounded-xl bg-slate-50 p-3 font-extrabold text-sm text-slate-700">${connected ? "India Post charge: checking…" : "India Post charge: shown after connecting"}</div>
         ${connected ? `
           <button type="button" id="ipBookBtn" onclick="ipBook()" class="w-full bg-emerald-600 text-white font-extrabold py-4 rounded-2xl text-base">✅ Book & Print Label</button>
-          <p class="text-[10px] text-slate-500 text-center">Barcode is made automatically. Stick the label and give the parcel at the post office.</p>`
+          <p class="text-[10px] text-slate-500 text-center">Barcode is made automatically. Stick the label${ipSh.mode === "PICKUP" ? " and keep the parcel ready for pickup." : " and give the parcel at the post office."}</p>`
         : `
           <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2">
             <p class="font-extrabold text-amber-900">Not connected yet • ship by hand</p>
@@ -4016,13 +4229,15 @@ var qrcode = function() {
       if (isClosed(o)) return alert("This order is cancelled.");
       const dimErr = ipDimError();
       if (dimErr) return alert("⚠️ " + dimErr);
+      if (ipSh.mode === "PICKUP" && (!ipSh.pdate || ipSh.pdate < ipIstDate(0))) return alert("⚠️ Choose a pickup date (today or later).");
       const btn = document.getElementById("ipBookBtn");
       if (btn) { btn.disabled = true; btn.textContent = "⏳ Booking with India Post…"; }
       if (o.__demo) {
         const d = await ipCall({ action: "book", service: ipSh.svc, weight: ipSh.weight, l: ipSh.l, b: ipSh.b, h: ipSh.h });
-        Object.assign(o, { tracking_id: d.barcode, total_weight_g: ipSh.weight, dim_l: ipSh.l, dim_b: ipSh.b, dim_h: ipSh.h });
+        Object.assign(o, { tracking_id: d.barcode, total_weight_g: ipSh.weight, dim_l: ipSh.l, dim_b: ipSh.b, dim_h: ipSh.h, ip_mode: ipSh.mode, ip_pickup: ipSh.mode === "PICKUP" ? ipSh.pdate + " " + ipSh.pslot : null });
         document.getElementById("ipShBody").innerHTML = ipDemoBanner() + `<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2 text-center">
           <p class="text-4xl">✅</p><p class="text-sm font-extrabold text-emerald-900">Booked (demo)! Sample barcode:</p>
+          ${ipSh.mode === "PICKUP" ? `<p class="text-xs font-bold text-indigo-900 bg-indigo-50 rounded-lg p-2">🚚 Pickup: ${escHtml(ipPickupText(ipSh.pdate, ipSh.pslot))}</p>` : `<p class="text-xs font-bold text-slate-600">🏤 Take the parcel to the post office.</p>`}
           <p class="font-mono text-lg font-extrabold tracking-wider">${escHtml(d.barcode)}</p>
           <button type="button" onclick="ipLabel('${escHtml(o.id)}')" class="w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-xl text-sm">🏷️ Print Label (sample)</button>
           <button type="button" onclick="sendWaTracking('${escHtml(o.id)}')" class="w-full bg-emerald-600 text-white font-extrabold py-3 rounded-xl text-sm">💬 Send barcode on WhatsApp (goes to your own number)</button>
@@ -4034,7 +4249,8 @@ var qrcode = function() {
         await deductOrderStock(o);
         await sb.from("sg_orders").update({ stock_deducted: true }).eq("id", o.id);
       }
-      const r = await ipCall({ action: "book", order_id: o.id, service: ipSh.svc, weight: ipSh.weight, l: ipSh.l, b: ipSh.b, h: ipSh.h });
+      const r = await ipCall({ action: "book", order_id: o.id, service: ipSh.svc, weight: ipSh.weight, l: ipSh.l, b: ipSh.b, h: ipSh.h,
+        mode: ipSh.mode, pickup_date: ipSh.pdate, pickup_slot: ipSh.pslot });
       if (!r.ok) {
         if (btn) { btn.disabled = false; btn.textContent = "✅ Book & Print Label"; }
         return alert("❌ " + (r.error || "Booking failed"));
@@ -4042,6 +4258,7 @@ var qrcode = function() {
       await refreshAll();
       document.getElementById("ipShBody").innerHTML = (`<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2 text-center">
         <p class="text-4xl">✅</p><p class="text-sm font-extrabold text-emerald-900">Booked with India Post! Barcode:</p>
+        ${ipSh.mode === "PICKUP" ? `<p class="text-xs font-bold text-indigo-900 bg-indigo-50 rounded-lg p-2">🚚 Pickup: ${escHtml(ipPickupText(ipSh.pdate, ipSh.pslot))}</p>` : `<p class="text-xs font-bold text-slate-600">🏤 Take the parcel to the post office.</p>`}
         <p class="font-mono text-lg font-extrabold tracking-wider">${escHtml(r.barcode)}</p>
         <button type="button" onclick="ipLabel('${escHtml(o.id)}')" class="w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-xl text-sm">🏷️ Print Label</button>
         <button type="button" onclick="sendWaTracking('${escHtml(o.id)}')" class="w-full bg-emerald-600 text-white font-extrabold py-3 rounded-xl text-sm">💬 Send barcode to customer</button>
@@ -4049,9 +4266,44 @@ var qrcode = function() {
       ipLabel(o.id);
     }
 
+    function ipCopyAddr(id) {
+      const o = ipFind(id);
+      if (!o) return;
+      const t = [o.customer_name, o.address, "PIN " + (o.pincode || ""), "Mobile " + (o.phone || ""), o.payment_method === "COD" ? "COD Rs " + o.total_amount : ""].filter(Boolean).join("\n");
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function() { alert("✅ Address copied. Paste it in the India Post app."); }, function() { prompt("Copy this address:", t); });
+    }
+    let ipScanStream = null;
+    async function ipScanBarcode() {
+      if (!("BarcodeDetector" in window)) return alert("Scanning is not supported on this phone. Please type the barcode.");
+      try {
+        const det = new BarcodeDetector({ formats: ["code_128", "qr_code"] });
+        ipScanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        const v = document.getElementById("ipScanVideo");
+        v.srcObject = ipScanStream; await v.play();
+        document.getElementById("ipScanBox").classList.remove("hidden");
+        const tick = async function() {
+          if (!ipScanStream) return;
+          try {
+            const codes = await det.detect(v);
+            for (const c of codes) {
+              const m = String(c.rawValue || "").toUpperCase().match(/[A-Z]{2}\d{9}IN/);
+              if (m) { document.getElementById("ipManBarcode").value = m[0]; ipStopScan(); return; }
+            }
+          } catch (e) {}
+          setTimeout(tick, 300);
+        };
+        tick();
+      } catch (e) { ipStopScan(); alert("Camera could not open. Please type the barcode."); }
+    }
+    function ipStopScan() {
+      if (ipScanStream) ipScanStream.getTracks().forEach(function(t) { t.stop(); });
+      ipScanStream = null;
+      const b = document.getElementById("ipScanBox"); if (b) b.classList.add("hidden");
+    }
     async function ipManualShip() {
-      const v = (document.getElementById("ipManBarcode").value || "").trim().toUpperCase();
-      if (!/^[A-Z]{2}\d{9}IN$/.test(v)) return alert("⚠️ Barcode looks wrong. Example: EB468827991IN");
+      const v = (document.getElementById("ipManBarcode").value || "").replace(/\s/g, "").toUpperCase();
+      if (!v) return alert("⚠️ First type (or scan) the barcode India Post gave, e.g. CX501386292IN");
+      if (!/^[A-Z]{2}\d{9}IN$/.test(v)) return alert("⚠️ Barcode looks wrong: " + v + "\nIt has 2 letters, 9 numbers and IN. Example: CX501386292IN");
       const tmp = document.createElement("input"); tmp.id = "trk-" + ipSh.id; tmp.value = v; tmp.style.display = "none";
       document.body.appendChild(tmp);
       try { await saveTracking(ipSh.id); } finally { tmp.remove(); }
@@ -4112,7 +4364,8 @@ var qrcode = function() {
 
     // ---------- Setup ----------
     function ipOpenSetup() { const d = document.getElementById("ipSetup"); d.open = true; d.scrollIntoView({ behavior: "smooth" }); }
-    function ipSetEnv(e) {
+    function ipSetEnv(e, ask) {
+      if (ask && e === "live" && ipCfg.env !== "live" && !confirm("Use Live only after India Post gives Production approval and the live address.\nSwitch to Live?")) e = "uat";
       ipCfg.env = e;
       document.querySelectorAll(".ip-env").forEach(function(b) {
         const on = b.getAttribute("data-ipenv") === e;
@@ -4177,6 +4430,7 @@ var qrcode = function() {
       if (v("ipSerFrom") && !f) return alert("First barcode looks wrong. Example: EB46882799?IN");
       if (v("ipSerTo") && !t) return alert("Last barcode looks wrong.");
       if (f && t && (f.prefix !== t.prefix || t.serial < f.serial)) return alert("First and last barcode do not match.");
+      if (!v("ipSerFrom")) { cfg.series_prefix = null; cfg.series_from = null; cfg.series_to = null; cfg.series_next = null; }
       if (f) {
         const changed = cfg.series_prefix !== f.prefix || Number(cfg.series_from) !== f.serial;
         cfg.series_prefix = f.prefix; cfg.series_from = f.serial; cfg.series_to = t ? t.serial : null;
@@ -4399,7 +4653,7 @@ var qrcode = function() {
     async function deleteSelectedProducts() {
       if (!sb) return alert("Supabase connection unavailable!");
       if (selectedProductIds.size === 0) return alert("Please select at least 1 product to delete!");
-      if (!confirm(`Delete ${selectedProductIds.size} selected product(s)?`)) return;
+      if (!await askSheet(`Delete ${selectedProductIds.size} selected product(s)?`)) return;
 
       const idsArr = Array.from(selectedProductIds);
       for (const pid of idsArr) {
@@ -4706,7 +4960,7 @@ var qrcode = function() {
       await writeTemplates(savedTemplates().concat([t]).slice(-12), "✅ Template saved");
     }
     async function deleteTemplate(i) {
-      const list = savedTemplates().slice(); if (!list[i] || !confirm("Delete template " + list[i].name + "?")) return;
+      const list = savedTemplates().slice(); if (!list[i] || !await askSheet("Delete template " + list[i].name + "?")) return;
       list.splice(i, 1); await writeTemplates(list, "Template deleted");
     }
     async function writeTemplates(list, okMsg) {
@@ -4988,7 +5242,7 @@ var qrcode = function() {
       if (!basePrice) { document.getElementById("pPrice").focus(); return alert("Please enter the sale price."); }
       if (!draftVariants.length) return alert("Please tap at least one size in Step 3.");
       const firstImg = document.getElementById("pImg").value.trim();
-      if (!firstImg && !confirm("No photo added. Save without a photo?")) return;
+      if (!firstImg && !await askSheet("No photo added. Save without a photo?")) return;
       const cat = document.getElementById("pCat").value === "__new" ? "" : document.getElementById("pCat").value;
       const id = "SG" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
       const tag = id.slice(-3);
@@ -5000,7 +5254,7 @@ var qrcode = function() {
           img: imgs[0] || "", imgs: imgs };
       });
       const totalStock = vars.reduce(function(s, v) { return s + v.stock; }, 0);
-      if (!totalStock && !confirm("Stock is 0 for all sizes. The website will show Out of Stock.\n\nSave anyway?")) return;
+      if (!totalStock && !await askSheet("Stock is 0 for all sizes. The website will show Out of Stock.\n\nSave anyway?")) return;
       const brand = document.getElementById("pBrand").value.trim();
       const payload = {
         id: id,
@@ -5604,33 +5858,49 @@ var qrcode = function() {
         </div>`;
       }).join("") : `<p class="text-center text-slate-500 py-2">No sales ${perLabel} yet.</p>`;
 
-      // ② To-do
+      // ② Order stages + things that need the owner
       const needPayCheck = orders.filter(function(o) { return o.payment_method !== "COD" && o.payment_method !== "ONLINE" && !o.payment_verified && !isClosed(o) && o.status !== "Delivered"; });
-      const needPack = orders.filter(function(o) { return matchesFilter(o, "Confirmed") && (o.payment_method === "COD" || o.payment_verified); });
-      const needDeliverMark = orders.filter(function(o) { return o.status === "Shipped"; });
+      const newOnes = orders.filter(function(o) { return matchesFilter(o, "New"); });
+      const toShip = orders.filter(function(o) { return matchesFilter(o, "ToShip"); });
+      const onWay = orders.filter(function(o) { return o.status === "Shipped"; });
+      const d7 = new Date(now); d7.setDate(d7.getDate() - 7);
+      const delivered7 = orders.filter(function(o) { return o.status === "Delivered" && new Date(o.delivered_at || o.created_at) >= d7; });
+      const STAGES = [
+        { n: newOnes.length, t: "New", icon: "🆕", f: "New", cls: "bg-sky-50 text-sky-800" },
+        { n: toShip.length, t: "To ship", icon: "📦", f: "ToShip", cls: "bg-emerald-50 text-emerald-800" },
+        { n: onWay.length, t: "On the way", icon: "🚚", f: "Shipped", cls: "bg-indigo-50 text-indigo-800" },
+        { n: delivered7.length, t: "Delivered 7d", icon: "✅", f: "Delivered", cls: "bg-slate-50 text-slate-700" }
+      ];
+      document.getElementById("homeStages").innerHTML = STAGES.map(function(st) {
+        return `<button type="button" onclick="goTab('orders');setOrderFilter('${st.f}')" class="${st.cls} rounded-xl py-2 px-1 min-w-0">
+          <span class="block text-base leading-none">${st.icon}</span><span class="block text-xl font-extrabold leading-tight">${st.n}</span><span class="block text-[10px] font-bold truncate">${st.t}</span></button>`;
+      }).join("");
+      const refundTodo = orders.filter(function(o) { return o.status === "Cancelled" && (o.refund_status === "failed" || o.refund_status === "manual"); });
       const todo = [
         { n: needPayCheck.length, icon: "💰", title: "Check UPI payments", hint: "Check your bank app, then tap \"Payment received\"", filter: "Pending Payment", color: "amber" },
-        { n: needPack.length, icon: "📦", title: "Pack & ship", hint: "Pack, print label, enter barcode, tap \"Ship\"", filter: "Confirmed", color: "emerald" },
-        { n: needDeliverMark.length, icon: "🚚", title: "Parcels on the way", hint: "When delivered, tap \"Mark delivered\"", filter: "Shipped", color: "indigo" }
+        { n: refundTodo.length, icon: "↩", title: "Money to return", hint: "Refund failed or paid by UPI. Open and finish it", filter: "Closed", color: "rose" }
       ];
-      const COLORS = { amber: "bg-amber-50 border-amber-200 text-amber-900", emerald: "bg-emerald-50 border-emerald-200 text-emerald-900", indigo: "bg-indigo-50 border-indigo-200 text-indigo-900" };
+      const COLORS = { amber: "bg-amber-50 border-amber-200 text-amber-900", rose: "bg-rose-50 border-rose-200 text-rose-900" };
       const anyTodo = todo.some(function(t) { return t.n > 0; });
-      // Home: big "orders waiting" card + today's sales line
-      const waitingN = needPack.length + needPayCheck.length;
-      homeNewFilter = needPack.length ? "Confirmed" : (needPayCheck.length ? "Pending Payment" : "All");
+      const waitingN = newOnes.length + needPayCheck.length;
+      homeNewFilter = newOnes.length ? "New" : (needPayCheck.length ? "Pending Payment" : (toShip.length ? "ToShip" : "All"));
       document.getElementById("homeNewN").textContent = waitingN;
-      document.getElementById("homeNewSub").textContent = waitingN ? [needPack.length ? needPack.length + " to pack & ship" : "", needPayCheck.length ? needPayCheck.length + " payment to check" : ""].filter(Boolean).join(" • ") + " ›" : "All done. Tap to see orders ›";
+      document.getElementById("homeNewSub").textContent = waitingN ? [newOnes.length ? newOnes.length + " to accept" : "", needPayCheck.length ? needPayCheck.length + " payment to check" : ""].filter(Boolean).join(" • ") + " ›" : (toShip.length ? "No new orders • " + toShip.length + " to pack & ship ›" : "All done. Tap to see orders ›");
       const t0 = new Date(); t0.setHours(0, 0, 0, 0);
       const todayAll = orders.filter(function(o) { return o.created_at && new Date(o.created_at) >= t0; });
       const todaySales = todayAll.filter(isRealSale);
-      document.getElementById("homeTodayLine").textContent = rupees(todaySales.reduce(function(a, o) { return a + Number(o.total_amount || 0); }, 0)) + " • " + todayAll.filter(function(o) { return !isClosed(o); }).length + " orders";
-      document.getElementById("dashTodo").innerHTML = anyTodo ? todo.filter(function(t) { return t.n > 0; }).map(function(t) {
-        return `<button type="button" onclick="goTab('orders');setOrderFilter('${t.filter}')" class="w-full text-left flex items-center gap-3 p-3.5 rounded-2xl border ${COLORS[t.color]}">
+      const sumOf = function(list) { return list.reduce(function(a, o) { return a + Number(o.total_amount || 0); }, 0); };
+      const codT = todaySales.filter(function(o) { return o.payment_method === "COD"; });
+      document.getElementById("homeTodayAmt").textContent = rupees(sumOf(todaySales));
+      document.getElementById("homeTodayLine").textContent = todayAll.filter(function(o) { return !isClosed(o); }).length + " orders" + (todaySales.length ? " • Online " + rupees(sumOf(todaySales) - sumOf(codT)) + " • COD " + rupees(sumOf(codT)) : "");
+      document.getElementById("dashTodoWrap").classList.toggle("hidden", !anyTodo);
+      document.getElementById("dashTodo").innerHTML = todo.filter(function(t) { return t.n > 0; }).map(function(t) {
+        return `<button type="button" onclick="goTab('orders');setOrderFilter('${t.filter}')" class="w-full text-left flex items-center gap-3 p-3 rounded-2xl border ${COLORS[t.color]}">
           <span class="text-2xl">${t.icon}</span>
           <span class="flex-1 min-w-0"><span class="block text-sm font-extrabold">${t.title}</span><span class="block text-[11px] opacity-80">${t.hint}</span></span>
           <span class="text-xl font-extrabold">${t.n}</span><span class="text-lg">›</span>
         </button>`;
-      }).join("") : `<div class="bg-white rounded-2xl p-4 border border-slate-100 text-center text-xs text-slate-500">🎉 Nothing pending right now.</div>`;
+      }).join("");
 
       // ③ Low stock (3 or less)
       const low = [];
@@ -5648,12 +5918,12 @@ var qrcode = function() {
       });
       low.sort(function(x, y) { return x.stock - y.stock; });
       const repSt = document.getElementById("repStockLine"); if (repSt) repSt.textContent = low.length ? low.length + " sizes low or out of stock" : "All sizes have stock";
-      document.getElementById("dashLowStock").innerHTML = low.length ? low.slice(0, 8).map(function(l) {
+      document.getElementById("dashLowStock").innerHTML = low.length ? low.slice(0, 5).map(function(l) {
         return `<button type="button" onclick="goTab('catalog');setCatalogMode('list');expandedProducts.add('${escHtml(l.id)}');setStockFilter('low')" class="w-full flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 last:border-0 text-left">
           <span class="min-w-0 truncate"><b>${escHtml(l.name)}</b> <span class="text-slate-500">${escHtml(l.label)}</span></span>
           <span class="flex-shrink-0 text-[11px] font-extrabold px-2 py-0.5 rounded-full ${l.stock <= 0 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${l.stock <= 0 ? 'Out of stock' : l.stock + ' left'}</span>
         </button>`;
-      }).join("") + (low.length > 8 ? `<p class="text-[11px] text-slate-400 pt-1">${low.length - 8} more → see Products tab</p>` : "")
+      }).join("") + (low.length > 5 ? `<p class="text-[11px] text-slate-400 pt-1">${low.length - 5} more → see Products tab</p>` : "")
         : `<p class="text-center text-slate-500 py-2">✅ All products have enough stock.</p>`;
 
       // ④ Last 7 days
@@ -5709,10 +5979,197 @@ var qrcode = function() {
       "Expired": { kn: "⌛ Not paid • Expired", cls: "bg-rose-100 text-rose-700" }
     };
     function statusBadge(o) {
-      const info = STATUS_INFO[o.status] || { kn: o.status, cls: "bg-slate-100 text-slate-700" };
+      let info = STATUS_INFO[o.status] || { kn: o.status, cls: "bg-slate-100 text-slate-700" };
+      if (matchesFilter(o, "Confirmed")) info = o.accepted_at ? { kn: "📦 Accepted • Pack it", cls: "bg-emerald-100 text-emerald-800" } : { kn: "🆕 New • Accept it", cls: "bg-sky-100 text-sky-800" };
+      if (o.status === "Shipped" && o.delivery_mode === "self") info = { kn: "🛵 Out for delivery", cls: "bg-indigo-100 text-indigo-800" };
+      if (o.status === "Shipped" && o.delivery_mode === "courier") info = { kn: "🚚 Shipped • " + (o.delivery_name || "Courier"), cls: "bg-indigo-100 text-indigo-800" };
       return `<span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full ${info.cls}">${escHtml(info.kn)}</span>`;
     }
     function isClosed(o) { return o.status === "Cancelled" || o.status === "Expired"; }
+    // Progress line like big shops: Placed → Accepted → Shipped → Delivered
+    function orderStepsHtml(o) {
+      if (isClosed(o)) return `<div class="flex items-center gap-2 text-[10px] font-bold text-rose-700 bg-rose-50 rounded-lg px-2.5 py-1.5">✕ ${o.status === "Expired" ? "Not paid • Expired" : "Cancelled"}${o.cancel_reason ? " • " + escHtml(o.cancel_reason) : ""}</div>`;
+      const shipped = o.status === "Shipped" || o.status === "Delivered";
+      const steps = [
+        { t: "Placed", on: true, at: o.created_at },
+        { t: "Accepted", on: !!o.accepted_at || shipped, at: o.accepted_at },
+        { t: o.delivery_mode === "self" ? "Out" : "Shipped", on: shipped, at: o.shipped_at },
+        { t: "Delivered", on: o.status === "Delivered", at: o.delivered_at }
+      ];
+      let last = 0; steps.forEach(function(st, i) { if (st.on) last = i; });
+      return `<div class="flex items-start">${steps.map(function(st, i) {
+        const dot = st.on ? "bg-emerald-600 border-emerald-600 text-white" : "bg-white border-slate-300 text-transparent";
+        const line = i < steps.length - 1 ? `<span class="absolute top-[9px] left-1/2 w-full h-0.5 ${i < last ? "bg-emerald-600" : "bg-slate-200"}"></span>` : "";
+        return `<div class="relative flex-1 flex flex-col items-center min-w-0">${line}<span class="relative z-[1] w-5 h-5 rounded-full border-2 ${dot} text-[10px] leading-4 text-center font-extrabold">✓</span>
+          <span class="text-[9px] font-bold mt-0.5 ${st.on ? "text-emerald-800" : "text-slate-400"}">${st.t}</span>${st.on && st.at && i > 0 ? `<span class="text-[8px] text-slate-400">${new Date(st.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>` : ""}</div>`;
+      }).join("")}</div>`;
+    }
+    const REJECT_REASONS = ["Out of stock", "Size not available", "Cannot deliver to this address", "Customer asked to cancel", "Payment problem"];
+    let rejectId = "";
+    function openReject(id) {
+      const o = orders.find(function(x) { return x.id === id; }); if (!o) return;
+      rejectId = id;
+      document.getElementById("rejId").textContent = id;
+      const paid = o.payment_method === "ONLINE" && o.payment_verified;
+      document.getElementById("rejRefundNote").textContent = paid ? " ₹" + o.total_amount + " goes back to the customer automatically (Razorpay)." : (o.payment_method !== "COD" && o.payment_verified ? " Paid by UPI: send the money back yourself." : "");
+      document.getElementById("rejReasons").innerHTML = REJECT_REASONS.map(function(r, i) {
+        return `<label class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5"><input type="radio" name="rejR" value="${escHtml(r)}" ${i === 0 ? "checked" : ""} /> ${escHtml(r)}</label>`;
+      }).join("");
+      document.getElementById("rejectSheet").classList.remove("hidden");
+    }
+    async function doRejectOrder() {
+      const o = orders.find(function(x) { return x.id === rejectId; }); if (!o) return;
+      const reason = (document.querySelector("input[name=rejR]:checked") || {}).value || "";
+      const btn = document.getElementById("rejBtn"); btn.disabled = true; btn.textContent = "⏳ Rejecting…";
+      const res = await payFnAdmin({ action: "cancel", order_id: o.id, by: "owner" });
+      btn.disabled = false; btn.textContent = "✕ Reject order";
+      if (!res.ok) return alert("Could not reject: " + (res.message || ""));
+      await sb.from("sg_orders").update({ cancel_reason: reason }).eq("id", o.id);
+      document.getElementById("rejectSheet").classList.add("hidden");
+      let money = "";
+      if (res.refund === "pending" || res.refund === "processed") money = "\n\nYour payment of ₹" + res.amount + " has been refunded. It usually reaches your account within 48 hours (some banks take up to 5–7 working days).";
+      else if (res.refund === "manual") money = "\n\nWe will send your ₹" + res.amount + " back by UPI.";
+      else if (res.refund === "failed") money = "\n\nYour refund of ₹" + res.amount + " will be sent soon.";
+      const msg = "Hello " + o.customer_name + ",\nSorry, we could not accept your order *" + o.id + "* from *Sagar Garments & Footwear*.\nReason: " + reason + "." + money + "\n\nPlease visit sagargarments.in for other options. 🙏";
+      window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg), "_blank");
+      if (res.refund === "failed") alert("Order rejected, but the refund did not start: " + (res.message || "") + "\nTap Retry refund on the order.");
+      await refreshAll();
+    }
+    let courierId = "";
+    function openCourier(id) {
+      courierId = id;
+      document.getElementById("crId").textContent = id;
+      document.getElementById("crName").value = localStorage.getItem("sg_last_courier") || "";
+      document.getElementById("crTrk").value = "";
+      document.getElementById("courierSheet").classList.remove("hidden");
+    }
+    async function doCourierShip() {
+      const o = orders.find(function(x) { return x.id === courierId; }); if (!o) return;
+      const name = document.getElementById("crName").value.trim();
+      const trk = document.getElementById("crTrk").value.trim().toUpperCase();
+      if (!name) return alert("Enter the courier company name.");
+      if (trk.length < 4) return alert("Enter the tracking number.");
+      if (o.payment_method !== "COD" && !o.payment_verified && !(await askSheet("Payment is not verified yet\nShip anyway?", { ok: "Ship anyway", danger: true }))) return;
+      if (!o.stock_deducted) await deductOrderStock(o);
+      const { error } = await sb.from("sg_orders").update({ status: "Shipped", stock_deducted: true, tracking_id: trk, delivery_mode: "courier", delivery_name: name, delivery_phone: null }).eq("id", o.id);
+      if (error) return alert("Error: " + error.message);
+      localStorage.setItem("sg_last_courier", name);
+      document.getElementById("courierSheet").classList.add("hidden");
+      const msg = "Hello " + o.customer_name + ",\nYour *Sagar Garments* order *" + o.id + "* is shipped. 🚚\nCourier: *" + name + "*\nTracking number: *" + trk + "*" + (o.payment_method === "COD" ? "\nPlease keep ₹" + o.total_amount + " ready (Cash on Delivery)." : "") + "\nThank you!";
+      window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg), "_blank");
+      await refreshAll();
+    }
+    let selfShipId = "";
+    function openSelfShip(id) {
+      selfShipId = id;
+      const last = JSON.parse(localStorage.getItem("sg_last_rider") || "{}");
+      document.getElementById("ssId").textContent = id;
+      document.getElementById("ssName").value = last.name || "";
+      document.getElementById("ssPhone").value = last.phone || "";
+      document.getElementById("selfShipSheet").classList.remove("hidden");
+    }
+    async function doSelfShip() {
+      const o = orders.find(function(x) { return x.id === selfShipId; }); if (!o) return;
+      const name = document.getElementById("ssName").value.trim();
+      const phone = document.getElementById("ssPhone").value.replace(/\D/g, "").slice(-10);
+      if (!name) return alert("Enter the delivery boy name.");
+      if (phone.length !== 10) return alert("Enter a 10-digit phone number.");
+      if (o.payment_method !== "COD" && !o.payment_verified && !(await askSheet("Payment is not verified yet\nSend anyway?", { ok: "Send anyway", danger: true }))) return;
+      if (!o.stock_deducted) await deductOrderStock(o);
+      const { error } = await sb.from("sg_orders").update({ status: "Shipped", stock_deducted: true, delivery_mode: "self", delivery_name: name, delivery_phone: phone }).eq("id", o.id);
+      if (error) return alert("Error: " + error.message);
+      localStorage.setItem("sg_last_rider", JSON.stringify({ name: name, phone: phone }));
+      document.getElementById("selfShipSheet").classList.add("hidden");
+      const msg = "Hello " + o.customer_name + ",\nYour *Sagar Garments* order *" + o.id + "* is out for delivery today. 🛵\nDelivery by: *" + name + "* (" + phone + ")" + (o.payment_method === "COD" ? "\nPlease keep ₹" + o.total_amount + " ready (Cash on Delivery)." : "") + "\nThank you!";
+      window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg), "_blank");
+      await refreshAll();
+    }
+    async function payFnAdmin(body) {
+      const { data, error } = await sb.functions.invoke("sg-pay", { body: body });
+      if (error) {
+        let msg = "";
+        try { const j = await error.context.json(); msg = j && j.message; } catch (e) {}
+        return { ok: false, message: msg || "Could not reach the server." };
+      }
+      return data || { ok: false };
+    }
+    // In-app question box (instead of the phone browser's "sagargarments.in says" popup)
+    // Questions are shown one at a time (like the browser popup), in a queue
+    let askQueue = Promise.resolve();
+    function askSheet(text, opts) {
+      const run = function() { return askSheetNow(text, opts); };
+      const p = askQueue.then(run, run);
+      askQueue = p.catch(function() {});
+      return p;
+    }
+    function askSheetNow(text, opts) {
+      opts = opts || {};
+      const box = document.getElementById("askSheet");
+      if (!box) return Promise.resolve(window.confirm(String(text)));
+      const lines = String(text).split("\n");
+      const title = opts.title || (lines.length > 1 ? lines.shift() : "Please confirm");
+      document.getElementById("askTitle").textContent = title;
+      document.getElementById("askText").textContent = lines.join("\n").trim();
+      const ok = document.getElementById("askOk"), no = document.getElementById("askNo");
+      ok.textContent = opts.ok || "Yes";
+      ok.className = "w-full text-white font-extrabold py-3 rounded-xl text-sm " + (opts.danger ? "bg-rose-600" : "bg-emerald-600");
+      no.textContent = opts.no || "Back";
+      no.classList.toggle("hidden", !!opts.noCancel);
+      box.classList.remove("hidden");
+      return new Promise(function(res) {
+        ok.onclick = function() { box.classList.add("hidden"); res(true); };
+        no.onclick = function() { box.classList.add("hidden"); res(false); };
+      });
+    }
+    // Messages also open in the app's own box
+    const nativeAlert = window.alert.bind(window);
+    window.alert = function(m) { if (!document.getElementById("askSheet")) return nativeAlert(m); askSheet(String(m == null ? "" : m), { title: /^⚠️|^❌|error|could not|failed/i.test(String(m)) ? "⚠️ Message" : "Message", ok: "OK", noCancel: true }); };
+
+    let acceptId = null;
+    function acceptOrder(id) {
+      const o = orders.find(function(x) { return x.id === id; }); if (!o) return;
+      acceptId = id;
+      document.getElementById("accId").textContent = id;
+      const its = orderItems(o);
+      const pay = o.payment_method === "COD" ? "Cash on Delivery" : (o.payment_method === "ONLINE" ? "Online • Paid" : "UPI" + (o.payment_verified ? " • Paid" : ""));
+      document.getElementById("acceptSum").innerHTML =
+        `<p class="font-extrabold">${escHtml(o.customer_name || "")} <span class="text-slate-500 font-semibold">${escHtml(o.city || "")}</span></p>` +
+        (its.length ? its.map(function(it) { return `<p class="text-[12px]">• ${escHtml(it.name)} (${escHtml(it.variant || "-")}) x${Number(it.qty) || 1}</p>`; }).join("") : `<p class="text-[12px]">${escHtml(o.items || "")}</p>`) +
+        `<p class="font-extrabold pt-1">₹${o.total_amount} • ${pay}</p>`;
+      document.getElementById("accCodTip").classList.toggle("hidden", o.payment_method !== "COD");
+      document.getElementById("acceptSheet").classList.remove("hidden");
+    }
+    async function doAcceptOrder() {
+      const id = acceptId; if (!id) return;
+      const btn = document.getElementById("accBtn"); btn.disabled = true; btn.textContent = "⏳ Accepting…";
+      const { data, error } = await sb.from("sg_orders").update({ accepted_at: new Date().toISOString() }).eq("id", id).is("accepted_at", null).select("id,accepted_at");
+      btn.disabled = false; btn.textContent = "✅ Yes, accept order";
+      document.getElementById("acceptSheet").classList.add("hidden");
+      if (error) { alert("❌ Could not accept: " + error.message); return; }
+      await refreshAll();
+      const o = orders.find(function(x) { return x.id === id; });
+      if ((data && data.length) || (o && o.accepted_at)) toastMsg("✅ Order " + id + " accepted. Now pack it.");
+      else alert("❌ Could not accept " + id + ". It may be cancelled by the customer. Please refresh and check.");
+    }
+    async function retryRefund(id) {
+      if (!(await askSheet("Try the refund again?\nRazorpay will try to send the money back to the customer.", { ok: "Try again" }))) return;
+      const res = await payFnAdmin({ action: "refund_retry", order_id: id });
+      alert(res.ok ? (res.refund === "failed" ? "Refund still failed: " + (res.message || "") : "✅ Refund started.") : ("Error: " + (res.message || "")));
+      await refreshAll();
+    }
+    function refundLine(o) {
+      if (o.status !== "Cancelled") return "";
+      const amt = "₹" + (o.refund_amount || o.total_amount);
+      const who = o.cancelled_by === "customer" ? "Cancelled by customer" : (o.cancelled_by === "owner" ? "Cancelled by shop" : "Cancelled");
+      let r = "";
+      if (o.refund_status === "processed" || o.refund_status === "pending") r = `💸 Refund ${amt} ${o.refund_status === "processed" ? "sent" : "started"} by Razorpay${o.refund_id ? ` • <span class="font-mono">${escHtml(o.refund_id)}</span>` : ""}`;
+      else if (o.refund_status === "failed") r = `⚠️ Refund ${amt} FAILED${o.refund_note ? ": " + escHtml(o.refund_note) : ""}`;
+      else if (o.refund_status === "manual") r = `↩ Send ${amt} back to the customer by UPI yourself (paid by UPI, no auto refund)`;
+      return `<div class="${o.refund_status === "failed" || o.refund_status === "manual" ? "bg-red-50 border-red-200 text-red-800" : "bg-slate-50 border-slate-200 text-slate-700"} border rounded-xl p-3 space-y-2">
+        <p class="text-[11px] font-bold">${who}${o.cancelled_at ? " • " + fmtDate(o.cancelled_at) : ""}</p>${r ? `<p class="text-[11px] font-bold">${r}</p>` : ""}
+        ${o.refund_status === "failed" && isOwner() ? `<button type="button" onclick="retryRefund('${o.id}')" class="w-full bg-red-600 text-white font-extrabold py-2 rounded-xl text-xs">↻ Retry refund</button>` : ""}
+      </div>`;
+    }
     function isWaitingPay(o) { return o.status === "Pending Payment" || o.status === "Awaiting Payment"; }
     function isRealSale(o) { return !isClosed(o) && !isWaitingPay(o); }
     function matchesFilter(o, f) {
@@ -5720,6 +6177,8 @@ var qrcode = function() {
       if (f === "Closed") return isClosed(o);
       if (f === "Pending Payment") return isWaitingPay(o) || (o.payment_method !== "COD" && !o.payment_verified && !isClosed(o) && o.status !== "Delivered");
       if (f === "Confirmed") return o.status === "Confirmed" || o.status === "Accepted" || o.status === "New Order";
+      if (f === "New") return matchesFilter(o, "Confirmed") && !o.accepted_at && (o.payment_method === "COD" || o.payment_verified);
+      if (f === "ToShip") return matchesFilter(o, "Confirmed") && !!o.accepted_at;
       return o.status === f;
     }
 
@@ -5729,9 +6188,16 @@ var qrcode = function() {
       if (!order || newStatus === order.status) return;
 
       if (newStatus === "Cancelled") {
-        if (!confirm("Cancel this order? Stock will be added back.")) { renderOrders(); return; }
-        const { data, error } = await sb.rpc("restore_order_stock_atomic", { p_order_id: id });
-        if (error || !data || !data.ok) alert("Cancel failed: " + ((data && data.message) || (error && error.message) || ""));
+        const shipped = order.status === "Shipped" || order.status === "Delivered" || !!order.tracking_id || !!order.ip_booked_at;
+        const paidOnline = order.payment_method === "ONLINE" && order.payment_verified && order.rzp_payment_id;
+        let q = "Cancel this order? Stock will be added back.";
+        if (paidOnline && !shipped) q = "Cancel this order?\n\n₹" + order.total_amount + " will be REFUNDED to the customer automatically by Razorpay. Stock will be added back.";
+        else if (paidOnline && shipped) q = "Cancel this order?\n\nIt is already shipped, so NO automatic refund. Stock will be added back.";
+        if (!(await askSheet(q, { ok: "Yes, cancel order", no: "No, keep it", danger: true }))) { renderOrders(); return; }
+        const res = await payFnAdmin({ action: "cancel", order_id: id, by: "owner" });
+        if (!res.ok) alert("Cancel failed: " + (res.message || ""));
+        else if (res.refund === "failed") alert("Order cancelled, but the refund did not start: " + (res.message || "") + "\nOpen the order and tap Retry refund.");
+        else if (res.refund === "pending" || res.refund === "processed") alert("✅ Cancelled. Refund of ₹" + res.amount + " started.");
         await refreshAll();
         return;
       }
@@ -5756,7 +6222,7 @@ var qrcode = function() {
 
     async function toggleUpiVerified(id, val) {
       if (!sb) return;
-      if (val && !confirm("Have you checked the money arrived in your bank / UPI app?")) return;
+      if (val && !(await askSheet("Payment received?\nHave you checked the money arrived in your bank / UPI app?", { ok: "Yes, money arrived" }))) return;
       const o = orders.find(function(x) { return String(x.id) === String(id); });
       const upd = { payment_verified: val };
       // Paid: move out of "Pending Payment" so the 30-min auto-cancel never touches it.
@@ -5770,7 +6236,7 @@ var qrcode = function() {
       if (!sb) return;
       const o = orders.find(function(x) { return String(x.id) === String(id); });
       if (!o) return;
-      if (!confirm("Customer paid after the order expired?\nCheck ₹" + o.total_amount + " arrived in your bank / UPI app. The order will be restored and stock reduced again.")) return;
+      if (!(await askSheet("Customer paid after the order expired?\nCheck ₹" + o.total_amount + " arrived in your bank / UPI app. The order will be restored and stock reduced again.", { ok: "Restore order" }))) return;
       await deductOrderStock(o);
       const { error } = await sb.from("sg_orders").update({ status: "Confirmed", payment_verified: true, stock_deducted: true, stock_restored: false, reservation_expires_at: null }).eq("id", id);
       if (error) alert("Error: " + error.message); else alert("✅ Order restored. Pack and ship it.");
@@ -5824,7 +6290,8 @@ var qrcode = function() {
     const ORDER_PILLS = [
       { f: "All", t: "All" },
       { f: "Pending Payment", t: "⏳ Payment" },
-      { f: "Confirmed", t: "📦 To ship" },
+      { f: "New", t: "🆕 New" },
+      { f: "ToShip", t: "📦 To ship" },
       { f: "Shipped", t: "🚚 Shipped" },
       { f: "Delivered", t: "✅ Delivered" },
       { f: "Closed", t: "✕ Cancelled" }
@@ -5893,19 +6360,36 @@ var qrcode = function() {
             <button type="button" onclick="restoreExpiredPaid('${id}')" class="owner-only w-full bg-white border border-emerald-400 text-emerald-700 font-extrabold py-2 rounded-xl text-xs">↩ Payment received late • Restore order</button>
           </div>`;
         } else if (!isClosed(o) && matchesFilter(o, "Confirmed")) {
-          next = `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
-            <p class="text-[11px] font-bold text-emerald-900">${isCod ? "Step 1: Confirm on WhatsApp • " : ""}Pack it, print label, enter India Post barcode</p>
-            ${isCod ? `<button type="button" onclick="sendWaCodConfirm('${id}')" class="w-full bg-white border border-emerald-300 text-emerald-800 font-extrabold py-2 rounded-xl text-xs">💬 Ask customer to confirm COD</button>` : ""}
-            ${isOwner() ? `<button type="button" onclick="goTab('indiapost'); ipOpenShip('${id}')" class="w-full bg-[#ff5722] text-white font-extrabold py-2.5 rounded-xl text-sm">📮 Ship with India Post</button>` : ""}
-            ${canShip() ? `<div class="flex gap-1.5">
-              <input id="trk-${id}" type="text" maxlength="13" value="${escHtml(o.tracking_id || "")}" placeholder="Barcode e.g. EB468827991IN" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-sm uppercase" />
-              <button type="button" onclick="saveTracking('${id}')" class="bg-[#1b1f4b] text-white text-xs font-extrabold px-3.5 rounded-xl">🚚 Ship</button>
+          next = !o.accepted_at ? `<div class="bg-sky-50 border border-sky-200 rounded-xl p-3 space-y-2">
+            <p class="text-[11px] font-bold text-sky-900">🆕 New order • Accept or reject${o.payment_method === "ONLINE" ? "" : (isCod ? " • Cash on Delivery" : "")}</p>
+            ${isCod ? `<button type="button" onclick="sendWaCodConfirm('${id}')" class="w-full bg-white border border-sky-300 text-sky-800 font-extrabold py-2 rounded-xl text-xs">💬 Step 1: Ask customer to confirm COD</button>` : ""}
+            ${isOwner() ? `<div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="openReject('${id}')" class="bg-white border-2 border-rose-300 text-rose-700 font-extrabold py-2.5 rounded-xl text-sm">✕ Reject</button>
+              <button type="button" onclick="acceptOrder('${id}')" class="bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Accept</button>
+            </div>
+            <p class="text-[10px] text-sky-800">Until you accept, the customer can cancel on the website${o.payment_method === "ONLINE" ? " (money goes back automatically)" : ""}.</p>` : `<p class="text-[10px] text-sky-800">Waiting for the owner to accept.</p>`}
+          </div>` : `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
+            <p class="text-[11px] font-bold text-emerald-900">📦 Pack it, then choose how to send</p>
+            ${canShip() ? `<div class="grid grid-cols-2 gap-2">
+              ${isOwner() ? `<button type="button" onclick="goTab('indiapost'); ipOpenShip('${id}')" class="bg-[#ff5722] text-white font-extrabold py-2.5 rounded-xl text-xs">📮 India Post</button>` : `<span></span>`}
+              <button type="button" onclick="openSelfShip('${id}')" class="bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-xs">🛵 Own delivery</button>
+            </div>
+            <button type="button" onclick="openCourier('${id}')" class="w-full bg-white border border-slate-300 text-slate-800 font-extrabold py-2 rounded-xl text-xs">🚚 Other courier (DTDC, Delhivery…)</button>
+            <div class="flex gap-1.5">
+              <input id="trk-${id}" type="text" maxlength="13" value="${escHtml(o.tracking_id || "")}" placeholder="India Post barcode e.g. EB468827991IN" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs uppercase" />
+              <button type="button" onclick="saveTracking('${id}')" class="bg-white border border-[#1b1f4b] text-[#1b1f4b] text-xs font-extrabold px-3 rounded-xl">🚚 Ship</button>
             </div>` : ""}
+            ${isOwner() ? `<button type="button" onclick="openReject('${id}')" class="text-[11px] font-bold text-rose-600 underline">✕ Cannot send? Reject order</button>` : ""}
           </div>`;
         } else if (o.status === "Shipped") {
           next = `<div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-2">
-            <p class="text-[11px] font-bold text-indigo-900">On the way • Barcode <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>
+            ${o.delivery_mode === "courier" ? `<p class="text-[11px] font-bold text-indigo-900">🚚 ${escHtml(o.delivery_name || "Courier")} • Tracking <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>` : o.delivery_mode === "self" ? `<p class="text-[11px] font-bold text-indigo-900">🛵 Out for delivery with ${escHtml(o.delivery_name || "")} • <a href="tel:${escHtml(o.delivery_phone || "")}" class="underline">${escHtml(o.delivery_phone || "")}</a></p>` : `<p class="text-[11px] font-bold text-indigo-900">On the way • Barcode <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>`}
             ${canShip() ? `<button type="button" onclick="chgStatus('${id}', 'Delivered')" class="w-full bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Mark delivered</button>` : ""}
+          </div>`;
+        } else if (o.status === "Delivered") {
+          next = `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
+            <p class="text-[11px] font-bold text-amber-900">Delivered • Ask the customer for a Google review</p>
+            <button type="button" onclick="askReviewOrder('${id}')" class="w-full bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">⭐ Ask for review on WhatsApp</button>
           </div>`;
         }
 
@@ -5916,12 +6400,13 @@ var qrcode = function() {
             <div><p class="font-extrabold text-sm text-[#1b1f4b]">${id}</p><p class="text-[10px] text-slate-400">${fmtDate(o.created_at)}</p></div>
             ${statusBadge(o)}
           </div>
+          ${orderStepsHtml(o)}
           <div class="space-y-2">${itemsHtml}</div>
           <div class="flex items-center justify-between border-t border-slate-100 pt-2">
             <div class="min-w-0"><p class="font-bold truncate">${escHtml(o.customer_name)}</p><p class="text-[11px] text-slate-500 truncate">${escHtml(o.city || "")} ${escHtml(o.pincode || "")}</p></div>
             <div class="text-right flex-shrink-0"><p class="text-base font-extrabold text-emerald-700">₹${o.total_amount}</p>${payTag}</div>
           </div>
-          ${next}
+          ${next}${refundLine(o)}
           <div class="flex gap-1.5">
             <a href="tel:${escHtml(o.phone)}" class="${btn}"><span class="text-base">📞</span>Call</a>
             <button type="button" onclick="sendWaOrder('${id}')" class="${btn}"><span class="text-base">💬</span>WhatsApp</button>
@@ -5955,6 +6440,20 @@ var qrcode = function() {
         "\nTotal: *₹" + o.total_amount + "* (Cash on Delivery)\nAddress: " + o.address + " - " + o.pincode +
         "\n\nPlease reply *YES* to confirm, and we will ship it today. 🙏";
       window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg), "_blank");
+    }
+    const REVIEW_URL_DEFAULT = "https://g.page/r/CUC4F-4oWqU6EBE/review";
+    async function askReviewOrder(id) {
+      const o = orders.find(function(x) { return x.id === id; });
+      if (!o) return;
+      const w = window.open("", "_blank");
+      let url = REVIEW_URL_DEFAULT, text = "";
+      try {
+        const r = await sb.from("wa_settings").select("review_url,review_text").eq("id", 1).single();
+        if (r.data) { url = r.data.review_url || url; text = r.data.review_text || ""; }
+      } catch (e) {}
+      const msg = "Hello " + (o.customer_name || "") + ",\n" + (text || "Thank you for shopping at Sagar Garments 🙏\nIf you liked our products and service, please give us a quick review on Google. It helps us a lot:") + "\n" + url;
+      const link = "https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg);
+      if (w) w.location.href = link; else window.open(link, "_blank");
     }
     function sendWaOrder(id) {
       const o = orders.find(function(x) { return x.id === id; });
@@ -6149,7 +6648,7 @@ var qrcode = function() {
       m.textContent = data.ok ? ("✅ Keys work (" + (data.mode === "live" ? "LIVE – real money" : "TEST mode – no real money") + ")") : ("⚠️ " + data.message);
     }
     async function removeRzpKeys() {
-      if (!confirm("Remove Razorpay keys? Pay Online will be hidden on the website.")) return;
+      if (!await askSheet("Remove Razorpay keys? Pay Online will be hidden on the website.")) return;
       const { error } = await sb.rpc("set_sg_pay_keys", { p_key_id: "", p_secret: "", p_webhook_secret: "", p_enabled: false });
       if (error) return alert("Error: " + error.message);
       await refreshRzpStatus();
@@ -6166,7 +6665,7 @@ var qrcode = function() {
       alert("✅ AI key saved. You can now use ✨ AI.");
     }
     async function removeAiKey() {
-      if (!confirm("Remove the AI key? AI buttons will stop working.")) return;
+      if (!await askSheet("Remove the AI key? AI buttons will stop working.")) return;
       const { error } = await sb.rpc("set_sg_ai_key", { p_key: "" });
       if (error) return alert("Error: " + error.message);
       await refreshAiKeyStatus();
@@ -6300,7 +6799,7 @@ var qrcode = function() {
       const order = orders.find(function(o) { return o.id === id; });
       if (order && isClosed(order)) return alert("This order is cancelled.");
       if (order && order.payment_method !== "COD" && !order.payment_verified &&
-          !confirm("Payment is not verified yet. Ship anyway?")) return;
+          !(await askSheet("Payment is not verified yet\nShip anyway?", { ok: "Ship anyway", danger: true }))) return;
       if (order && !order.stock_deducted) {
         await deductOrderStock(order);
       }
@@ -6317,6 +6816,14 @@ var qrcode = function() {
     function sendWaTracking(id) {
       const o = ipFind(id);
       if (!o) return;
+      if (o.delivery_mode === "courier") {
+        const m = "Hello *" + o.customer_name + "*,\nYour *Sagar Garments* order *" + o.id + "* is shipped with *" + (o.delivery_name || "courier") + "*. Tracking number: *" + (o.tracking_id || "") + "*\nThank you!";
+        return window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(m), "_blank");
+      }
+      if (o.delivery_mode === "self") {
+        const m = "Hello *" + o.customer_name + "*,\nYour *Sagar Garments* order *" + o.id + "* is out for delivery with *" + (o.delivery_name || "") + "* (" + (o.delivery_phone || "") + "). 🛵\nThank you!";
+        return window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(m), "_blank");
+      }
       const trkLine = o.tracking_id
         ? `%0A📮 *India Post Barcode:* ${o.tracking_id}%0A🔗 Track here: https://www.indiapost.gov.in`
         : `%0A📦 Your order is packed and will be dispatched via India Post shortly.`;
@@ -6384,13 +6891,13 @@ var qrcode = function() {
 
     async function delItem(id) {
       if (!sb) return;
-      if (!confirm("Delete this product?")) return;
+      if (!(await askSheet("Delete this product?\nIt will be removed from the website.", { ok: "Delete", danger: true }))) return;
       await sb.from("sg_products").delete().eq("id", id);
       await refreshAll();
     }
 
     // ---------- Shop details as registered with India Post (shown on the label) ----------
-    const IP_SHOP = { name: "SAGAR GARMENTS", cust_id: "1376275607", mobile: "9740403332",
+    const IP_SHOP = { name: "SAGAR GARMENTS", cust_id: "1376275607", contract_bp: "41135364", mobile: "9740403332",
       line1: "CTS NO.1814,", line2: "KRISHIK SAMAJ COMPLEX", city: "BELAGAVI", state: "KARNATAKA", pin: "590003" };
 
     // Code 128-B barcode as SVG (for the 13-letter India Post barcode)
@@ -6424,8 +6931,8 @@ var qrcode = function() {
       const L = Number(o.dim_l || 0), B = Number(o.dim_b || 0), H = Number(o.dim_h || 0);
       const vol = L && B && H ? Math.round(L * B * H / 5) : 0;
       const charged = Math.max(wt, vol);
-      const officeName = (ipCfg && ipCfg.office_name) || "Belagavi Shahapur S.O";
-      const officePin = (ipCfg && ipCfg.office_pin) || IP_SHOP.pin;
+      const officeName = (ipCfg && ipCfg.office_name) || "Belagavi H.O";
+      const officePin = (ipCfg && ipCfg.office_pin) || "590001";
       // Customer's delivery post office (store checkout saves it as "Post: <name>" in the address)
       const postM = /(?:^|,\s*)Post:\s*([^,]+)/.exec(String(o.address || ""));
       const dPost = postM ? postM[1].trim() : "";
@@ -6463,7 +6970,7 @@ var qrcode = function() {
         ${o.__demo ? `<div class="demo">DEMO LABEL - NOT REAL - DO NOT POST</div>` : ""}
         <div class="top">
           <div class="qr">${bc ? ipQrSvg(bc) : ""}</div>
-          <div class="mid">${svc}<br/><br/>DropOff<br/><span style="font-weight:normal">Order ${escHtml(o.id)}</span></div>
+          <div class="mid">${svc}<br/><br/>${isCod ? "COD:" + escHtml(o.total_amount) + "&nbsp; " : ""}${o.ip_mode === "PICKUP" ? "Pickup" : "DropOff"}<br/><span style="font-weight:normal">Order ${escHtml(o.id)}</span></div>
         </div>
         ${bc ? `<div style="margin-top:1mm">${ipCode128Svg(bc, 26)}</div><div class="bcn">${escHtml(bc)}</div>` : `<div class="bcn" style="border:1px dashed #000;padding:3mm">BARCODE STICKER HERE</div>`}
         <div class="box">${dPost ? `Dely Office &amp; Pincode: <b>${escHtml(dPost)} (${escHtml(o.pincode || "")})</b>` : `Dely Pincode: <b>${escHtml(o.pincode || "")}</b>`}</div>
@@ -6480,7 +6987,7 @@ var qrcode = function() {
 
     function buildCeptArticles() {
       const custId = (ipCfg && ipCfg.env === "live" && ipCfg.customer_id) || IP_SHOP.cust_id;
-      const contractId = settingsData.contract_id || "41367422";
+      const contractId = settingsData.contract_id || IP_SHOP.contract_bp;
       const defArtType = settingsData.article_type || "BUSINESS_PARCEL";
       const officeId = Number(settingsData.pickup_office_id || 0);
 

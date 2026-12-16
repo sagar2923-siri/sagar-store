@@ -1,0 +1,12 @@
+{$N8N_DOMAIN} {
+	encode gzip
+	# Only the bot's webhooks are public. The n8n editor is NOT reachable from the internet
+	# (nobody can create an n8n account on it). Admin access only through an SSH tunnel.
+	@public path /webhook/* /healthz
+	handle @public {
+		reverse_proxy n8n:5678
+	}
+	handle {
+		respond "Sagar Garments bot server" 404
+	}
+}
