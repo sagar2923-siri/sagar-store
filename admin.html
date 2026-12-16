@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=10" />
+  <link rel="stylesheet" href="admin.css?v=11" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -3317,6 +3317,24 @@ var qrcode = function() {
     </section>
 
     <button type="button" id="homeFab" onclick="openCreateSheet()" class="owner-only hidden fixed right-4 bottom-[84px] z-40 bg-[#ff5722] text-white font-extrabold text-sm px-5 py-3 rounded-full shadow-[0_6px_16px_rgba(255,87,34,0.45)]">＋ Create</button>
+    <div id="acceptSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <p class="text-base font-extrabold text-emerald-700">✅ Accept order <span id="accId" class="font-mono text-sm"></span></p>
+        <div id="acceptSum" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm space-y-1"></div>
+        <p id="accCodTip" class="hidden text-[11px] font-bold text-orange-800 bg-orange-50 border border-orange-200 rounded-xl p-2.5">Cash on Delivery: first ask the customer on WhatsApp, then accept.</p>
+        <p class="text-[11px] text-slate-600">After you accept, the customer cannot cancel it on the website. Next step: pack it and send.</p>
+        <button type="button" id="accBtn" onclick="doAcceptOrder()" class="w-full bg-emerald-600 text-white font-extrabold py-3.5 rounded-xl text-base">✅ Yes, accept order</button>
+        <button type="button" onclick="document.getElementById('acceptSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
+      </div>
+    </div>
+    <div id="askSheet" class="hidden fixed inset-0 z-[95] bg-black/40 flex items-end justify-center">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <p id="askTitle" class="text-base font-extrabold text-[#1b1f4b]"></p>
+        <p id="askText" class="text-sm text-slate-700 whitespace-pre-line"></p>
+        <button type="button" id="askOk" class="w-full text-white font-extrabold py-3 rounded-xl text-sm"></button>
+        <button type="button" id="askNo" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm"></button>
+      </div>
+    </div>
     <div id="rejectSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
       <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
         <p class="text-base font-extrabold text-rose-700">✕ Reject order <span id="rejId" class="font-mono text-sm"></span></p>
@@ -3550,7 +3568,7 @@ var qrcode = function() {
       const tips = [];
       if (off > 0.12) tips.push("Shape is different: your photo is " + d.w + " × " + d.h + ". Best is " + spec.w + " × " + spec.h + " (" + spec.shape + "). The edges will be cut on the website.");
       if (d.w < spec.w * 0.6) tips.push("Photo is small (" + d.w + " px wide). It may look blurry. Best width is " + spec.w + " px.");
-      if (tips.length && !confirm("📐 " + spec.name + "\n\n" + tips.join("\n\n") + "\n\nOK = upload anyway\nCancel = choose another photo")) throw new Error("Cancelled. Please choose a photo of size " + spec.w + " × " + spec.h + ".");
+      if (tips.length && !await askSheet("📐 " + spec.name + "\n\n" + tips.join("\n\n") + "", { ok: "Upload anyway", no: "Choose another photo" })) throw new Error("Cancelled. Please choose a photo of size " + spec.w + " × " + spec.h + ".");
     }
 
     async function uploadImageToSupabaseStorage(file, folder, maxWidth, opts) {
@@ -3730,7 +3748,7 @@ var qrcode = function() {
     }
     async function removeStaff(i) {
       const st = staffCache[i]; if (!st) return;
-      if (!confirm("Remove " + (st.name || st.email) + "? Their login will stop working immediately.")) return;
+      if (!await askSheet("Remove " + (st.name || st.email) + "? Their login will stop working immediately.")) return;
       const r = await staffCall({ action: "remove", email: st.email });
       if (!r.ok) return alert("⚠️ " + r.message);
       clearStaffForm(); await loadStaff();
@@ -3833,7 +3851,7 @@ var qrcode = function() {
     }
     function copyTopic() { if (alertTopic && navigator.clipboard) navigator.clipboard.writeText(alertTopic); document.getElementById("alMsg").textContent = "Copied."; }
     async function newAlertTopic() {
-      if (!confirm("Make a new private name? You must Connect your phone again.")) return;
+      if (!await askSheet("Make a new private name? You must Connect your phone again.")) return;
       const { data, error } = await sb.rpc("sg_alert_new_topic");
       if (!error && data && data.topic) { showAlertTopic(data.topic); document.getElementById("alMsg").textContent = "✅ New name made. Tap Connect this phone again."; }
     }
@@ -4526,7 +4544,7 @@ var qrcode = function() {
     async function deleteSelectedProducts() {
       if (!sb) return alert("Supabase connection unavailable!");
       if (selectedProductIds.size === 0) return alert("Please select at least 1 product to delete!");
-      if (!confirm(`Delete ${selectedProductIds.size} selected product(s)?`)) return;
+      if (!await askSheet(`Delete ${selectedProductIds.size} selected product(s)?`)) return;
 
       const idsArr = Array.from(selectedProductIds);
       for (const pid of idsArr) {
@@ -4833,7 +4851,7 @@ var qrcode = function() {
       await writeTemplates(savedTemplates().concat([t]).slice(-12), "✅ Template saved");
     }
     async function deleteTemplate(i) {
-      const list = savedTemplates().slice(); if (!list[i] || !confirm("Delete template " + list[i].name + "?")) return;
+      const list = savedTemplates().slice(); if (!list[i] || !await askSheet("Delete template " + list[i].name + "?")) return;
       list.splice(i, 1); await writeTemplates(list, "Template deleted");
     }
     async function writeTemplates(list, okMsg) {
@@ -5115,7 +5133,7 @@ var qrcode = function() {
       if (!basePrice) { document.getElementById("pPrice").focus(); return alert("Please enter the sale price."); }
       if (!draftVariants.length) return alert("Please tap at least one size in Step 3.");
       const firstImg = document.getElementById("pImg").value.trim();
-      if (!firstImg && !confirm("No photo added. Save without a photo?")) return;
+      if (!firstImg && !await askSheet("No photo added. Save without a photo?")) return;
       const cat = document.getElementById("pCat").value === "__new" ? "" : document.getElementById("pCat").value;
       const id = "SG" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
       const tag = id.slice(-3);
@@ -5127,7 +5145,7 @@ var qrcode = function() {
           img: imgs[0] || "", imgs: imgs };
       });
       const totalStock = vars.reduce(function(s, v) { return s + v.stock; }, 0);
-      if (!totalStock && !confirm("Stock is 0 for all sizes. The website will show Out of Stock.\n\nSave anyway?")) return;
+      if (!totalStock && !await askSheet("Stock is 0 for all sizes. The website will show Out of Stock.\n\nSave anyway?")) return;
       const brand = document.getElementById("pBrand").value.trim();
       const payload = {
         id: id,
@@ -5922,7 +5940,7 @@ var qrcode = function() {
       const trk = document.getElementById("crTrk").value.trim().toUpperCase();
       if (!name) return alert("Enter the courier company name.");
       if (trk.length < 4) return alert("Enter the tracking number.");
-      if (o.payment_method !== "COD" && !o.payment_verified && !confirm("Payment is not verified yet. Ship anyway?")) return;
+      if (o.payment_method !== "COD" && !o.payment_verified && !(await askSheet("Payment is not verified yet\nShip anyway?", { ok: "Ship anyway", danger: true }))) return;
       if (!o.stock_deducted) await deductOrderStock(o);
       const { error } = await sb.from("sg_orders").update({ status: "Shipped", stock_deducted: true, tracking_id: trk, delivery_mode: "courier", delivery_name: name, delivery_phone: null }).eq("id", o.id);
       if (error) return alert("Error: " + error.message);
@@ -5947,7 +5965,7 @@ var qrcode = function() {
       const phone = document.getElementById("ssPhone").value.replace(/\D/g, "").slice(-10);
       if (!name) return alert("Enter the delivery boy name.");
       if (phone.length !== 10) return alert("Enter a 10-digit phone number.");
-      if (o.payment_method !== "COD" && !o.payment_verified && !confirm("Payment is not verified yet. Send anyway?")) return;
+      if (o.payment_method !== "COD" && !o.payment_verified && !(await askSheet("Payment is not verified yet\nSend anyway?", { ok: "Send anyway", danger: true }))) return;
       if (!o.stock_deducted) await deductOrderStock(o);
       const { error } = await sb.from("sg_orders").update({ status: "Shipped", stock_deducted: true, delivery_mode: "self", delivery_name: name, delivery_phone: phone }).eq("id", o.id);
       if (error) return alert("Error: " + error.message);
@@ -5966,14 +5984,66 @@ var qrcode = function() {
       }
       return data || { ok: false };
     }
-    async function acceptOrder(id) {
-      if (!confirm("Accept this order?\nAfter this the customer cannot cancel it from the website.")) return;
-      const { error } = await sb.from("sg_orders").update({ accepted_at: new Date().toISOString() }).eq("id", id).is("accepted_at", null);
-      if (error) alert("Error: " + error.message);
+    // In-app question box (instead of the phone browser's "sagargarments.in says" popup)
+    // Questions are shown one at a time (like the browser popup), in a queue
+    let askQueue = Promise.resolve();
+    function askSheet(text, opts) {
+      const run = function() { return askSheetNow(text, opts); };
+      const p = askQueue.then(run, run);
+      askQueue = p.catch(function() {});
+      return p;
+    }
+    function askSheetNow(text, opts) {
+      opts = opts || {};
+      const box = document.getElementById("askSheet");
+      if (!box) return Promise.resolve(window.confirm(String(text)));
+      const lines = String(text).split("\n");
+      const title = opts.title || (lines.length > 1 ? lines.shift() : "Please confirm");
+      document.getElementById("askTitle").textContent = title;
+      document.getElementById("askText").textContent = lines.join("\n").trim();
+      const ok = document.getElementById("askOk"), no = document.getElementById("askNo");
+      ok.textContent = opts.ok || "Yes";
+      ok.className = "w-full text-white font-extrabold py-3 rounded-xl text-sm " + (opts.danger ? "bg-rose-600" : "bg-emerald-600");
+      no.textContent = opts.no || "Back";
+      no.classList.toggle("hidden", !!opts.noCancel);
+      box.classList.remove("hidden");
+      return new Promise(function(res) {
+        ok.onclick = function() { box.classList.add("hidden"); res(true); };
+        no.onclick = function() { box.classList.add("hidden"); res(false); };
+      });
+    }
+    // Messages also open in the app's own box
+    const nativeAlert = window.alert.bind(window);
+    window.alert = function(m) { if (!document.getElementById("askSheet")) return nativeAlert(m); askSheet(String(m == null ? "" : m), { title: /^⚠️|^❌|error|could not|failed/i.test(String(m)) ? "⚠️ Message" : "Message", ok: "OK", noCancel: true }); };
+
+    let acceptId = null;
+    function acceptOrder(id) {
+      const o = orders.find(function(x) { return x.id === id; }); if (!o) return;
+      acceptId = id;
+      document.getElementById("accId").textContent = id;
+      const its = orderItems(o);
+      const pay = o.payment_method === "COD" ? "Cash on Delivery" : (o.payment_method === "ONLINE" ? "Online • Paid" : "UPI" + (o.payment_verified ? " • Paid" : ""));
+      document.getElementById("acceptSum").innerHTML =
+        `<p class="font-extrabold">${escHtml(o.customer_name || "")} <span class="text-slate-500 font-semibold">${escHtml(o.city || "")}</span></p>` +
+        (its.length ? its.map(function(it) { return `<p class="text-[12px]">• ${escHtml(it.name)} (${escHtml(it.variant || "-")}) x${Number(it.qty) || 1}</p>`; }).join("") : `<p class="text-[12px]">${escHtml(o.items || "")}</p>`) +
+        `<p class="font-extrabold pt-1">₹${o.total_amount} • ${pay}</p>`;
+      document.getElementById("accCodTip").classList.toggle("hidden", o.payment_method !== "COD");
+      document.getElementById("acceptSheet").classList.remove("hidden");
+    }
+    async function doAcceptOrder() {
+      const id = acceptId; if (!id) return;
+      const btn = document.getElementById("accBtn"); btn.disabled = true; btn.textContent = "⏳ Accepting…";
+      const { data, error } = await sb.from("sg_orders").update({ accepted_at: new Date().toISOString() }).eq("id", id).is("accepted_at", null).select("id,accepted_at");
+      btn.disabled = false; btn.textContent = "✅ Yes, accept order";
+      document.getElementById("acceptSheet").classList.add("hidden");
+      if (error) { alert("❌ Could not accept: " + error.message); return; }
       await refreshAll();
+      const o = orders.find(function(x) { return x.id === id; });
+      if ((data && data.length) || (o && o.accepted_at)) toastMsg("✅ Order " + id + " accepted. Now pack it.");
+      else alert("❌ Could not accept " + id + ". It may be cancelled by the customer. Please refresh and check.");
     }
     async function retryRefund(id) {
-      if (!confirm("Try the Razorpay refund again?")) return;
+      if (!(await askSheet("Try the refund again?\nRazorpay will try to send the money back to the customer.", { ok: "Try again" }))) return;
       const res = await payFnAdmin({ action: "refund_retry", order_id: id });
       alert(res.ok ? (res.refund === "failed" ? "Refund still failed: " + (res.message || "") : "✅ Refund started.") : ("Error: " + (res.message || "")));
       await refreshAll();
@@ -6014,7 +6084,7 @@ var qrcode = function() {
         let q = "Cancel this order? Stock will be added back.";
         if (paidOnline && !shipped) q = "Cancel this order?\n\n₹" + order.total_amount + " will be REFUNDED to the customer automatically by Razorpay. Stock will be added back.";
         else if (paidOnline && shipped) q = "Cancel this order?\n\nIt is already shipped, so NO automatic refund. Stock will be added back.";
-        if (!confirm(q)) { renderOrders(); return; }
+        if (!(await askSheet(q, { ok: "Yes, cancel order", no: "No, keep it", danger: true }))) { renderOrders(); return; }
         const res = await payFnAdmin({ action: "cancel", order_id: id, by: "owner" });
         if (!res.ok) alert("Cancel failed: " + (res.message || ""));
         else if (res.refund === "failed") alert("Order cancelled, but the refund did not start: " + (res.message || "") + "\nOpen the order and tap Retry refund.");
@@ -6043,7 +6113,7 @@ var qrcode = function() {
 
     async function toggleUpiVerified(id, val) {
       if (!sb) return;
-      if (val && !confirm("Have you checked the money arrived in your bank / UPI app?")) return;
+      if (val && !(await askSheet("Payment received?\nHave you checked the money arrived in your bank / UPI app?", { ok: "Yes, money arrived" }))) return;
       const o = orders.find(function(x) { return String(x.id) === String(id); });
       const upd = { payment_verified: val };
       // Paid: move out of "Pending Payment" so the 30-min auto-cancel never touches it.
@@ -6057,7 +6127,7 @@ var qrcode = function() {
       if (!sb) return;
       const o = orders.find(function(x) { return String(x.id) === String(id); });
       if (!o) return;
-      if (!confirm("Customer paid after the order expired?\nCheck ₹" + o.total_amount + " arrived in your bank / UPI app. The order will be restored and stock reduced again.")) return;
+      if (!(await askSheet("Customer paid after the order expired?\nCheck ₹" + o.total_amount + " arrived in your bank / UPI app. The order will be restored and stock reduced again.", { ok: "Restore order" }))) return;
       await deductOrderStock(o);
       const { error } = await sb.from("sg_orders").update({ status: "Confirmed", payment_verified: true, stock_deducted: true, stock_restored: false, reservation_expires_at: null }).eq("id", id);
       if (error) alert("Error: " + error.message); else alert("✅ Order restored. Pack and ship it.");
@@ -6183,12 +6253,12 @@ var qrcode = function() {
         } else if (!isClosed(o) && matchesFilter(o, "Confirmed")) {
           next = !o.accepted_at ? `<div class="bg-sky-50 border border-sky-200 rounded-xl p-3 space-y-2">
             <p class="text-[11px] font-bold text-sky-900">🆕 New order • Accept or reject${o.payment_method === "ONLINE" ? "" : (isCod ? " • Cash on Delivery" : "")}</p>
+            ${isCod ? `<button type="button" onclick="sendWaCodConfirm('${id}')" class="w-full bg-white border border-sky-300 text-sky-800 font-extrabold py-2 rounded-xl text-xs">💬 Step 1: Ask customer to confirm COD</button>` : ""}
             ${isOwner() ? `<div class="grid grid-cols-2 gap-2">
               <button type="button" onclick="openReject('${id}')" class="bg-white border-2 border-rose-300 text-rose-700 font-extrabold py-2.5 rounded-xl text-sm">✕ Reject</button>
               <button type="button" onclick="acceptOrder('${id}')" class="bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Accept</button>
             </div>
             <p class="text-[10px] text-sky-800">Until you accept, the customer can cancel on the website${o.payment_method === "ONLINE" ? " (money goes back automatically)" : ""}.</p>` : `<p class="text-[10px] text-sky-800">Waiting for the owner to accept.</p>`}
-            ${isCod ? `<button type="button" onclick="sendWaCodConfirm('${id}')" class="w-full bg-white border border-sky-300 text-sky-800 font-extrabold py-2 rounded-xl text-xs">💬 Ask customer to confirm COD</button>` : ""}
           </div>` : `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
             <p class="text-[11px] font-bold text-emerald-900">📦 Pack it, then choose how to send</p>
             ${canShip() ? `<div class="grid grid-cols-2 gap-2">
@@ -6469,7 +6539,7 @@ var qrcode = function() {
       m.textContent = data.ok ? ("✅ Keys work (" + (data.mode === "live" ? "LIVE – real money" : "TEST mode – no real money") + ")") : ("⚠️ " + data.message);
     }
     async function removeRzpKeys() {
-      if (!confirm("Remove Razorpay keys? Pay Online will be hidden on the website.")) return;
+      if (!await askSheet("Remove Razorpay keys? Pay Online will be hidden on the website.")) return;
       const { error } = await sb.rpc("set_sg_pay_keys", { p_key_id: "", p_secret: "", p_webhook_secret: "", p_enabled: false });
       if (error) return alert("Error: " + error.message);
       await refreshRzpStatus();
@@ -6486,7 +6556,7 @@ var qrcode = function() {
       alert("✅ AI key saved. You can now use ✨ AI.");
     }
     async function removeAiKey() {
-      if (!confirm("Remove the AI key? AI buttons will stop working.")) return;
+      if (!await askSheet("Remove the AI key? AI buttons will stop working.")) return;
       const { error } = await sb.rpc("set_sg_ai_key", { p_key: "" });
       if (error) return alert("Error: " + error.message);
       await refreshAiKeyStatus();
@@ -6620,7 +6690,7 @@ var qrcode = function() {
       const order = orders.find(function(o) { return o.id === id; });
       if (order && isClosed(order)) return alert("This order is cancelled.");
       if (order && order.payment_method !== "COD" && !order.payment_verified &&
-          !confirm("Payment is not verified yet. Ship anyway?")) return;
+          !(await askSheet("Payment is not verified yet\nShip anyway?", { ok: "Ship anyway", danger: true }))) return;
       if (order && !order.stock_deducted) {
         await deductOrderStock(order);
       }
@@ -6712,7 +6782,7 @@ var qrcode = function() {
 
     async function delItem(id) {
       if (!sb) return;
-      if (!confirm("Delete this product?")) return;
+      if (!(await askSheet("Delete this product?\nIt will be removed from the website.", { ok: "Delete", danger: true }))) return;
       await sb.from("sg_products").delete().eq("id", id);
       await refreshAll();
     }

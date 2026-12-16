@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="dns-prefetch" href="//gfvyasgyceysfprvxysj.supabase.co">
   <link rel="preconnect" href="https://gfvyasgyceysfprvxysj.supabase.co" crossorigin>
-  <link rel="stylesheet" href="store.css?v=9" />
+  <link rel="stylesheet" href="store.css?v=10" />
   <!-- Device fonts avoid blocking first paint on external font downloads. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2732,6 +2732,14 @@ var qrcode = function() {
   </div>
 
   <!-- SIZE CHART SHEET (opens on top of product / quick add) -->
+  <div id="askSheet" class="fixed inset-0 bg-black/60 z-[95] hidden flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl p-5 pb-6 space-y-3">
+      <div id="askTitle" class="text-base font-bold"></div>
+      <div id="askText" class="text-sm text-neutral-700 whitespace-pre-line"></div>
+      <button type="button" id="askOk" class="w-full bg-neutral-950 text-white font-bold py-3 rounded-full text-sm"></button>
+      <button type="button" id="askNo" class="w-full border border-neutral-300 text-neutral-800 font-bold py-2.5 rounded-full text-sm"></button>
+    </div>
+  </div>
   <div id="sizeChartSheet" class="fixed inset-0 bg-black/60 z-[60] hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this)closeSizeChart()">
     <div class="relative bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-4 pb-5 space-y-3 max-h-[85vh] overflow-y-auto">
       <button type="button" onclick="closeSizeChart()" class="absolute top-2 right-2 w-9 h-9 rounded-full bg-neutral-100 text-xl leading-none" aria-label="Close">×</button>
@@ -3433,8 +3441,42 @@ var qrcode = function() {
       if (!err) { store("sg_profile", d); fillFields("c"); renderMyPage(); }
       fb.textContent = err || t("saved");
     }
-    function clearMyData() {
-      if (!confirm(t("clearAsk"))) return;
+    // The shop's own message box (instead of the browser's "sagargarments.in says" popup)
+    let askQueue = Promise.resolve();
+    function askSheet(text, opts) {
+      const run = function() { return askSheetNow(text, opts); };
+      const p = askQueue.then(run, run);
+      askQueue = p.catch(function() {});
+      return p;
+    }
+    function askSheetNow(text, opts) {
+      opts = opts || {};
+      const box = document.getElementById("askSheet");
+      if (!box) return Promise.resolve(window.confirm(String(text)));
+      const lines = String(text).split("\n");
+      const title = opts.title || (lines.length > 1 ? lines.shift() : "");
+      document.getElementById("askTitle").textContent = title;
+      document.getElementById("askTitle").classList.toggle("hidden", !title);
+      document.getElementById("askText").textContent = lines.join("\n").trim();
+      const ok = document.getElementById("askOk"), no = document.getElementById("askNo");
+      ok.textContent = opts.ok || "Yes";
+      ok.className = "w-full text-white font-bold py-3 rounded-full text-sm " + (opts.danger ? "bg-red-600" : "bg-neutral-950");
+      no.textContent = opts.no || "No";
+      no.classList.toggle("hidden", !!opts.noCancel);
+      box.classList.remove("hidden");
+      return new Promise(function(res) {
+        ok.onclick = function() { box.classList.add("hidden"); res(true); };
+        no.onclick = function() { box.classList.add("hidden"); res(false); };
+      });
+    }
+    const nativeAlert = window.alert.bind(window);
+    window.alert = function(m) {
+      if (!document.getElementById("askSheet")) return nativeAlert(m);
+      const txt = String(m == null ? "" : m);
+      askSheet(txt, { ok: "OK", noCancel: true });
+    };
+    async function clearMyData() {
+      if (!(await askSheet(t("clearAsk")))) return;
       try { ["sg_profile","sg_my_orders","sg_wishlist","sg_cart"].forEach(function(k) { localStorage.removeItem(k); }); } catch (e) {}
       wishlist = []; cart = []; appliedCouponPct = 0; checkoutOtpSentTo = "";
       if (sb?.auth) sb.auth.signOut().catch(function() {});
@@ -3535,8 +3577,8 @@ var qrcode = function() {
       const o = load("sg_my_orders", []).find(function(x) { return x.id === id; });
       if (!o) return;
       const paidOnline = o.pay === "ONLINE" && o.paid;
-      const q = "Cancel order " + id + "?" + (paidOnline ? "\n\nYour ₹" + Number(o.total) + " will be refunded automatically. " + REFUND_MSG : "");
-      if (!confirm(q)) return;
+      const q = paidOnline ? "Your ₹" + Number(o.total) + " will be refunded automatically. " + REFUND_MSG : "Are you sure? This cannot be undone.";
+      if (!(await askSheet(q, { title: "Cancel order " + id + "?", ok: "Yes, cancel order", no: "No, keep order", danger: true }))) return;
       btn.disabled = true; btn.textContent = t("wait");
       const res = await payFn({ action: "cancel", order_id: id });
       if (!res.ok) {
