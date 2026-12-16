@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=11" />
+  <link rel="stylesheet" href="admin.css?v=12" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -3177,18 +3177,25 @@ var qrcode = function() {
           <input id="sLogo" type="hidden" />
           <p class="text-[10px] text-slate-500">📐 <b>512 × 512 px</b> square PNG with a transparent background looks best. It saves automatically.</p>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
-              <span>Cash on Delivery fee</span>
-              <span class="flex items-center gap-1 cursor-pointer"><input id="sCodOn" type="checkbox" class="w-4 h-4 accent-emerald-600" onchange="toggleCodFee()" /><span id="sCodOnTxt">On</span></span>
-            </label>
-            <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-3">
-              <span class="text-slate-500 font-bold">₹</span>
-              <input id="sCod" type="number" min="0" step="1" class="w-full bg-transparent px-2 py-2 outline-none disabled:text-slate-400" />
-            </div>
-            <p id="sCodHint" class="text-[10px] text-slate-500 mt-1">Extra amount the customer pays for Cash on Delivery.</p>
+        <div class="bg-orange-50 border border-orange-200 rounded-2xl p-3 space-y-2">
+          <p class="text-sm font-extrabold text-orange-900">💵 Cash on Delivery fee</p>
+          <p id="sCodNow" class="text-[11px] font-bold text-slate-700"></p>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" onclick="pickCodFee(0)" class="cod-chip bg-white border border-slate-300 rounded-xl py-2 text-xs font-extrabold">Free</button>
+            <button type="button" onclick="pickCodFee(29)" class="cod-chip bg-white border border-slate-300 rounded-xl py-2 text-xs font-extrabold">₹29</button>
+            <button type="button" onclick="pickCodFee(49)" class="cod-chip bg-white border border-slate-300 rounded-xl py-2 text-xs font-extrabold">₹49</button>
+            <button type="button" onclick="pickCodFee(99)" class="cod-chip bg-white border border-slate-300 rounded-xl py-2 text-xs font-extrabold">₹99</button>
           </div>
+          <div class="flex gap-2">
+            <div class="flex-1 flex items-center bg-white border border-slate-300 rounded-xl px-3">
+              <span class="text-slate-500 font-bold">₹</span>
+              <input id="sCod" type="number" inputmode="numeric" min="0" max="999" step="1" placeholder="Other amount" class="w-full bg-transparent px-2 py-2 outline-none" />
+            </div>
+            <button type="button" id="sCodSave" onclick="saveCodFee()" class="bg-orange-600 text-white font-extrabold px-4 rounded-xl text-sm">Save fee</button>
+          </div>
+          <p class="text-[10px] text-slate-600">Tap Free or an amount, or type your own and tap Save fee. It changes on the website at once (top strip, checkout and the order total).</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[11px] font-bold text-slate-500 mb-1">WhatsApp No (91...)</label>
             <input id="sWa" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
@@ -5572,13 +5579,14 @@ var qrcode = function() {
         design_json: collectDesign()
       };
       if (dsVal("dsName")) payload.store_name = dsVal("dsName");
-      let { error } = await sb.from("sg_settings").update(payload).eq("id", 1);
+      let { data: savedRows, error } = await sb.from("sg_settings").update(payload).eq("id", 1).select("id");
       let noCol = false;
       if (error && /design_json/.test(error.message || "")) {
         noCol = true; delete payload.design_json;
         error = (await sb.from("sg_settings").update(payload).eq("id", 1)).error;
       }
       if (error) return alert("Error: " + error.message);
+      if (!noCol && (!savedRows || !savedRows.length)) return alert("❌ Not saved. Please log out of the admin and log in again, then try once more.");
       await refreshAll();
       alert(noCol ? "✅ Banners, categories, strip and name saved.\n⚠️ Tagline, address, trust row and promo need design.sql run once in Supabase." : "✅ Website home page updated!");
     }
@@ -6963,24 +6971,31 @@ var qrcode = function() {
     }
 
     // Cash on Delivery fee: switch off = customers pay no extra fee (saved as 0; the server uses the same value).
+    let savedCodFee = null;
     function setCodFeeUi(fee) {
-      const on = fee > 0;
-      if (on) localStorage.setItem("sg_last_cod_fee", String(fee));
-      document.getElementById("sCodOn").checked = on;
-      document.getElementById("sCod").value = on ? fee : (localStorage.getItem("sg_last_cod_fee") || 99);
-      paintCodFee();
+      fee = Math.max(0, Math.round(Number(fee) || 0));
+      savedCodFee = fee;
+      document.getElementById("sCod").value = fee;
+      document.getElementById("sCodNow").textContent = "Now on the website: " + (fee > 0 ? "₹" + fee + " extra for Cash on Delivery" : "FREE Cash on Delivery (no extra fee)");
+      document.querySelectorAll(".cod-chip").forEach(function(b) {
+        const v = b.textContent.trim() === "Free" ? 0 : Number(b.textContent.replace(/\D/g, ""));
+        b.classList.toggle("ring-2", v === fee); b.classList.toggle("ring-orange-500", v === fee);
+      });
     }
-    function toggleCodFee() {
-      const inp = document.getElementById("sCod");
-      if (!document.getElementById("sCodOn").checked && Number(inp.value) > 0) localStorage.setItem("sg_last_cod_fee", String(Math.round(Number(inp.value))));
-      if (document.getElementById("sCodOn").checked && !(Number(inp.value) > 0)) inp.value = localStorage.getItem("sg_last_cod_fee") || 99;
-      paintCodFee();
-    }
-    function paintCodFee() {
-      const on = document.getElementById("sCodOn").checked;
-      document.getElementById("sCod").disabled = !on;
-      document.getElementById("sCodOnTxt").textContent = on ? "On" : "Off";
-      document.getElementById("sCodHint").textContent = on ? "Extra amount the customer pays for Cash on Delivery. Press Save." : "Off: Cash on Delivery has no extra fee. Press Save.";
+    function pickCodFee(v) { document.getElementById("sCod").value = v; saveCodFee(); }
+    async function saveCodFee() {
+      if (!sb) return alert("Supabase connection unavailable!");
+      const raw = String(document.getElementById("sCod").value).trim();
+      const fee = raw === "" ? 0 : Math.round(Number(raw));
+      if (!Number.isFinite(fee) || fee < 0 || fee > 999) return alert("Enter an amount between 0 and 999.");
+      const btn = document.getElementById("sCodSave"); btn.disabled = true; btn.textContent = "⏳";
+      const { data, error } = await sb.from("sg_settings").update({ cod_fee: fee }).eq("id", 1).select("cod_fee");
+      btn.disabled = false; btn.textContent = "Save fee";
+      if (error) return alert("❌ Could not save: " + error.message);
+      if (!data || !data.length) return alert("❌ Not saved. Please log out of the admin and log in again, then try once more.");
+      if (settingsData) settingsData.cod_fee = Number(data[0].cod_fee);
+      setCodFeeUi(Number(data[0].cod_fee));
+      toastMsg(fee > 0 ? "✅ Saved. Cash on Delivery fee is now ₹" + fee : "✅ Saved. Cash on Delivery is now FREE");
     }
 
     async function saveProfileSettings() {
@@ -6988,7 +7003,6 @@ var qrcode = function() {
       const payload = {
         id: 1,
         store_name: document.getElementById("sName").value.trim(),
-        cod_fee: document.getElementById("sCodOn").checked ? Math.max(0, Math.round(Number(document.getElementById("sCod").value) || 0)) : 0,
         whatsapp_no: document.getElementById("sWa").value.trim(),
         coupon_code: document.getElementById("sCouponCode").value.trim().toUpperCase(),
         coupon_percent: Number(document.getElementById("sCouponPct").value) || 0,
@@ -7006,8 +7020,9 @@ var qrcode = function() {
         pickup_office_id: document.getElementById("sOfficeId").value.trim(),
         updated_at: new Date().toISOString()
       };
-      const r1 = await sb.from("sg_settings").update(payload).eq("id", 1);
+      const r1 = await sb.from("sg_settings").update(payload).eq("id", 1).select("id");
       if (r1.error) return alert("Error: " + r1.error.message);
+      if (!r1.data || !r1.data.length) return alert("❌ Not saved. Please log out of the admin and log in again, then try once more.");
       const r2 = await sb.from("sg_admin_settings").upsert([postPayload]);
       if (r2.error) return alert("Error: " + r2.error.message);
       await refreshAll();
