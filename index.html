@@ -93,8 +93,12 @@
     .otp-shake { animation: otpShake .3s; } @keyframes otpShake { 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
     .co-mini img { width: 2.75rem !important; height: 3.5rem !important; }
     .co-mini #coBagJoin { display: none; }
-    .col-tile { position: relative; flex-shrink: 0; width: 78px; padding: 0; border: 2px solid #e5e5e5; background: #fff; border-radius: 10px; overflow: hidden; }
-    .col-tile img { width: 100%; height: 100px; object-fit: cover; display: block; }
+    .col-tile { position: relative; flex-shrink: 0; width: 62px; padding: 0; border: 2px solid #e5e5e5; background: #fff; border-radius: 10px; overflow: hidden; }
+    .col-tile img { width: 100%; height: 80px; object-fit: cover; display: block; }
+    .col-tile .col-block { display: flex; align-items: center; justify-content: center; height: 80px; background: #f7f4ef; }
+    .col-swatch { display: block; width: 40px; height: 40px; border-radius: 9999px; border: 1.5px solid #d6cfc3; }
+    .col-tile .col-so { position: absolute; left: 0; right: 0; top: 30px; background: rgba(255,255,255,.88); font-size: 9px; font-weight: 800; color: #9f1239; text-transform: uppercase; padding: 2px 0; }
+    .col-swatch-txt { display: flex; align-items: center; justify-content: center; background: #efe7da; font-size: 13px; font-weight: 800; color: #404040; }
     .col-tile .col-name { display: block; font-size: 10px; font-weight: 700; color: #404040; padding: 3px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .col-tile.col-on { border-color: #1c1f24; }
     .col-tile .col-tick { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; border-radius: 9999px; background: #1c1f24; color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; }
@@ -2724,7 +2728,7 @@ var qrcode = function() {
 
       <div id="mColorsBlock" class="space-y-1.5 hidden">
         <div class="text-xs font-bold text-neutral-700">Color: <span id="mColorName" class="text-neutral-950"></span></div>
-        <div id="mColorsList" class="flex gap-2 overflow-x-auto pb-1"></div>
+        <div id="mColorsList" class="flex flex-wrap gap-2 pb-1"></div>
       </div>
 
       <div id="mSizesBlock" class="space-y-1.5">
@@ -4230,6 +4234,26 @@ var qrcode = function() {
     }
 
     // one entry per colour: {c: name, img: first photo, stock}
+    // Real colour for a colour name (used when a colour has no photo yet)
+    const COLOUR_HEX = { black:"#111111", white:"#ffffff", "off white":"#f4f1e8", cream:"#f3ead3", ivory:"#f6f1e1", grey:"#8a8d91", gray:"#8a8d91",
+      "light grey":"#c4c6c9", "light gray":"#c4c6c9", "dark grey":"#4a4d52", "dark gray":"#4a4d52", charcoal:"#36393f", silver:"#b9bcc0",
+      navy:"#1d2a4d", "navy blue":"#1d2a4d", blue:"#2f5fb3", "royal blue":"#2747a8", "sky blue":"#7fb7e6", "light blue":"#a9cdee", teal:"#167a7a",
+      turquoise:"#2bb3b1", green:"#2f7d3b", "dark green":"#1f4d2b", "bottle green":"#1d4a35", olive:"#6b6b2f", "olive green":"#6b6b2f", mint:"#a8dcc0",
+      khaki:"#b9a77a", beige:"#d8c7a3", sand:"#cdb98f", brown:"#6b4a2f", "dark brown":"#4a3020", tan:"#b98b5a", coffee:"#5a3d2b", camel:"#c19a6b",
+      maroon:"#6d1f2a", wine:"#5e1f33", burgundy:"#6a1f2f", red:"#c0272d", pink:"#e58fb0", "baby pink":"#f4c2cf", peach:"#f6b99b", orange:"#e8772e",
+      rust:"#a9502a", mustard:"#d0a024", yellow:"#f1cf3b", lemon:"#f3e46b", purple:"#6b3f99", lavender:"#b9a6dc", violet:"#7c4fb0", mauve:"#a77b9a",
+      beetle:"#2f3b2a", "beetle green":"#2f3b2a", "army green":"#4b5320", "jet black":"#0a0a0a", "steel grey":"#6e7378", "steel gray":"#6e7378" };
+    function colourHex(name) {
+      const k = String(name || "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+      if (COLOUR_HEX[k]) return COLOUR_HEX[k];
+      const w = k.split(" ").reverse().find(function(x) { return COLOUR_HEX[x]; });
+      if (w) return COLOUR_HEX[w];
+      const two = k.split(" ").slice(-2).join(" "); return COLOUR_HEX[two] || "";
+    }
+    function colourDot(name) {
+      const h = colourHex(name);
+      return h ? `<span class="col-swatch" style="background:${h}"></span>` : `<span class="col-swatch col-swatch-txt">${escHtml(String(name || "?").slice(0, 2).toUpperCase())}</span>`;
+    }
     function cardColours(p) {
       const out = [];
       parseArr(p.variants_json, []).forEach(function(v) {
@@ -4269,7 +4293,7 @@ var qrcode = function() {
             <div class="p-2.5 space-y-0.5 flex-1 flex flex-col">
               <div class="text-[10px] font-bold tracking-widest uppercase text-neutral-500 truncate">${escHtml(p.brand || "Sagar")}</div>
               <div class="text-[13px] text-neutral-900 font-medium line-clamp-2 leading-snug">${escHtml(p.name)}</div>
-              ${cols.length > 1 ? `<div class="flex items-center gap-1 pt-1">${cols.slice(0, 4).map(function(x, i) { return `<button type="button" data-sw aria-label="${escHtml(x.c)}" title="${escHtml(x.c)}" data-c="${escHtml(x.c)}" data-img="${escHtml(x.img)}" onclick="cardPickColour(event,this,this.dataset.c,this.dataset.img)" class="card-sw ${(p._col ? x.c === p._col : i === 0) ? "sw-on" : ""} ${x.stock <= 0 ? "opacity-40" : ""}"><img src="${escHtml(thumbUrl(x.img))}" alt="" loading="lazy" /></button>`; }).join("")}<span class="text-[10px] text-neutral-500 font-bold ml-0.5">${cols.length} Colours</span></div>` : ""}
+              ${cols.length > 1 ? `<div class="flex items-center gap-1 pt-1">${cols.slice(0, 4).map(function(x, i) { return `<button type="button" data-sw aria-label="${escHtml(x.c)}" title="${escHtml(x.c)}" data-c="${escHtml(x.c)}" data-img="${escHtml(x.img)}" onclick="cardPickColour(event,this,this.dataset.c,this.dataset.img)" class="card-sw ${(p._col ? x.c === p._col : i === 0) ? "sw-on" : ""} ${x.stock <= 0 ? "opacity-40" : ""}" ${!x.img && colourHex(x.c) ? `style="background:${colourHex(x.c)}"` : ""}>${x.img ? `<img src="${escHtml(thumbUrl(x.img))}" alt="" loading="lazy" />` : ""}</button>`; }).join("")}<span class="text-[10px] text-neutral-500 font-bold ml-0.5">${cols.length} Colours</span></div>` : ""}
               <div class="flex items-baseline gap-1.5 pt-0.5 flex-wrap">
                 <span class="text-[15px] font-extrabold text-neutral-900">₹${price}</span>
                 ${mrp > price ? `<span class="text-[11px] line-through text-neutral-500">₹${mrp}</span>` : ""}
@@ -4416,11 +4440,12 @@ var qrcode = function() {
       blk.classList.remove("hidden");
       const nm = document.getElementById("mColorName"); if (nm) nm.textContent = selectedColor || "";
       const photoOf = function(c) { const v = modalVariants.find(function(x) { return x.color === c && (x.img || (Array.isArray(x.imgs) && x.imgs[0])); }); return v ? (v.img || v.imgs[0]) : ""; };
-      const allPhotos = colors.every(function(c) { return !!photoOf(c); });
       list.innerHTML = colors.map(function(c) {
         const active = c === selectedColor;
         const none = modalVariants.length && !modalVariants.some(function(v) { return v.color === c && Number(v.stock || 0) > 0; });
-        if (allPhotos) return `<button type="button" aria-label="${escHtml(c)}" onclick="selectedColor='${escHtml(c)}';autoPickSize();renderModalColors(${JSON.stringify(colors).replace(/"/g, '&quot;')});syncModalVariantDetails();" class="col-tile ${active ? 'col-on' : ''} ${none ? 'col-none' : ''}"><img src="${escHtml(thumbUrl(photoOf(c)))}" alt="" loading="lazy" />${active ? '<span class="col-tick">✓</span>' : ''}<span class="col-name">${none ? 'Sold out' : escHtml(c)}</span></button>`;
+        // every colour is a tile: its photo, or (no photo yet) the real colour
+        const pic = photoOf(c);
+        return `<button type="button" aria-label="${escHtml(c)}" onclick="selectedColor='${escHtml(c)}';autoPickSize();renderModalColors(${JSON.stringify(colors).replace(/"/g, '&quot;')});syncModalVariantDetails();" class="col-tile ${active ? 'col-on' : ''} ${none ? 'col-none' : ''}">${pic ? `<img src="${escHtml(thumbUrl(pic))}" alt="" loading="lazy" />` : `<span class="col-block">${colourDot(c)}</span>`}${active ? '<span class="col-tick">✓</span>' : ''}<span class="col-name">${escHtml(c)}</span>${none ? '<span class="col-so">Sold out</span>' : ''}</button>`;
         return `<button type="button" onclick="selectedColor='${escHtml(c)}';autoPickSize();renderModalColors(${JSON.stringify(colors).replace(/"/g, '&quot;')});syncModalVariantDetails();" class="min-w-[44px] px-3.5 py-2.5 text-xs font-bold border transition ${active ? 'bg-neutral-950 text-white border-neutral-950' : 'bg-white text-neutral-700 border-neutral-200'} ${none ? 'line-through opacity-50' : ''}">${escHtml(c)}</button>`;
       }).join("");
     }
@@ -4498,7 +4523,7 @@ var qrcode = function() {
         v.imgs.forEach(function(u) { if (u && imgs.indexOf(u) === -1) imgs.push(u); });
       }
       if (v && v.img && imgs.indexOf(v.img) === -1) imgs.unshift(v.img);
-      if (p.img && imgs.indexOf(p.img) === -1) imgs.push(p.img);
+      if (p.img && imgs.indexOf(p.img) === -1 && !(imgs.length && /placehold\.co/.test(p.img))) imgs.push(p.img);
       if (!imgs.length) imgs.push("https://placehold.co/500x600?text=Sagar+Garments");
 
       document.getElementById("mMainImg").src = imgs[0];
