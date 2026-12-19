@@ -3740,9 +3740,9 @@ var qrcode = function() {
     function waLink(text) {
       return "https://wa.me/" + String(storeSettings.whatsapp_no || "919740403332").replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
     }
-    // Share the selected colour's real image plus a product URL. Android's native
-    // share sheet lets the customer choose WhatsApp; use a WhatsApp link fallback
-    // when file sharing is unavailable or the image cannot be fetched.
+    // Share the selected product photo first, then open WhatsApp with the
+    // complete product caption. Android/WhatsApp may ignore text when a File
+    // is included in navigator.share(), so send the caption in a second step.
     async function shareCurrentProduct() {
       const p = modalProduct;
       if (!p) return;
@@ -3771,17 +3771,18 @@ var qrcode = function() {
           const blob = await response.blob();
           const ext = (blob.type && blob.type.indexOf("png") !== -1) ? "png" : "jpg";
           const file = new File([blob], (p.id || "product") + "-" + (selectedColor || "image").replace(/[^a-z0-9]+/gi, "-") + "." + ext, { type: blob.type || "image/jpeg" });
-          const shareData = { title: p.name || "Sagar Garments", text: message, files: [file] };
           if (navigator.canShare({ files: [file] })) {
-            await navigator.share(shareData);
+            await navigator.share({ files: [file] });
+            // Follow the photo share with a WhatsApp-ready product caption.
+            window.location.href = waLink(message);
             return;
           }
         }
       } catch (err) {
         if (err && err.name === "AbortError") return;
-        console.warn("Photo sharing unavailable; opening WhatsApp link fallback.", err);
+        console.warn("Photo sharing unavailable; opening WhatsApp product details.", err);
       }
-      window.open(waLink(message), "_blank", "noopener");
+      window.location.href = waLink(message);
     }
     function copyText(text, btn) {
       if (!navigator.clipboard) return prompt("Copy:", text);
