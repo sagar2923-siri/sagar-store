@@ -4262,7 +4262,7 @@ var qrcode = function() {
           <p class="text-slate-600">${escHtml(o.address || "")} - <b>${escHtml(o.pincode || "")}</b></p>
           <p class="pt-1">${isCod ? `<span class="bg-amber-100 text-amber-900 font-extrabold px-2 py-1 rounded-lg">💵 COD: India Post collects ₹${o.total_amount}</span>` : `<span class="bg-emerald-100 text-emerald-900 font-extrabold px-2 py-1 rounded-lg">✅ Paid online • no cash to collect</span>`}</p>
         </div>
-        <div class="space-y-2"><p class="font-extrabold text-slate-700">1. Parcel size <span class="text-[10px] font-bold text-slate-400">(tap one, then fix numbers if needed)</span></p><div class="flex gap-2">${sizeBtns}</div>
+        <div class="space-y-2"><p class="font-extrabold text-slate-700">1. Final packed parcel measurement <span class="text-[10px] font-bold text-rose-600">(actual values required)</span></p>
           <div class="grid grid-cols-4 gap-1.5">
             ${[["weight", "Weight", "grams"], ["l", "Length", "cm"], ["b", "Width", "cm"], ["h", "Height", "cm"]].map(function(f) {
               return `<label class="block text-center"><span class="block text-[11px] font-extrabold text-slate-600">${f[1]}</span>
@@ -4273,10 +4273,7 @@ var qrcode = function() {
           <p id="ipDimHint" class="text-[11px] font-bold text-slate-500"></p></div>
         <div class="space-y-2"><p class="font-extrabold text-slate-700">2. Service</p><div class="flex gap-2">${svcBtn("BP", "📦 India Post Parcel", "Your contract • cheaper")}${svcBtn("SP", "⚡ Speed Post", "Faster • costs more")}</div></div>
         <div class="space-y-2"><p class="font-extrabold text-slate-700">3. Handover</p>
-          <div class="flex gap-2">
-            <button type="button" onclick="ipPickMode('DROPOFF')" class="flex-1 rounded-2xl border-2 p-2.5 text-center ${ipSh.mode !== "PICKUP" ? "border-[#1b1f4b] bg-indigo-50" : "border-slate-200 bg-white"}"><p class="font-extrabold text-sm">🏤 Drop-off</p><p class="text-[10px] text-slate-500">We take it to the post office</p></button>
-            <button type="button" onclick="ipPickMode('PICKUP')" class="flex-1 rounded-2xl border-2 p-2.5 text-center ${ipSh.mode === "PICKUP" ? "border-[#1b1f4b] bg-indigo-50" : "border-slate-200 bg-white"}"><p class="font-extrabold text-sm">🚚 Pickup</p><p class="text-[10px] text-slate-500">India Post collects from shop</p></button>
-          </div>
+          <div class="rounded-xl border border-indigo-100 bg-indigo-50 p-3 text-xs font-bold text-indigo-900">🏤 Post Office Drop-off only. Pickup scheduling stays disabled until India Post confirms the supported API and process for your account.</div>
           ${ipSh.mode === "PICKUP" ? `<div class="bg-slate-50 rounded-2xl p-3 space-y-2">
             <label class="flex items-center gap-2 font-bold text-slate-600">Pickup date
               <input type="date" min="${ipIstDate(0)}" max="${ipIstDate(7)}" value="${ipSh.pdate}" onchange="ipSh.pdate=this.value" class="flex-1 bg-white border border-slate-300 rounded-lg px-2 py-2 text-sm font-bold text-slate-800" /></label>
