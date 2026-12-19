@@ -91,6 +91,10 @@
     .otp-box { width: 2.9rem; height: 3.4rem; text-align: center; font-size: 1.4rem; font-weight: 700; border: 2px solid #d4d4d4; border-radius: 0.75rem; outline: none; }
     .otp-box:focus { border-color: #1c1f24; }
     .otp-shake { animation: otpShake .3s; } @keyframes otpShake { 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+    .payment-card { min-height: 76px; border: 1.5px solid #e5e7eb; border-radius: 14px; background: #f9fafb; transition: border-color .15s, background .15s; }
+    .payment-card:has(input:checked) { border: 2px solid #0f8a5f; background: #ecfdf5; }
+    .payment-card input[type="radio"] { width: 24px; height: 24px; flex: 0 0 24px; accent-color: #0f8a5f; }
+    .checkout-place-order { z-index: 10; padding-bottom: calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 18px rgba(0,0,0,.06); }
     .co-mini img { width: 2.75rem !important; height: 3.5rem !important; }
     .co-mini #coBagJoin { display: none; }
     .col-tile { position: relative; flex-shrink: 0; width: 78px; padding: 0; border: 2px solid #e5e5e5; background: #fff; border-radius: 10px; overflow: hidden; }
@@ -2627,7 +2631,7 @@ var qrcode = function() {
       <div id="loginStepOtp" class="hidden space-y-5">
         <div class="flex justify-between items-center">
           <button type="button" onclick="loginShowStep('phone')" class="text-2xl leading-none px-1" aria-label="Back">‹</button>
-          <h3 class="font-bold text-2xl">Verify OTP</h3>
+          <h3 id="loginOtpTitle" class="font-bold text-2xl">Verify OTP</h3>
           <button type="button" onclick="closeProfileLogin()" class="text-3xl leading-none px-2" aria-label="Close">×</button>
         </div>
         <p class="text-sm text-neutral-600 text-center">Enter the 6-digit OTP sent to<br/><b id="loginPhoneShow" class="text-neutral-950 text-base"></b> <button type="button" onclick="loginShowStep('phone')" class="text-neutral-900 font-bold underline text-sm ml-1">Change</button></p>
@@ -2846,10 +2850,7 @@ var qrcode = function() {
       <div class="border border-neutral-200 rounded-xl p-3 space-y-2 text-xs">
         <h4 class="font-bold text-sm text-neutral-950"><span class="inline-flex w-5 h-5 rounded-full bg-neutral-950 text-white text-[11px] items-center justify-center mr-1">1</span> Mobile Number</h4>
         <div class="flex gap-2"><span class="bg-neutral-100 rounded-lg px-3 py-3 font-bold text-base">+91</span><input id="cPhone" placeholder="10-digit mobile number" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" /></div>
-        <div id="checkoutOtpRow">
-          <button type="button" id="checkoutSendOtpBtn" onclick="startCheckoutLogin()" class="w-full bg-neutral-950 text-white py-3 rounded-lg font-bold">📱 Verify with OTP</button>
-        </div>
-        <div id="checkoutOtpStatus" role="status" class="text-[11px] text-neutral-600">Mobile OTP verification is required before placing an order.</div>
+        <p class="text-[11px] text-neutral-500">Enter your 10-digit mobile number. Verification happens securely when you place the order.</p>
       </div>
 
       <!-- STEP 2: ADDRESS -->
@@ -2880,9 +2881,9 @@ var qrcode = function() {
 
       <div class="space-y-2 text-xs">
         <h4 class="font-bold text-sm text-neutral-950"><span class="inline-flex w-5 h-5 rounded-full bg-neutral-950 text-white text-[11px] items-center justify-center mr-1">3</span> Payment</h4>
-        <label id="payOnlineOpt" class="hidden flex items-center gap-2 bg-emerald-50 border-2 border-emerald-600 p-2.5 cursor-pointer font-bold">
+        <label id="payOnlineOpt" class="payment-card hidden flex items-center gap-3 p-3.5 cursor-pointer">
           <input type="radio" name="payMethod" value="ONLINE" onchange="toggleUpiBox()" />
-          <span>Pay Online <span class="font-normal text-neutral-600">• UPI / Card / Net Banking • instant confirmation</span></span>
+          <span class="min-w-0 flex-1"><span class="block text-[18px] font-extrabold text-neutral-950">Pay Online</span><span class="block mt-0.5 text-xs font-normal text-neutral-500">UPI / Card / Net Banking • instant confirmation</span></span>
         </label>
         <div class="grid grid-cols-1 gap-2">
           <!-- Manual "UPI (Zero Fee)" switched off 16 Dec 2026: Pay Online (Razorpay) confirms UPI automatically. -->
@@ -2890,9 +2891,9 @@ var qrcode = function() {
             <input type="radio" name="payMethod" value="UPI" onchange="toggleUpiBox()" />
             <span>UPI (Zero Fee)</span>
           </label>
-          <label class="flex items-center gap-2 bg-neutral-50 border border-neutral-200  p-2.5 cursor-pointer font-bold">
+          <label class="payment-card flex items-center gap-3 p-3.5 cursor-pointer">
             <input type="radio" name="payMethod" value="COD" checked onchange="toggleUpiBox()" />
-            <span>Cash on Delivery <span id="codFeeLabel" class="font-normal text-neutral-600 whitespace-nowrap">(+₹99)</span></span>
+            <span class="min-w-0 flex-1"><span class="block text-[18px] font-extrabold text-neutral-950">Cash on Delivery</span><span class="block mt-0.5 text-xs font-normal text-neutral-500">Pay when your order is delivered <span id="codFeeLabel" class="whitespace-nowrap">(+₹99)</span></span></span>
           </label>
         </div>
 
@@ -2903,8 +2904,8 @@ var qrcode = function() {
         </div>
       </div>
 
-      <div class="sticky bottom-0 bg-white pt-2 pb-1">
-        <button type="button" onclick="placeOrder()" class="w-full bg-neutral-950 hover:bg-neutral-800 text-white font-bold py-3.5 rounded-full text-sm shadow-lg">
+      <div class="checkout-place-order sticky bottom-0 bg-white pt-2 pb-1">
+        <button type="button" onclick="placeOrder()" class="w-full bg-neutral-950 hover:bg-neutral-800 text-white font-bold py-4 rounded-full text-base shadow-lg">
           Place Order <span id="placeOrderAmt"></span>
         </button>
       </div>
@@ -3195,7 +3196,7 @@ var qrcode = function() {
     }
 
     // ---- customer login: step 1 mobile number -> step 2 OTP boxes ----
-    let loginSentTo = "", loginAfter = null, loginTimer = null, loginBusy = false;
+    let loginSentTo = "", loginAfter = null, loginTimer = null, loginBusy = false, checkoutOtpMode = false;
     function loginMsg(text, bad) {
       const m = document.getElementById("profileOtpMessage");
       m.textContent = text || "";
@@ -3208,12 +3209,17 @@ var qrcode = function() {
     function loginShowStep(step) {
       document.getElementById("loginStepPhone").classList.toggle("hidden", step !== "phone");
       document.getElementById("loginStepOtp").classList.toggle("hidden", step !== "otp");
+      const otpTitle = document.getElementById("loginOtpTitle");
+      const verifyBtn = document.getElementById("loginVerifyBtn");
+      if (otpTitle) otpTitle.textContent = checkoutOtpMode ? "Verify your mobile number" : "Verify OTP";
+      if (verifyBtn) verifyBtn.textContent = checkoutOtpMode ? "Verify & place order" : "Verify & Continue";
       loginMsg("");
       if (step === "phone") setTimeout(function() { document.getElementById("profileOtpPhone").focus(); }, 50);
     }
     async function openProfileLogin(opts) {
       opts = opts || {};
       loginAfter = typeof opts.after === "function" ? opts.after : null;
+      checkoutOtpMode = !!opts.checkout;
       document.getElementById("profileLoginModal").classList.remove("hidden");
       let phone = opts.phone || "";
       if (!phone && sb) {
@@ -3223,6 +3229,7 @@ var qrcode = function() {
       document.getElementById("profileOtpPhone").value = phone;
       updateGetOtpBtn();
       loginShowStep("phone");
+      if (checkoutOtpMode) await sendProfileOtp();
     }
     function closeProfileLogin() {
       document.getElementById("profileLoginModal").classList.add("hidden");
@@ -3594,7 +3601,7 @@ var qrcode = function() {
       if (sb?.auth) sb.auth.signOut().catch(function() {});
       const phoneEl = document.getElementById("cPhone"); if (phoneEl) phoneEl.readOnly = false;
       const otpEl = document.getElementById("checkoutOtp"); if (otpEl) otpEl.value = "";
-      const otpStatus = document.getElementById("checkoutOtpStatus"); if (otpStatus) otpStatus.textContent = "";
+
       const couponEl = document.getElementById("couponInput"); if (couponEl) couponEl.value = "";
       const couponFeedback = document.getElementById("couponFeedback"); if (couponFeedback) couponFeedback.textContent = "";
       ["p","c"].forEach(function(x) { P_FIELDS.forEach(function(f) { el(x + f).value = ""; }); el(x + "PostOffice").classList.add("hidden"); if (x === "c") el("cPostWrap").classList.add("hidden"); if (x === "p") el("pPostWrap").classList.add("hidden"); el(x + "PinMsg").textContent = ""; pinAsked[x] = ""; });
@@ -4829,20 +4836,12 @@ var qrcode = function() {
       const { data } = await sb.auth.getSession();
       const ph = String(data?.session?.user?.phone || "").replace(/\D/g, "").slice(-10);
       const phoneEl = document.getElementById("cPhone");
-      const status = document.getElementById("checkoutOtpStatus");
-      const otpRow = document.getElementById("checkoutOtpRow");
       const typed = (phoneEl.value || "").replace(/\D/g, "");
       if (ph && (!typed || typed === ph)) {
         phoneEl.value = ph;
         phoneEl.readOnly = true;
-        status.innerHTML = `✓ +91 ${ph} verified <button type="button" onclick="changeCheckoutPhone()" class="ml-1 underline text-neutral-600 font-normal">Change</button>`;
-        status.className = "text-[12px] font-bold text-emerald-700";
-        otpRow.classList.add("hidden");
       } else {
         phoneEl.readOnly = false;
-        status.textContent = "Verify your mobile number once with OTP to place the order.";
-        status.className = "text-[11px] text-neutral-600";
-        otpRow.classList.remove("hidden");
       }
     }
 
@@ -5237,8 +5236,18 @@ var qrcode = function() {
       syncCheckoutLogin();
     });
     function startCheckoutLogin() {
-      const phone = (document.getElementById("cPhone").value || "").replace(/\D/g, "");
-      openProfileLogin({ phone: /^[6-9]\d{9}$/.test(phone) ? phone : "", after: function() { syncCheckoutLogin(); } });
+      const phone = (document.getElementById("cPhone").value || "").replace(/\D/g, "").slice(0, 10);
+      if (!/^[6-9]\d{9}$/.test(phone)) { el("cPhone").focus(); return alert(t("badPhone")); }
+      openProfileLogin({
+        phone: phone,
+        checkout: true,
+        after: function() {
+          const phoneEl = document.getElementById("cPhone");
+          phoneEl.value = loginSentTo;
+          phoneEl.readOnly = true;
+          placeOrder();
+        }
+      });
     }
     function changeCheckoutPhone() {
       const el = document.getElementById("cPhone");
@@ -5276,7 +5285,7 @@ var qrcode = function() {
       // A customer already logged in with this mobile number (OTP done earlier) does not need a new OTP.
       if (sessionError || !authData?.session?.user || !/^[6-9]\d{9}$/.test(phone) || verifiedPhone !== phone) {
         document.getElementById("cPhone").readOnly = false;
-        return alert(t("otpRequired"));
+        return startCheckoutLogin();
       }
       const name = fullName(d), address = fullAddress(d), city = d.City, pincode = d.Pincode;
 
