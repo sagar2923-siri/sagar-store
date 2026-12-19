@@ -3540,10 +3540,10 @@ var qrcode = function() {
     function markMissingAddr() {
       const d = readFields("c");
       showAddrForm(true);
-      [["cFirst", d.First], ["cPincode", /^[1-9]\d{5}$/.test(d.Pincode)], ["cPostOffice", !needPostOffice(d)], ["cCity", d.City], ["cState", d.State], ["cLine1", d.Line1]].forEach(function(a) {
+      [["cFirst", !!d.First], ["cLast", !!d.Last], ["cPhone", /^[6-9]\d{9}$/.test(d.Phone)], ["cPincode", /^[1-9]\d{5}$/.test(d.Pincode)], ["cPostOffice", !needPostOffice(d)], ["cCity", !!d.City], ["cState", !!d.State], ["cLine1", !!d.Line1]].forEach(function(a) {
         el(a[0]).classList.toggle("border-red-500", !a[1]);
       });
-      const bad = ["cFirst","cPincode","cPostOffice","cCity","cState","cLine1"].find(function(id) { return el(id).classList.contains("border-red-500"); });
+      const bad = ["cFirst","cLast","cPhone","cPincode","cPostOffice","cCity","cState","cLine1"].find(function(id) { return el(id).classList.contains("border-red-500"); });
       if (bad) { el(bad).scrollIntoView({ block: "center" }); el(bad).focus(); }
     }
 
