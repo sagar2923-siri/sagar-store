@@ -3357,12 +3357,30 @@ var qrcode = function() {
     function showProfileAddress() { openMeSub("profileAddressSection", "My Address"); }
     function hideProfileSections() { ["profileOrdersSection","profileWishlistSection","profileAddressSection"].forEach(id=>document.getElementById(id).classList.add("hidden")); }
     async function logoutProfile() {
-      if (!sb) return;
-      await sb.auth.signOut();
+      if (sb) {
+        const { error } = await sb.auth.signOut();
+        if (error) { alert("Logout failed. Please try again."); return; }
+      }
+      // Clear the previous customer's private address from this device on logout.
+      try { localStorage.removeItem("sg_profile"); } catch (e) {}
+      P_FIELDS.forEach(function(f) {
+        const field = document.getElementById("p" + f);
+        if (!field) return;
+        field.value = "";
+        if (field.tagName === "SELECT") field.selectedIndex = 0;
+      });
+      ["pPinMsg","pFeedback"].forEach(function(id) {
+        const node = document.getElementById(id);
+        if (node) node.textContent = "";
+      });
+      const postOffice = document.getElementById("pPostOffice");
+      if (postOffice) postOffice.classList.add("hidden");
       document.getElementById("profileGreeting").textContent = "Welcome to Sagar Garments";
       document.getElementById("profileLoginBtn").classList.remove("hidden");
       document.getElementById("profileLogoutBtn").classList.add("hidden");
-      hideProfileSections(); renderMyPage();
+      hideProfileSections();
+      showView("me");
+      renderMyPage();
     }
     function openContactUs() { window.location.href = "https://wa.me/919740403332?text=" + encodeURIComponent("Hello Sagar Garments, I need help."); }
     function openFaq() { alert("For product, size, delivery or return questions, please contact Sagar Garments on WhatsApp: 9740403332."); }
