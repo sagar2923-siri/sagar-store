@@ -2704,7 +2704,8 @@ var qrcode = function() {
           <div class="space-y-2">
             <p class="font-extrabold text-slate-700">Step 3 • Your India Post account numbers</p>
             <div class="grid grid-cols-2 gap-2">
-              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Customer ID (10 digits)</span><input id="ipCustId" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-indigo-700 mb-1">Sandbox Customer ID (10 digits)</span><input id="ipCustIdUat" inputmode="numeric" maxlength="10" placeholder="9999400026" class="w-full bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2.5 text-base font-bold" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-emerald-700 mb-1">Production Customer ID (10 digits)</span><input id="ipCustId" inputmode="numeric" maxlength="10" placeholder="1376275607" class="w-full bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5 text-base font-bold" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Drop-off Post Office ID (8 digits, blank = auto)</span><input id="ipOfficeId" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Speed Post Contract ID</span><input id="ipContractSp" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">India Post Parcel Contract ID (8 digits)</span><input id="ipContractBp" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
@@ -4342,15 +4343,7 @@ var qrcode = function() {
         if (btn) { btn.disabled = false; btn.textContent = "✅ Book & Print Label"; }
         return alert("❌ " + (r.error || "Booking failed"));
       }
-      // Booking is confirmed. Deduct stock once, after success.
-      if (!o.stock_deducted) {
-        await deductOrderStock(o);
-        const stockMark = await sb.from("sg_orders").update({ stock_deducted: true }).eq("id", o.id);
-        if (stockMark.error) {
-          console.error("India Post booked, but stock deduction marker failed:", stockMark.error);
-          alert("India Post booking succeeded (" + r.barcode + "), but stock update needs checking. Do not book this order again.");
-        }
-      }
+      // India Post dispatch must never deduct stock. Checkout owns stock deduction.
       await refreshAll();
       document.getElementById("ipShBody").innerHTML = (`<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2 text-center">
         <p class="text-4xl">✅</p><p class="text-sm font-extrabold text-emerald-900">Booked with India Post! Barcode:</p>
@@ -4489,7 +4482,8 @@ var qrcode = function() {
       ipHasCol = Object.prototype.hasOwnProperty.call(adminSet || {}, "ip_cfg");
       ipCfg = Object.assign({}, (adminSet && adminSet.ip_cfg) || {});
       const set = function(id, v) { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v == null ? "" : v; };
-      set("ipCustId", ipCfg.customer_id || adminSet.bulk_customer_id || "");
+      set("ipCustIdUat", ipCfg.customer_id_uat || "9999400026");
+      set("ipCustId", ipCfg.customer_id || "1376275607");
       set("ipOfficeId", ipCfg.office_id || adminSet.pickup_office_id || "");
       set("ipContractSp", ipCfg.contract_sp || "");
       set("ipContractBp", ipCfg.contract_bp || "");
@@ -4517,6 +4511,7 @@ var qrcode = function() {
       if (!ipHasCol) return alert("Run indiapost.sql in Supabase first.");
       const v = function(id) { return (document.getElementById(id).value || "").trim(); };
       const cfg = Object.assign({}, ipCfg, {
+        customer_id_uat: v("ipCustIdUat").replace(/\D/g, ""),
         customer_id: v("ipCustId").replace(/\D/g, ""),
         office_id: v("ipOfficeId").replace(/\D/g, ""),
         contract_sp: v("ipContractSp").replace(/\D/g, ""),
@@ -4528,7 +4523,9 @@ var qrcode = function() {
         env: ipCfg.env === "live" ? "live" : "uat"
       });
       if (cfg.env === "live" && !/^https:\/\//i.test(cfg.live_base || "")) return alert("India Post ನೀಡಿದ ಅಧಿಕೃತ HTTPS Live API Address ಹಾಕಿದ ನಂತರವೇ Live settings ಉಳಿಸಬಹುದು. ಈಗ Test (Sandbox) ಆಯ್ಕೆಮಾಡಿ.");
-      if (cfg.customer_id && cfg.customer_id.length !== 10) return alert("Customer ID must be 10 digits.");
+      if (!cfg.customer_id_uat || cfg.customer_id_uat.length !== 10) return alert("Sandbox Customer ID must be 10 digits.");
+      if (!cfg.customer_id || cfg.customer_id.length !== 10) return alert("Production Customer ID must be 10 digits.");
+      if (cfg.customer_id_uat === cfg.customer_id) return alert("Sandbox and Production Customer IDs must be different.");
       const f = ipParseBarcode(v("ipSerFrom")), t = ipParseBarcode(v("ipSerTo"));
       if (v("ipSerFrom") && !f) return alert("First barcode looks wrong. Example: EB46882799?IN");
       if (v("ipSerTo") && !t) return alert("Last barcode looks wrong.");
@@ -7184,13 +7181,10 @@ var qrcode = function() {
       if (order && isClosed(order)) return alert("This order is cancelled.");
       if (order && order.payment_method !== "COD" && !order.payment_verified &&
           !(await askSheet("Payment is not verified yet\nShip anyway?", { ok: "Ship anyway", danger: true }))) return;
-      if (order && !order.stock_deducted) {
-        await deductOrderStock(order);
-      }
+      // Manual India Post tracking entry only marks dispatch; it must not change stock.
       const { error: trkErr } = await sb.from("sg_orders").update({
         tracking_id: trk,
-        status: "Shipped",
-        stock_deducted: true
+        status: "Shipped"
       }).eq("id", id);
       if (trkErr) return alert("Error: " + trkErr.message);
       await refreshAll();
