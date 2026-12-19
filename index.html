@@ -2596,7 +2596,7 @@ var qrcode = function() {
       <div class="flex justify-between items-center"><h3 class="hidden">My Address</h3></div>
       <div class="space-y-2">
         <input id="pFirst" data-i18n-ph="first" autocomplete="given-name" class="w-full border rounded-xl px-3 py-3" />
-        <input id="pMiddle" type="hidden" /><input id="pLast" placeholder="Last Name *" autocomplete="family-name" required aria-required="true" class="w-full border rounded-xl px-3 py-3" />
+        <input id="pMiddle" type="hidden" /><input id="pLast" placeholder="Last Name" autocomplete="family-name" class="w-full border rounded-xl px-3 py-3" />
         <input id="pPhone" data-i18n-ph="phone" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel-national" oninput="this.value=this.value.replace(/\D/g,'').slice(-10)" class="w-full border rounded-xl px-3 py-3" />
         <input id="pPincode" data-i18n-ph="pincode" inputmode="numeric" maxlength="6" autocomplete="off" oninput="onPincode('p')" class="w-full border rounded-xl px-3 py-3" />
         <div id="pPinMsg" role="status" class="text-xs font-bold text-neutral-600"></div><div id="pPostWrap" class="hidden"><label for="pPostOffice" class="block text-xs font-bold text-neutral-700 mb-1">Nearest Post Office <span class="text-red-600">*</span></label><select id="pPostOffice" required aria-required="true" class="w-full border rounded-xl px-3 py-3 bg-white"><option value="">Select Post Office</option></select></div>
@@ -2861,7 +2861,7 @@ var qrcode = function() {
         <div id="cAddrCard" class="hidden bg-neutral-50 rounded-lg p-3 text-[13px] leading-relaxed text-neutral-800"></div>
         <div id="cAddrForm" class="space-y-3">
           <div><label for="cFirst" class="block text-[11px] font-bold text-neutral-600 mb-1">First Name *</label><input id="cFirst" placeholder="First Name" autocomplete="given-name" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" /></div>
-          <div><label for="cLast" class="block text-[11px] font-bold text-neutral-600 mb-1">Last Name <span class="text-red-600">*</span></label><input id="cLast" placeholder="Last Name" autocomplete="family-name" required aria-required="true" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" /></div>
+          <div><label for="cLast" class="block text-[11px] font-bold text-neutral-600 mb-1">Last Name</label><input id="cLast" placeholder="Last Name" autocomplete="family-name" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" /></div>
           <input id="cMiddle" type="hidden" />
           <div><label for="cPincode" class="block text-[11px] font-bold text-neutral-600 mb-1">Pincode * <span class="font-normal text-neutral-400">(city &amp; state fill automatically)</span></label><input id="cPincode" placeholder="6-digit pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" oninput="onPincode('c')" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" />
             <div id="cPinMsg" role="status" class="text-[11px] font-bold text-neutral-600 mt-1"></div></div>
@@ -3422,7 +3422,7 @@ var qrcode = function() {
       });
     }
     function validDetails(d) {
-      if (!d.First || !d.Last || !d.Phone || !d.Pincode || !d.State || !d.City || !d.Line1) return "Please enter your first and last name, and complete the required address fields.";
+      if (!d.First || !d.Phone || !d.Pincode || !d.State || !d.City || !d.Line1) return "Please complete the required address fields.";
       if (!/^[6-9]\\d{9}$/.test(d.Phone)) return t("badPhone");
       if (!/^[1-9]\\d{5}$/.test(d.Pincode)) return t("badPin");
       const offices = pinCache[d.Pincode];
@@ -3540,7 +3540,7 @@ var qrcode = function() {
     function markMissingAddr() {
       const d = readFields("c");
       showAddrForm(true);
-      const checks = [["cFirst", !!d.First], ["cLast", !!d.Last], ["cPhone", /^[6-9]\d{9}$/.test(d.Phone)], ["cPincode", /^[1-9]\d{5}$/.test(d.Pincode)], ["cPostOffice", !needPostOffice(d)], ["cCity", !!d.City], ["cState", !!d.State], ["cLine1", !!d.Line1]];
+      const checks = [["cFirst", !!d.First], ["cPhone", /^[6-9]\d{9}$/.test(d.Phone)], ["cPincode", /^[1-9]\d{5}$/.test(d.Pincode)], ["cPostOffice", !needPostOffice(d)], ["cCity", !!d.City], ["cState", !!d.State], ["cLine1", !!d.Line1]];
       const bad = checks.find(function(a) { return !a[1]; });
       if (bad) { el(bad[0]).scrollIntoView({ block: "center" }); el(bad[0]).focus(); }
     }
