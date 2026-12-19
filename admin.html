@@ -4461,7 +4461,13 @@ var qrcode = function() {
     // ---------- Setup ----------
     function ipOpenSetup() { const d = document.getElementById("ipSetup"); d.open = true; d.scrollIntoView({ behavior: "smooth" }); }
     function ipSetEnv(e, ask) {
-      if (ask && e === "live" && ipCfg.env !== "live" && !confirm("Use Live only after India Post gives Production approval and the live address.\nSwitch to Live?")) e = "uat";
+      const liveAddress = (document.getElementById("ipLiveBase")?.value || ipCfg.live_base || "").trim();
+      if (e === "live" && !liveAddress) {
+        alert("Live mode ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ. India Post ನೀಡುವ Production API Address ಬಂದ ನಂತರ ಮಾತ್ರ Live ಆಯ್ಕೆ ಮಾಡಬಹುದು. ಈಗ Test (Sandbox) ಬಳಸಿ.");
+        e = "uat";
+      } else if (ask && e === "live" && ipCfg.env !== "live" && !confirm("India Post Production approval ಮತ್ತು Live API address ಖಚಿತವಾದ ನಂತರ ಮಾತ್ರ Live ಬಳಸಿ. ಮುಂದುವರಿಯಬೇಕೇ?")) {
+        e = "uat";
+      }
       ipCfg.env = e;
       document.querySelectorAll(".ip-env").forEach(function(b) {
         const on = b.getAttribute("data-ipenv") === e;
@@ -4521,6 +4527,7 @@ var qrcode = function() {
         default_service: v("ipDefSvc") || "BP",
         env: ipCfg.env === "live" ? "live" : "uat"
       });
+      if (cfg.env === "live" && !/^https:\/\//i.test(cfg.live_base || "")) return alert("India Post ನೀಡಿದ ಅಧಿಕೃತ HTTPS Live API Address ಹಾಕಿದ ನಂತರವೇ Live settings ಉಳಿಸಬಹುದು. ಈಗ Test (Sandbox) ಆಯ್ಕೆಮಾಡಿ.");
       if (cfg.customer_id && cfg.customer_id.length !== 10) return alert("Customer ID must be 10 digits.");
       const f = ipParseBarcode(v("ipSerFrom")), t = ipParseBarcode(v("ipSerTo"));
       if (v("ipSerFrom") && !f) return alert("First barcode looks wrong. Example: EB46882799?IN");
