@@ -3740,20 +3740,12 @@ var qrcode = function() {
     function waLink(text) {
       return "https://wa.me/" + String(storeSettings.whatsapp_no || "919740403332").replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
     }
-    // Share the selected product photo first, then open WhatsApp with the
-    // complete product caption. Android/WhatsApp may ignore text when a File
-    // is included in navigator.share(), so send the caption in a second step.
-    async function shareCurrentProduct() {
+    // Flipkart-style product sharing: send one product URL with details.
+    // The product URL opens this exact item through the existing ?p= deep link.
+    function shareCurrentProduct() {
       const p = modalProduct;
       if (!p) return;
       const v = getActiveVariant();
-      const colorVariants = modalVariants.filter(function(x) {
-        return !selectedColor || String(x.color || "").toLowerCase() === selectedColor.toLowerCase();
-      });
-      const imageUrl = (v && v.img) ||
-        (colorVariants.find(function(x) { return x.img; }) || {}).img ||
-        (colorVariants.find(function(x) { return Array.isArray(x.imgs) && x.imgs.length; }) || {}).imgs?.[0] ||
-        (!modalVariants.length ? p.img : "");
       const url = location.origin + location.pathname + "?p=" + encodeURIComponent(p.id);
       const lines = [
         "🛍️ SAGAR GARMENTS",
@@ -3763,26 +3755,7 @@ var qrcode = function() {
         selectedSize ? "Size: " + selectedSize : "",
         "View product & order: " + url
       ].filter(Boolean);
-      const message = lines.join("\n");
-      try {
-        if (imageUrl && navigator.share && navigator.canShare && typeof File !== "undefined") {
-          const response = await fetch(imageUrl, { mode: "cors", cache: "no-cache" });
-          if (!response.ok) throw new Error("Product image could not be downloaded");
-          const blob = await response.blob();
-          const ext = (blob.type && blob.type.indexOf("png") !== -1) ? "png" : "jpg";
-          const file = new File([blob], (p.id || "product") + "-" + (selectedColor || "image").replace(/[^a-z0-9]+/gi, "-") + "." + ext, { type: blob.type || "image/jpeg" });
-          if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file] });
-            // Follow the photo share with a WhatsApp-ready product caption.
-            window.location.href = waLink(message);
-            return;
-          }
-        }
-      } catch (err) {
-        if (err && err.name === "AbortError") return;
-        console.warn("Photo sharing unavailable; opening WhatsApp product details.", err);
-      }
-      window.location.href = waLink(message);
+      window.location.href = waLink(lines.join("\n"));
     }
     function copyText(text, btn) {
       if (!navigator.clipboard) return prompt("Copy:", text);
