@@ -2595,15 +2595,15 @@ var qrcode = function() {
     <section id="profileAddressSection" class="hidden px-4 pt-5 space-y-3">
       <div class="flex justify-between items-center"><h3 class="hidden">My Address</h3></div>
       <div class="space-y-2">
-        <input id="pFirst" data-i18n-ph="first" autocomplete="given-name" class="w-full border rounded-xl px-3 py-3" />
+        <input id="pFirst" data-i18n-ph="first" autocomplete="off" class="w-full border rounded-xl px-3 py-3" />
         <input id="pMiddle" type="hidden" /><input id="pLast" type="hidden" />
-        <input id="pPhone" data-i18n-ph="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" class="w-full border rounded-xl px-3 py-3" />
-        <input id="pPincode" data-i18n-ph="pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" oninput="onPincode('p')" class="w-full border rounded-xl px-3 py-3" />
+        <input id="pPhone" data-i18n-ph="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="off" class="w-full border rounded-xl px-3 py-3" />
+        <input id="pPincode" data-i18n-ph="pincode" inputmode="numeric" maxlength="6" autocomplete="off" oninput="onPincode('p')" class="w-full border rounded-xl px-3 py-3" />
         <div id="pPinMsg" role="status" class="text-xs font-bold text-neutral-600"></div><select id="pPostOffice" class="w-full border rounded-xl px-3 py-3 hidden"></select>
         <input id="pDistrict" type="hidden" />
-        <div class="grid grid-cols-2 gap-2"><input id="pCity" data-i18n-ph="city" autocomplete="address-level2" class="w-full border rounded-xl px-3 py-3" /><select id="pState" autocomplete="address-level1" class="w-full border rounded-xl px-3 py-3 bg-white"></select></div>
-        <input id="pLine1" data-i18n-ph="line1" autocomplete="address-line1" class="w-full border rounded-xl px-3 py-3" />
-        <input id="pLine2" data-i18n-ph="line2" autocomplete="address-line2" class="w-full border rounded-xl px-3 py-3" />
+        <div class="grid grid-cols-2 gap-2"><input id="pCity" data-i18n-ph="city" autocomplete="off" class="w-full border rounded-xl px-3 py-3" /><select id="pState" autocomplete="off" class="w-full border rounded-xl px-3 py-3 bg-white"></select></div>
+        <input id="pLine1" data-i18n-ph="line1" autocomplete="off" class="w-full border rounded-xl px-3 py-3" />
+        <input id="pLine2" data-i18n-ph="line2" autocomplete="off" class="w-full border rounded-xl px-3 py-3" />
         <input id="pLandmark" data-i18n-ph="landmark" class="w-full border rounded-xl px-3 py-3" />
         <button type="button" onclick="saveProfileForm()" data-i18n="save" class="w-full bg-neutral-950 text-white rounded-full py-4 font-bold">Save Address</button>
         <div id="pFeedback" class="text-xs font-bold text-emerald-700" role="status"></div>
