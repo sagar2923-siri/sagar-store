@@ -3742,24 +3742,16 @@ var qrcode = function() {
     }
     // Flipkart-style product sharing: send one product URL with details.
     // The product URL opens this exact item through the existing ?p= deep link.
+    // Minimal Flipkart-style share: one product URL only.
+    // Product title, image and price are supplied by the link preview.
     function shareCurrentProduct() {
       const p = modalProduct;
       if (!p) return;
-      const v = getActiveVariant();
       const shareUrl = new URL("https://gfvyasgyceysfprvxysj.supabase.co/functions/v1/product-share");
       shareUrl.searchParams.set("id", p.id);
       if (selectedColor) shareUrl.searchParams.set("color", selectedColor);
       if (selectedSize) shareUrl.searchParams.set("size", selectedSize);
-      const url = shareUrl.toString();
-      const lines = [
-        "🛍️ SAGAR GARMENTS",
-        p.name || "Product",
-        "Price: ₹" + Number((v && v.price) || p.price || 0),
-        selectedColor ? "Color: " + selectedColor : "",
-        selectedSize ? "Size: " + selectedSize : "",
-        "View product & order: " + url
-      ].filter(Boolean);
-      window.location.href = waLink(lines.join("\\n"));
+      window.location.href = waLink(shareUrl.toString());
     }
     function copyText(text, btn) {
       if (!navigator.clipboard) return prompt("Copy:", text);
