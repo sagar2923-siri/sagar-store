@@ -3423,7 +3423,7 @@ var qrcode = function() {
     }
     async function onPincode(x) {
       const input = el(x + "Pincode");
-      input.value = input.value.replace(/\\D/g, "").slice(0, 6);
+      input.value = input.value.replace(/\D/g, "").slice(0, 6);
       const pin = input.value;
       const msg = el(x + "PinMsg"), po = el(x + "PostOffice");
       if (pinAsked[x] === pin && (po.options.length > 1 || pinCache[pin])) return;
@@ -3436,7 +3436,7 @@ var qrcode = function() {
       po.classList.add("hidden");
       if (x === "c") el("cPostWrap").classList.add("hidden");
       msg.textContent = "";
-      if (!/^\\d{6}$/.test(pin) || pin[0] === "0") return;
+      if (!/^\d{6}$/.test(pin) || pin[0] === "0") return;
       msg.textContent = t("looking");
       let list = pinCache[pin];
       if (!list) {
