@@ -3424,7 +3424,7 @@ var qrcode = function() {
       if (!/^[6-9]\\d{9}$/.test(d.Phone)) return t("badPhone");
       if (!/^[1-9]\\d{5}$/.test(d.Pincode)) return t("badPin");
       const offices = pinCache[d.Pincode];
-      if (Array.isArray(offices) && offices.length && !d.PostOffice) return "Please select your nearest Post Office.";
+      if (Array.isArray(offices) && offices.length && !d.PostOffice) return "Choose a Post Office to continue.";
       return "";
     }
     function fullName(d) { return [d.First, d.Middle, d.Last].filter(Boolean).join(" "); }
