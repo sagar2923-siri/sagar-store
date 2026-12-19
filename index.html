@@ -3746,7 +3746,11 @@ var qrcode = function() {
       const p = modalProduct;
       if (!p) return;
       const v = getActiveVariant();
-      const url = location.origin + location.pathname + "?p=" + encodeURIComponent(p.id);
+      const shareUrl = new URL("https://gfvyasgyceysfprvxysj.supabase.co/functions/v1/product-share");
+      shareUrl.searchParams.set("id", p.id);
+      if (selectedColor) shareUrl.searchParams.set("color", selectedColor);
+      if (selectedSize) shareUrl.searchParams.set("size", selectedSize);
+      const url = shareUrl.toString();
       const lines = [
         "🛍️ SAGAR GARMENTS",
         p.name || "Product",
@@ -3755,7 +3759,7 @@ var qrcode = function() {
         selectedSize ? "Size: " + selectedSize : "",
         "View product & order: " + url
       ].filter(Boolean);
-      window.location.href = waLink(lines.join("\n"));
+      window.location.href = waLink(lines.join("\\n"));
     }
     function copyText(text, btn) {
       if (!navigator.clipboard) return prompt("Copy:", text);
