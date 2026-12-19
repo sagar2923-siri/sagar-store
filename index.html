@@ -2733,9 +2733,10 @@ var qrcode = function() {
         <div id="mSizeMeas" class="hidden text-[11px] text-neutral-600"></div>
       </div>
 
-      <div class="grid grid-cols-2 gap-2">
+      <div class="grid grid-cols-3 gap-2">
         <button type="button" id="mWishBtn" onclick="toggleWish(modalProduct.id)" class="border border-neutral-300 text-xs font-bold py-3"></button>
         <a id="mAskWa" target="_blank" rel="noopener" data-i18n="askWa" class="border border-neutral-300 text-xs font-bold py-3 text-center">Ask on WhatsApp</a>
+        <button type="button" id="mShareBtn" onclick="shareCurrentProduct()" class="border border-neutral-300 text-xs font-bold py-3 text-center">↗ Share</button>
       </div>
       <div id="mStockInfo" class="text-xs font-bold text-neutral-600"></div>
       <div id="mMeasuresBox" class="text-xs bg-neutral-50 border border-neutral-200  p-2.5 text-neutral-700 hidden"></div>
@@ -3739,6 +3740,49 @@ var qrcode = function() {
     function waLink(text) {
       return "https://wa.me/" + String(storeSettings.whatsapp_no || "919740403332").replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
     }
+    // Share the selected colour's real image plus a product URL. Android's native
+    // share sheet lets the customer choose WhatsApp; use a WhatsApp link fallback
+    // when file sharing is unavailable or the image cannot be fetched.
+    async function shareCurrentProduct() {
+      const p = modalProduct;
+      if (!p) return;
+      const v = getActiveVariant();
+      const colorVariants = modalVariants.filter(function(x) {
+        return !selectedColor || String(x.color || "").toLowerCase() === selectedColor.toLowerCase();
+      });
+      const imageUrl = (v && v.img) ||
+        (colorVariants.find(function(x) { return x.img; }) || {}).img ||
+        (colorVariants.find(function(x) { return Array.isArray(x.imgs) && x.imgs.length; }) || {}).imgs?.[0] ||
+        (!modalVariants.length ? p.img : "");
+      const url = location.origin + location.pathname + "?p=" + encodeURIComponent(p.id);
+      const lines = [
+        "🛍️ SAGAR GARMENTS",
+        p.name || "Product",
+        "Price: ₹" + Number((v && v.price) || p.price || 0),
+        selectedColor ? "Color: " + selectedColor : "",
+        selectedSize ? "Size: " + selectedSize : "",
+        "View product & order: " + url
+      ].filter(Boolean);
+      const message = lines.join("\n");
+      try {
+        if (imageUrl && navigator.share && navigator.canShare && typeof File !== "undefined") {
+          const response = await fetch(imageUrl, { mode: "cors", cache: "no-cache" });
+          if (!response.ok) throw new Error("Product image could not be downloaded");
+          const blob = await response.blob();
+          const ext = (blob.type && blob.type.indexOf("png") !== -1) ? "png" : "jpg";
+          const file = new File([blob], (p.id || "product") + "-" + (selectedColor || "image").replace(/[^a-z0-9]+/gi, "-") + "." + ext, { type: blob.type || "image/jpeg" });
+          const shareData = { title: p.name || "Sagar Garments", text: message, files: [file] };
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share(shareData);
+            return;
+          }
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        console.warn("Photo sharing unavailable; opening WhatsApp link fallback.", err);
+      }
+      window.open(waLink(message), "_blank", "noopener");
+    }
     function copyText(text, btn) {
       if (!navigator.clipboard) return prompt("Copy:", text);
       navigator.clipboard.writeText(text).then(function() { btn.textContent = t("copied"); }, function() { prompt("Copy:", text); });
@@ -4415,13 +4459,21 @@ var qrcode = function() {
       }
       blk.classList.remove("hidden");
       const nm = document.getElementById("mColorName"); if (nm) nm.textContent = selectedColor || "";
-      const photoOf = function(c) { const v = modalVariants.find(function(x) { return x.color === c && (x.img || (Array.isArray(x.imgs) && x.imgs[0])); }); return v ? (v.img || v.imgs[0]) : ""; };
-      const allPhotos = colors.every(function(c) { return !!photoOf(c); });
+      const photoOf = function(c) {
+        const matches = modalVariants.filter(function(x) { return String(x.color || "").toLowerCase() === String(c || "").toLowerCase(); });
+        for (const item of matches) {
+          if (item.img) return item.img;
+          if (Array.isArray(item.imgs) && item.imgs.length) return item.imgs[0];
+        }
+        return "";
+      };
       list.innerHTML = colors.map(function(c) {
         const active = c === selectedColor;
         const none = modalVariants.length && !modalVariants.some(function(v) { return v.color === c && Number(v.stock || 0) > 0; });
-        if (allPhotos) return `<button type="button" aria-label="${escHtml(c)}" onclick="selectedColor='${escHtml(c)}';autoPickSize();renderModalColors(${JSON.stringify(colors).replace(/"/g, '&quot;')});syncModalVariantDetails();" class="col-tile ${active ? 'col-on' : ''} ${none ? 'col-none' : ''}"><img src="${escHtml(thumbUrl(photoOf(c)))}" alt="" loading="lazy" />${active ? '<span class="col-tick">✓</span>' : ''}<span class="col-name">${none ? 'Sold out' : escHtml(c)}</span></button>`;
-        return `<button type="button" onclick="selectedColor='${escHtml(c)}';autoPickSize();renderModalColors(${JSON.stringify(colors).replace(/"/g, '&quot;')});syncModalVariantDetails();" class="min-w-[44px] px-3.5 py-2.5 text-xs font-bold border transition ${active ? 'bg-neutral-950 text-white border-neutral-950' : 'bg-white text-neutral-700 border-neutral-200'} ${none ? 'line-through opacity-50' : ''}">${escHtml(c)}</button>`;
+        const photo = photoOf(c);
+        const selectAction = "selectedColor='" + escHtml(c).replace(/'/g, "\\'") + "';autoPickSize();renderModalColors(" + JSON.stringify(colors).replace(/"/g, '&quot;') + ");syncModalVariantDetails();";
+        if (photo) return `<button type="button" aria-label="${escHtml(c)}" onclick="${selectAction}" class="col-tile ${active ? 'col-on' : ''} ${none ? 'col-none' : ''}"><img src="${escHtml(thumbUrl(photo))}" alt="" loading="lazy" />${active ? '<span class="col-tick">✓</span>' : ''}<span class="col-name">${none ? 'Sold out' : escHtml(c)}</span></button>`;
+        return `<button type="button" onclick="${selectAction}" class="min-w-[44px] px-3.5 py-2.5 text-xs font-bold border transition ${active ? 'bg-neutral-950 text-white border-neutral-950' : 'bg-white text-neutral-700 border-neutral-200'} ${none ? 'line-through opacity-50' : ''}">${escHtml(c)}</button>`;
       }).join("");
     }
 
@@ -4446,25 +4498,21 @@ var qrcode = function() {
 
     function getActiveVariant() {
       if (!modalVariants.length) return null;
-      const exact = modalVariants.find(function(v) {
-        const cMatch = !selectedColor || String(v.color || "").toLowerCase() === selectedColor.toLowerCase();
-        const sMatch = !selectedSize || String(v.size || "").toLowerCase() === selectedSize.toLowerCase();
-        return cMatch && sMatch;
+      const sameColor = modalVariants.filter(function(v) {
+        return !selectedColor || String(v.color || "").toLowerCase() === selectedColor.toLowerCase();
+      });
+      const exact = sameColor.find(function(v) {
+        return !selectedSize || String(v.size || "").toLowerCase() === selectedSize.toLowerCase();
       });
       if (exact) return exact;
-      if (selectedSize) {
-        const bySize = modalVariants.find(function(v) {
+      // Never fall back to another colour when the selected colour/size is missing.
+      if (sameColor.length) return sameColor[0];
+      if (!selectedColor && selectedSize) {
+        return modalVariants.find(function(v) {
           return String(v.size || "").toLowerCase() === selectedSize.toLowerCase();
-        });
-        if (bySize) return bySize;
+        }) || null;
       }
-      if (selectedColor) {
-        const byColor = modalVariants.find(function(v) {
-          return String(v.color || "").toLowerCase() === selectedColor.toLowerCase();
-        });
-        if (byColor) return byColor;
-      }
-      return modalVariants[0];
+      return selectedColor ? null : (modalVariants[0] || null);
     }
 
     function syncModalVariantDetails() {
@@ -4494,12 +4542,22 @@ var qrcode = function() {
         : "w-full bg-white border-2 border-neutral-900 text-neutral-900 font-extrabold py-3.5 text-sm rounded-xl";
 
       const imgs = [];
-      if (v && Array.isArray(v.imgs) && v.imgs.length) {
-        v.imgs.forEach(function(u) { if (u && imgs.indexOf(u) === -1) imgs.push(u); });
-      }
-      if (v && v.img && imgs.indexOf(v.img) === -1) imgs.unshift(v.img);
-      if (p.img && imgs.indexOf(p.img) === -1) imgs.push(p.img);
-      if (!imgs.length) imgs.push("https://placehold.co/500x600?text=Sagar+Garments");
+      // Build the gallery exclusively from the selected colour across its sizes.
+      // The parent product image is intentionally excluded for colour variants:
+      // it may belong to a different colour and was causing mixed galleries.
+      const imageRows = modalVariants.length
+        ? modalVariants.filter(function(row) {
+            return !selectedColor || String(row.color || "").toLowerCase() === selectedColor.toLowerCase();
+          })
+        : (v ? [v] : []);
+      imageRows.forEach(function(row) {
+        if (row.img && imgs.indexOf(row.img) === -1) imgs.push(row.img);
+        if (Array.isArray(row.imgs)) row.imgs.forEach(function(u) {
+          if (u && imgs.indexOf(u) === -1) imgs.push(u);
+        });
+      });
+      if (!modalVariants.length && p.img && imgs.indexOf(p.img) === -1) imgs.unshift(p.img);
+      if (!imgs.length) imgs.push("https://placehold.co/500x600?text=Image+not+available+for+" + encodeURIComponent(selectedColor || "this+colour"));
 
       document.getElementById("mMainImg").src = imgs[0];
       document.getElementById("mThumbList").innerHTML = imgs.map(function(u, i) {
@@ -4597,8 +4655,10 @@ var qrcode = function() {
       return v ? Number(v.stock ?? 0) : 0;
     }
     function colorImg(color) {
-      const v = modalVariants.find(function(x) { return x.color === color && (x.img || (x.imgs && x.imgs[0])); });
-      return (v && (v.img || v.imgs[0])) || modalProduct.img || "";
+      const v = modalVariants.find(function(x) {
+        return String(x.color || "").toLowerCase() === String(color || "").toLowerCase() && (x.img || (Array.isArray(x.imgs) && x.imgs[0]));
+      });
+      return v ? (v.img || v.imgs[0]) : (modalVariants.length ? "" : (modalProduct.img || ""));
     }
     function openQuickAdd(id) {
       const p = allProducts.find(function(x) { return String(x.id) === String(id); });
