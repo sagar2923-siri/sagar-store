@@ -4335,15 +4335,21 @@ var qrcode = function() {
           <button type="button" onclick="ipCloseSheet()" class="w-full bg-slate-100 font-extrabold py-2.5 rounded-xl text-sm">Close demo</button></div>`;
         return;
       }
-      if (!o.stock_deducted) {
-        await deductOrderStock(o);
-        await sb.from("sg_orders").update({ stock_deducted: true }).eq("id", o.id);
-      }
+      // Do not deduct inventory until India Post confirms the booking.
       const r = await ipCall({ action: "book", order_id: o.id, service: ipSh.svc, weight: ipSh.weight, l: ipSh.l, b: ipSh.b, h: ipSh.h,
         mode: ipSh.mode, pickup_date: ipSh.pdate, pickup_slot: ipSh.pslot });
       if (!r.ok) {
         if (btn) { btn.disabled = false; btn.textContent = "✅ Book & Print Label"; }
         return alert("❌ " + (r.error || "Booking failed"));
+      }
+      // Booking is confirmed. Deduct stock once, after success.
+      if (!o.stock_deducted) {
+        await deductOrderStock(o);
+        const stockMark = await sb.from("sg_orders").update({ stock_deducted: true }).eq("id", o.id);
+        if (stockMark.error) {
+          console.error("India Post booked, but stock deduction marker failed:", stockMark.error);
+          alert("India Post booking succeeded (" + r.barcode + "), but stock update needs checking. Do not book this order again.");
+        }
       }
       await refreshAll();
       document.getElementById("ipShBody").innerHTML = (`<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2 text-center">
