@@ -4027,9 +4027,10 @@ var qrcode = function() {
       L: { label: "Big", sub: "Shoes / many items • up to 2 kg", w: 1800, l: 33, b: 22, h: 12 }
     };
 
-    function ipToShip(o) { return !isClosed(o) && !isWaitingPay(o) && matchesFilter(o, "Confirmed") && (o.payment_method === "COD" || o.payment_verified); }
+    function ipToShip(o) { return !isClosed(o) && !isWaitingPay(o) && !o.ip_booked_at && matchesFilter(o, "Confirmed") && (o.payment_method === "COD" || o.payment_verified); }
     function ipNotPost(o) { return o.delivery_mode === "self" || o.delivery_mode === "courier"; }
-    function ipOnWay(o) { return o.status === "Shipped" && !ipNotPost(o); }
+    // API booking is not the same as physical handover to India Post.
+    function ipOnWay(o) { return !!o.ip_booked_at && o.status !== "Delivered" && !ipNotPost(o); }
     function ipDone(o) { return o.status === "Delivered" && !ipNotPost(o); }
 
     function ipSetView(v) { ipView = v; renderIndiaPost(); }
