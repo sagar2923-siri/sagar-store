@@ -3423,8 +3423,8 @@ var qrcode = function() {
     }
     function validDetails(d) {
       if (!d.First || !d.Phone || !d.Pincode || !d.State || !d.City || !d.Line1) return "Please complete the required address fields.";
-      if (!/^[6-9]\\d{9}$/.test(d.Phone)) return t("badPhone");
-      if (!/^[1-9]\\d{5}$/.test(d.Pincode)) return t("badPin");
+      if (!/^[6-9]\d{9}$/.test(d.Phone)) return t("badPhone");
+      if (!/^[1-9]\d{5}$/.test(d.Pincode)) return t("badPin");
       const offices = pinCache[d.Pincode];
       if (Array.isArray(offices) && offices.length && !d.PostOffice) return "Choose a Post Office to continue.";
       return "";
