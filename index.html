@@ -3423,46 +3423,79 @@ var qrcode = function() {
     }
     async function onPincode(x) {
       const input = el(x + "Pincode");
-      input.value = input.value.replace(/\D/g, "").slice(0, 6);
+      input.value = input.value.replace(/\\D/g, "").slice(0, 6);
       const pin = input.value;
-      if (pinAsked[x] === pin) return;
-      pinAsked[x] = pin;
       const msg = el(x + "PinMsg"), po = el(x + "PostOffice");
-      // never keep the district/state of an old pincode
-      el(x + "District").value = ""; el(x + "State").value = ""; el(x + "City").value = "";
-      po.innerHTML = ""; po.classList.add("hidden"); msg.textContent = "";
+      if (pinAsked[x] === pin && (po.options.length > 1 || pinCache[pin])) return;
+      pinAsked[x] = pin;
+      // Clear stale details whenever the PIN changes.
+      el(x + "District").value = "";
+      el(x + "State").value = "";
+      el(x + "City").value = "";
+      po.innerHTML = "";
+      po.classList.add("hidden");
       if (x === "c") el("cPostWrap").classList.add("hidden");
-      if (!/^[1-9]\d{5}$/.test(pin)) return;
+      msg.textContent = "";
+      if (!/^\\d{6}$/.test(pin) || pin[0] === "0") return;
       msg.textContent = t("looking");
       let list = pinCache[pin];
       if (!list) {
         const stop = new AbortController();
-        const timer = setTimeout(function() { stop.abort(); }, 8000);
+        const timer = setTimeout(function() { stop.abort(); }, 12000);
         try {
-          const res = await fetch("https://api.postalpincode.in/pincode/" + pin, { signal: stop.signal });
-          if (!res.ok) throw new Error(res.status);
-          const json = await res.json();
-          list = (json && json[0] && json[0].PostOffice) || [];
+          const res = await fetch("https://api.postalpincode.in/pincode/" + encodeURIComponent(pin), {
+            method: "GET",
+            headers: { "Accept": "application/json" },
+            cache: "no-store",
+            signal: stop.signal
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          const record = Array.isArray(data) ? data[0] : data;
+          if (!record || String(record.Status || "").toLowerCase() !== "success" || !Array.isArray(record.PostOffice)) {
+            throw new Error("Pincode lookup returned no post offices");
+          }
+          list = record.PostOffice.filter(function(o) { return o && o.Name; });
           if (list.length) pinCache[pin] = list;
         } catch (e) {
-          if (pinAsked[x] === pin) { msg.textContent = t("pinFail"); pinAsked[x] = ""; }
+          if (pinAsked[x] === pin) {
+            msg.textContent = "PIN lookup is temporarily unavailable. Please try again or enter City and State manually.";
+            pinAsked[x] = "";
+          }
           return;
         } finally {
           clearTimeout(timer);
         }
       }
-      if (pinAsked[x] !== pin) return; // customer typed another pincode meanwhile
-      if (!list.length) { msg.textContent = t("noPin"); return; }
+      if (pinAsked[x] !== pin) return;
+      if (!list || !list.length) {
+        msg.textContent = t("noPin");
+        return;
+      }
       const first = list[0];
-      if (!el(x + "District").value) el(x + "District").value = first.District || "";
-      if (!el(x + "State").value) setSelect(el(x + "State"), matchState(first.State));
-      if (!el(x + "City").value) el(x + "City").value = (first.Block && first.Block !== "NA") ? first.Block : (first.District || "");
+      const district = first.District || first.Division || "";
+      const state = matchState(first.State || "");
+      const city = (first.Block && first.Block !== "NA") ? first.Block : (first.District || first.Division || first.Region || "");
+      el(x + "District").value = district;
+      el(x + "City").value = city;
+      setSelect(el(x + "State"), state);
+
       po.add(new Option(t("selPost"), ""));
-      list.forEach(function(o) { po.add(new Option(o.Name, o.Name)); });
-      if (list.length === 1) po.value = first.Name;
+      list.forEach(function(o) {
+        const label = [o.Name, o.BranchType, o.DeliveryStatus].filter(Boolean).join(" · ");
+        const opt = new Option(label, o.Name);
+        opt.dataset.officeName = o.Name;
+        opt.dataset.officeType = o.BranchType || "";
+        opt.dataset.deliveryStatus = o.DeliveryStatus || "";
+        po.add(opt);
+      });
+      const delivery = list.filter(function(o) { return String(o.DeliveryStatus || "").toLowerCase() === "delivery"; });
+      if (delivery.length === 1) po.value = delivery[0].Name;
+      else if (list.length === 1) po.value = first.Name;
       po.classList.remove("hidden");
       if (x === "c") el("cPostWrap").classList.remove("hidden");
-      msg.textContent = x === "c" ? "✓ " + [el("cCity").value, el("cState").value].filter(Boolean).join(", ") : t("found");
+      const chosen = po.value ? " · " + po.value : " · Please select your Post Office";
+      msg.textContent = "✓ " + [city, state].filter(Boolean).join(", ") + chosen;
     }
 
     // ---- checkout address: saved card or simple form ----
