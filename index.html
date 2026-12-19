@@ -2599,7 +2599,7 @@ var qrcode = function() {
         <input id="pMiddle" type="hidden" /><input id="pLast" type="hidden" />
         <input id="pPhone" data-i18n-ph="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="off" class="w-full border rounded-xl px-3 py-3" />
         <input id="pPincode" data-i18n-ph="pincode" inputmode="numeric" maxlength="6" autocomplete="off" oninput="onPincode('p')" class="w-full border rounded-xl px-3 py-3" />
-        <div id="pPinMsg" role="status" class="text-xs font-bold text-neutral-600"></div><select id="pPostOffice" class="w-full border rounded-xl px-3 py-3 hidden"></select>
+        <div id="pPinMsg" role="status" class="text-xs font-bold text-neutral-600"></div><div id="pPostWrap" class="hidden"><label for="pPostOffice" class="block text-xs font-bold text-neutral-700 mb-1">Select your nearest Post Office <span class="text-red-600">*</span></label><p class="text-xs font-semibold text-amber-800 mb-2">Please select the Post Office nearest to your delivery address. This selection is mandatory.</p><select id="pPostOffice" required aria-required="true" class="w-full border rounded-xl px-3 py-3 bg-white"><option value="">Select your nearest Post Office *</option></select></div>
         <input id="pDistrict" type="hidden" />
         <div class="grid grid-cols-2 gap-2"><input id="pCity" data-i18n-ph="city" autocomplete="off" class="w-full border rounded-xl px-3 py-3" /><select id="pState" autocomplete="off" class="w-full border rounded-xl px-3 py-3 bg-white"></select></div>
         <input id="pLine1" data-i18n-ph="line1" autocomplete="off" class="w-full border rounded-xl px-3 py-3" />
@@ -2863,7 +2863,7 @@ var qrcode = function() {
           <input id="cMiddle" type="hidden" /><input id="cLast" type="hidden" />
           <div><label for="cPincode" class="block text-[11px] font-bold text-neutral-600 mb-1">Pincode * <span class="font-normal text-neutral-400">(city &amp; state fill automatically)</span></label><input id="cPincode" placeholder="6-digit pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" oninput="onPincode('c')" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" />
             <div id="cPinMsg" role="status" class="text-[11px] font-bold text-neutral-600 mt-1"></div></div>
-          <div id="cPostWrap" class="hidden"><label for="cPostOffice" class="block text-[11px] font-bold text-neutral-600 mb-1">Your Post Office * <span class="font-normal text-neutral-400">(where India Post delivers)</span></label><select id="cPostOffice" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base"></select></div>
+          <div id="cPostWrap" class="hidden"><label for="cPostOffice" class="block text-[11px] font-bold text-neutral-600 mb-1">Select your nearest Post Office <span class="text-red-600">*</span></label><p class="text-xs font-semibold text-amber-800 mb-2">Please select the Post Office nearest to your delivery address. This selection is mandatory.</p><select id="cPostOffice" required aria-required="true" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base"><option value="">Select your nearest Post Office *</option></select></div>
           <div class="grid grid-cols-2 gap-2">
             <div><label for="cCity" class="block text-[11px] font-bold text-neutral-600 mb-1">City / Town *</label><input id="cCity" autocomplete="address-level2" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" /></div>
             <div><label for="cState" class="block text-[11px] font-bold text-neutral-600 mb-1">State *</label><select id="cState" autocomplete="address-level1" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base"></select></div>
@@ -3421,8 +3421,10 @@ var qrcode = function() {
     }
     function validDetails(d) {
       if (!d.First || !d.Phone || !d.Pincode || !d.State || !d.City || !d.Line1) return t("fill");
-      if (!/^[6-9]\d{9}$/.test(d.Phone)) return t("badPhone");
-      if (!/^[1-9]\d{5}$/.test(d.Pincode)) return t("badPin");
+      if (!/^[6-9]\\d{9}$/.test(d.Phone)) return t("badPhone");
+      if (!/^[1-9]\\d{5}$/.test(d.Pincode)) return t("badPin");
+      const offices = pinCache[d.Pincode];
+      if (Array.isArray(offices) && offices.some(function(o) { return String(o.DeliveryStatus || "").trim().toLowerCase() === "delivery"; }) && !d.PostOffice) return "Please select the Post Office nearest to your delivery address.";
       return "";
     }
     function fullName(d) { return [d.First, d.Middle, d.Last].filter(Boolean).join(" "); }
@@ -3498,22 +3500,22 @@ var qrcode = function() {
       el(x + "City").value = city;
       setSelect(el(x + "State"), state);
 
-      po.add(new Option(t("selPost"), ""));
-      list.forEach(function(o) {
-        const label = [o.Name, o.BranchType, o.DeliveryStatus].filter(Boolean).join(" · ");
+      const delivery = list.filter(function(o) { return String(o.DeliveryStatus || "").trim().toLowerCase() === "delivery"; });
+      po.innerHTML = "";
+      po.add(new Option("Select your nearest Post Office *", ""));
+      delivery.forEach(function(o) {
+        const label = [o.Name, o.BranchType].filter(Boolean).join(" · ");
         const opt = new Option(label, o.Name);
         opt.dataset.officeName = o.Name;
         opt.dataset.officeType = o.BranchType || "";
         opt.dataset.deliveryStatus = o.DeliveryStatus || "";
         po.add(opt);
       });
-      const delivery = list.filter(function(o) { return String(o.DeliveryStatus || "").toLowerCase() === "delivery"; });
-      if (delivery.length === 1) po.value = delivery[0].Name;
-      else if (list.length === 1) po.value = first.Name;
+      po.value = "";
       po.classList.remove("hidden");
       if (x === "c") el("cPostWrap").classList.remove("hidden");
-      const chosen = po.value ? " · " + po.value : " · Please select your Post Office";
-      msg.textContent = "✓ " + [city, state].filter(Boolean).join(", ") + chosen;
+      if (x === "p") el("pPostWrap").classList.remove("hidden");
+      msg.textContent = delivery.length ? "✓ " + [city, state].filter(Boolean).join(", ") + " · Please select the Post Office nearest to your delivery address (mandatory)." : "No Delivery Post Office was returned for this PIN. Please verify the PIN or contact us.";
     }
 
     // ---- checkout address: saved card or simple form ----
@@ -3596,7 +3598,7 @@ var qrcode = function() {
       const otpStatus = document.getElementById("checkoutOtpStatus"); if (otpStatus) otpStatus.textContent = "";
       const couponEl = document.getElementById("couponInput"); if (couponEl) couponEl.value = "";
       const couponFeedback = document.getElementById("couponFeedback"); if (couponFeedback) couponFeedback.textContent = "";
-      ["p","c"].forEach(function(x) { P_FIELDS.forEach(function(f) { el(x + f).value = ""; }); el(x + "PostOffice").classList.add("hidden"); if (x === "c") el("cPostWrap").classList.add("hidden"); el(x + "PinMsg").textContent = ""; pinAsked[x] = ""; });
+      ["p","c"].forEach(function(x) { P_FIELDS.forEach(function(f) { el(x + f).value = ""; }); el(x + "PostOffice").classList.add("hidden"); if (x === "c") el("cPostWrap").classList.add("hidden"); if (x === "p") el("pPostWrap").classList.add("hidden"); el(x + "PinMsg").textContent = ""; pinAsked[x] = ""; });
       document.getElementById("pFeedback").textContent = "";
       updateCartBadge(); renderMyPage(); applyFilters();
     }
