@@ -2597,7 +2597,7 @@ var qrcode = function() {
       <div class="space-y-2">
         <input id="pFirst" data-i18n-ph="first" autocomplete="given-name" class="w-full border rounded-xl px-3 py-3" />
         <input id="pMiddle" type="hidden" /><input id="pLast" placeholder="Last Name *" autocomplete="family-name" required aria-required="true" class="w-full border rounded-xl px-3 py-3" />
-        <input id="pPhone" data-i18n-ph="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="off" class="w-full border rounded-xl px-3 py-3" />
+        <input id="pPhone" data-i18n-ph="phone" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel-national" oninput="this.value=this.value.replace(/\D/g,'').slice(-10)" class="w-full border rounded-xl px-3 py-3" />
         <input id="pPincode" data-i18n-ph="pincode" inputmode="numeric" maxlength="6" autocomplete="off" oninput="onPincode('p')" class="w-full border rounded-xl px-3 py-3" />
         <div id="pPinMsg" role="status" class="text-xs font-bold text-neutral-600"></div><div id="pPostWrap" class="hidden"><label for="pPostOffice" class="block text-xs font-bold text-neutral-700 mb-1">Nearest Post Office <span class="text-red-600">*</span></label><select id="pPostOffice" required aria-required="true" class="w-full border rounded-xl px-3 py-3 bg-white"><option value="">Select Post Office</option></select></div>
         <input id="pDistrict" type="hidden" />
@@ -3394,7 +3394,7 @@ var qrcode = function() {
     const el = function(id) { return document.getElementById(id); };
     function readFields(x) {
       const o = {};
-      P_FIELDS.forEach(function(f) { o[f] = el(x + f).value.trim(); });
+      P_FIELDS.forEach(function(f) { const raw = el(x + f).value.trim(); o[f] = f === "Phone" ? raw.replace(/\D/g, "").slice(-10) : raw; });
       return o;
     }
     function setSelect(sel, value) {
