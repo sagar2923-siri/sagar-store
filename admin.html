@@ -4138,8 +4138,8 @@ var qrcode = function() {
     function ipOpenShip(id) {
       const o = ipFind(id);
       if (!o) return;
-      const size = ipSizeFor(o);
-      ipSh = { id: o.id, size: size, svc: ipCfg.default_service === "SP" ? "SP" : "BP", weight: Number(o.total_weight_g) > 0 ? Number(o.total_weight_g) + 100 : IP_SIZES[size].w, l: IP_SIZES[size].l, b: IP_SIZES[size].b, h: IP_SIZES[size].h,
+      // Never assume parcel measurements. Admin must enter the final packed measurements.
+      ipSh = { id: o.id, size: "CUSTOM", svc: ipCfg.default_service === "SP" ? "SP" : "BP", weight: 0, l: 0, b: 0, h: 0, addressConfirmed: false,
         mode: "DROPOFF", pdate: ipPickupDefaultDate(), pslot: "10:00-13:00" };
       document.getElementById("ipShTitle").textContent = o.__demo ? "🧪 Demo order" : "Ship order " + o.id;
       ipRenderSheet();
@@ -4192,7 +4192,7 @@ var qrcode = function() {
     // India Post limits (Speed Post parcel / Business Parcel): weight 1–35000 g, L 14–150, W 9–150, H 1–150 cm
     function ipDimError() {
       const w = ipSh.weight, l = ipSh.l, b = ipSh.b, h = ipSh.h;
-      if (!(w >= 1 && w <= 35000)) return "Weight must be 1 to 35000 grams";
+      if (!(w >= 1 && w <= 35000)) return "Enter actual packed weight (1–35000 grams)";
       if (!(l >= 14 && l <= 150)) return "Length must be 14 to 150 cm";
       if (!(b >= 9 && b <= 150)) return "Width must be 9 to 150 cm";
       if (!(h >= 1 && h <= 150)) return "Height must be 1 to 150 cm";
@@ -4216,11 +4216,7 @@ var qrcode = function() {
       if (!o) return;
       const isCod = o.payment_method === "COD";
       const connected = ipDemo || ipConn.state === "ok";
-      const sizeBtns = Object.keys(IP_SIZES).map(function(k) {
-        const s = IP_SIZES[k], on = ipSh.size === k;
-        return `<button type="button" onclick="ipPickSize('${k}')" class="flex-1 rounded-2xl border-2 p-2.5 text-center ${on ? "border-[#ff5722] bg-orange-50" : "border-slate-200 bg-white"}">
-          <p class="text-xl">${k === "S" ? "👕" : (k === "M" ? "🛍️" : "👟")}</p><p class="font-extrabold text-sm">${s.label}</p><p class="text-[10px] text-slate-500 leading-tight">${s.sub}</p></button>`;
-      }).join("");
+      const sizeBtns = ""; // Preset sizes removed: actual packed dimensions are mandatory.
       const svcBtn = function(k, t, sub) {
         const on = ipSh.svc === k;
         return `<button type="button" onclick="ipPickSvc('${k}')" class="flex-1 rounded-2xl border-2 p-2.5 text-center ${on ? "border-[#1b1f4b] bg-indigo-50" : "border-slate-200 bg-white"}"><p class="font-extrabold text-sm">${t}</p><p class="text-[10px] text-slate-500">${sub}</p></button>`;
@@ -4333,6 +4329,27 @@ var qrcode = function() {
       const dimErr = ipDimError();
       if (dimErr) return alert("⚠️ " + dimErr);
       if (ipSh.mode === "PICKUP" && (!ipSh.pdate || ipSh.pdate < ipIstDate(0))) return alert("⚠️ Choose a pickup date (today or later).");
+      const pin = String(o.pincode || "").replace(/\D/g, "");
+      const mobile = String(o.phone || "").replace(/\D/g, "").slice(-10);
+      if (!o.customer_name || !o.address || pin.length !== 6 || mobile.length !== 10 || !o.city || !o.state) {
+        return alert("Customer address details are incomplete. Correct the order address before booking.");
+      }
+      const addressReview = [
+        "FINAL DELIVERY ADDRESS REVIEW",
+        "Name: " + o.customer_name,
+        "Mobile: " + o.phone,
+        "Address: " + (o.house_street || o.address),
+        "Landmark: " + (o.landmark || "-"),
+        "City: " + o.city + ", " + o.state,
+        "PIN: " + pin,
+        "Payment: " + (o.payment_method === "COD" ? "COD ₹" + o.total_amount : "Prepaid"),
+        "Package: " + ipSh.weight + " g • " + ipSh.l + " × " + ipSh.b + " × " + ipSh.h + " cm",
+        "Service: " + (ipSh.svc === "BP" ? "Business Parcel" : "Speed Post"),
+        "",
+        "Confirm this address and proceed with India Post booking?"
+      ].join("\n");
+      if (!confirm(addressReview)) return;
+      ipSh.addressConfirmed = true;
       const btn = document.getElementById("ipBookBtn");
       if (btn) { btn.disabled = true; btn.textContent = "⏳ Booking with India Post…"; }
       if (o.__demo) {
@@ -4416,13 +4433,13 @@ var qrcode = function() {
       const o = ipFind(id);
       if (!o) return;
       if (o.__demo) return printIndiaPostA6(o.id);
-      if (ipConn.state !== "ok" || !o.ip_booked_at) return printIndiaPostA6(o.id);
+      if (ipConn.state !== "ok" || !o.ip_booked_at) return alert("Official India Post label is available only after a successful API booking. A locally generated preview is not an India Post label.");
       const w = window.open("", "_blank");
       if (w) w.document.write("<p style='font:16px sans-serif;padding:20px'>⏳ Getting label from India Post…</p>");
       const r = await ipCall({ action: "label", order_id: o.id });
       if (!r.ok || !r.pdf_b64) {
         if (w) w.close();
-        if (confirm("India Post label not ready (" + (r.error || "") + ").\nPrint our own label instead?")) printIndiaPostA6(o.id);
+        alert("India Post official label is not available yet: " + (r.error || "Unknown response") + "\nNo local label was substituted.");
         return;
       }
       const bin = atob(r.pdf_b64), arr = new Uint8Array(bin.length);
