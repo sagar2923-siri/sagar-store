@@ -4306,7 +4306,11 @@ var qrcode = function() {
               <button type="button" onclick="ipCopyAddr('${escHtml(o.id)}')" class="flex-1 bg-slate-100 font-extrabold py-3 rounded-xl text-sm">📋 Copy address</button>
               <a href="https://app.indiapost.gov.in" target="_blank" rel="noopener" class="flex-1 bg-[#d71920] text-white text-center font-extrabold py-3 rounded-xl text-sm">📮 Open India Post</a>
             </div>
-            <p class="text-[11px] text-slate-500">Parcel Contractual${isCod ? ` • tick COD ₹${o.total_amount}` : ""} • Drop-off: Belagavi H.O</p>
+            <p class="text-[10px] text-slate-500">Open India Post opens the portal in your browser. Come back here after booking.</p>
+            <div class="rounded-xl bg-indigo-50 border border-indigo-100 p-2.5 space-y-1 text-[12px] text-indigo-950">
+              <p class="font-extrabold text-[11px] text-indigo-800">Fill these in the India Post app</p>
+              ${ipFillRows(o).map(function(r) { return `<div class="flex justify-between gap-2"><span class="text-indigo-700">${r[0]}</span><b class="text-right">${escHtml(r[1])}</b></div>`; }).join("")}
+            </div>
           </div>
           <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
             ${step(2, "Type or scan the barcode India Post gave")}
@@ -4450,6 +4454,22 @@ var qrcode = function() {
       ipLabel(o.id);
     }
 
+    // What to type in the India Post portal for this order (Sagar books there until the API connects).
+    function ipFillRows(o) {
+      const items = orderItems(o);
+      const itemTxt = items.length ? items.map(function(i) { return (i.name || "Item") + (i.size ? " (" + i.size + ")" : "") + " x" + (i.qty || 1); }).join(", ") : (o.items || "-");
+      const pre = IP_SIZES[ipSizeFor(o)];
+      const w = Number(o.total_weight_g || 0) || pre.w;
+      return [
+        ["Service", "Parcel Contractual (Business Parcel)"],
+        ["Items", itemTxt],
+        ["Weight (approx.)", w + " g • weigh the packed parcel"],
+        ["Box size (approx.)", pre.l + " × " + pre.b + " × " + pre.h + " cm"],
+        ["Payment", o.payment_method === "COD" ? "Tick COD • ₹" + o.total_amount : "Prepaid (no COD)"],
+        ["Customer mobile", o.phone || "-"],
+        ["Drop-off office", (ipCfg.office_name || "Belagavi H.O") + " " + (ipCfg.office_pin || "590001")]
+      ];
+    }
     function ipCopyAddr(id) {
       const o = ipFind(id);
       if (!o) return;
