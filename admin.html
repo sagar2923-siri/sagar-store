@@ -7382,7 +7382,7 @@ var qrcode = function() {
         <div class="box">${dPost ? `Dely Office &amp; Pincode: <b>${escHtml(dPost)} (${escHtml(o.pincode || "")})</b>` : `Dely Pincode: <b>${escHtml(o.pincode || "")}</b>`}</div>
         <div class="box">Booking Office: ${escHtml(officeName)} (${escHtml(officePin)})${booked}<br/>
           ${wt ? `ChargedWeight(gms):${charged} Phy.Wt(gms):${wt}${vol ? ` Vol.Wt(gms):${vol}(L:${L} B:${B} H:${H})` : ""}<br/>` : ""}
-          ${amount}ModeofPayment: Contract Customer ID: ${escHtml(IP_SHOP.cust_id)}</div>
+          ${amount}ModeofPayment: Contract Customer ID: ${escHtml((ipCfg && ipCfg.env === "live") ? (ipCfg.customer_id || "") : ((ipCfg && ipCfg.customer_id_uat) || ""))}</div>
         ${payLine}
         <table><tr><th>Sender</th><th>Receiver</th></tr>${tbl}</table>
         <div class="foot">Track on www.indiapost.gov.in OR Dial 18002666868<br/>Contents: ${escHtml(o.items || "")}</div>
@@ -7392,7 +7392,7 @@ var qrcode = function() {
     }
 
     function buildCeptArticles() {
-      const custId = (ipCfg && ipCfg.env === "live" && ipCfg.customer_id) || IP_SHOP.cust_id;
+      const custId = (ipCfg && ipCfg.env === "live") ? (ipCfg.customer_id || "") : ((ipCfg && ipCfg.customer_id_uat) || "");
       const contractId = settingsData.contract_id || IP_SHOP.contract_bp;
       const defArtType = settingsData.article_type || "BUSINESS_PARCEL";
       const officeId = Number(settingsData.pickup_office_id || 0);
