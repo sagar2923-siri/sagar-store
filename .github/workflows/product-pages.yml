@@ -1,0 +1,36 @@
+# Short product links for WhatsApp: https://sagargarments.in/p/<product id>
+# Every hour this makes one small page per product with its own name, price and photo,
+# so WhatsApp shows the product preview. The page then opens that product in the store.
+# Reads only public product data; changes nothing in the shop.
+name: Product share pages
+on:
+  schedule:
+    - cron: "7 * * * *"   # every hour
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/scripts/product_pages.py", ".github/workflows/product-pages.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: product-pages
+  cancel-in-progress: false
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pillow
+      - name: Make product pages
+        run: python .github/scripts/product_pages.py p
+      - name: Save changes
+        run: |
+          git add -A p
+          if git diff --cached --quiet; then echo "No product changes"; exit 0; fi
+          git config user.name "store-bot"; git config user.email "store-bot@users.noreply.github.com"
+          git commit -q -m "Update product share pages"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
+          exit 1
