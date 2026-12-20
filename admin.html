@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=20" />
+  <link rel="stylesheet" href="admin.css?v=21" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -2727,19 +2727,32 @@ var qrcode = function() {
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">India Post Parcel Contract ID (8 digits)</span><input id="ipContractBp" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Post office name</span><input id="ipOfficeName" placeholder="Belagavi HO" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Post office pincode</span><input id="ipOfficePin" inputmode="numeric" placeholder="590001" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Sender mobile (10 digits)</span><input id="ipSenderMobile" inputmode="numeric" maxlength="10" placeholder="9740403332" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
             </div>
           </div>
           <div class="space-y-2">
-            <p class="font-extrabold text-slate-700">Step 4 • Barcode series (optional)</p>
-            <p class="text-[11px] text-slate-500">Leave empty: India Post gives the barcode automatically.</p>
+            <p class="font-extrabold text-slate-700">Step 4 • Barcode series (from your post office)</p>
+            <p class="text-[11px] text-slate-500">Needed for one-click booking. Ask the post office for a series for India Post Parcel (CX / CL) and, if they give one, a separate COD series (EZ).</p>
+            <p class="text-[11px] font-bold text-slate-600">India Post Parcel</p>
             <div class="grid grid-cols-2 gap-2">
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">First barcode</span><input id="ipSerFrom" placeholder="e.g. EB468827991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Last barcode</span><input id="ipSerTo" placeholder="e.g. EB468837991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
             </div>
             <p class="text-[11px] text-slate-600" id="ipSerInfo"></p>
+            <p class="text-[11px] font-bold text-slate-600">COD parcels (optional • blank = use the series above)</p>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">First COD barcode</span><input id="ipCodSerFrom" placeholder="e.g. EZ753632041IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Last COD barcode</span><input id="ipCodSerTo" placeholder="e.g. EZ753731947IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
+            </div>
+            <p class="text-[11px] text-slate-600" id="ipCodSerInfo"></p>
           </div>
           <div class="space-y-2">
-            <p class="font-extrabold text-slate-700">Step 5 • Mode</p>
+            <p class="font-extrabold text-slate-700">Step 5 • Automatic tracking links</p>
+            <p class="text-[11px] text-slate-500">Copy these 2 links into the India Post portal (Event / Webhook settings). India Post then sends every scan here, and parcels move to Delivered by themselves.</p>
+            <div id="ipHookBox" class="space-y-2"><button type="button" onclick="ipShowHooks()" class="w-full bg-slate-100 font-extrabold py-2.5 rounded-xl">🔗 Show my links</button></div>
+          </div>
+          <div class="space-y-2">
+            <p class="font-extrabold text-slate-700">Step 6 • Mode</p>
             <div class="flex gap-2">
               <button type="button" data-ipenv="uat" onclick="ipSetEnv('uat')" class="ip-env flex-1 py-2.5 rounded-xl border-2 font-extrabold">🧪 Test (Sandbox)</button>
               <button type="button" data-ipenv="live" onclick="ipSetEnv('live', true)" class="ip-env flex-1 py-2.5 rounded-xl border-2 font-extrabold">🟢 Live</button>
@@ -4546,6 +4559,24 @@ var qrcode = function() {
     }
 
     // ---------- Setup ----------
+    async function ipShowHooks() {
+      const box = document.getElementById("ipHookBox");
+      const r = await sb.rpc("sg_ip_webhook_key");
+      if (r.error || !r.data) { box.innerHTML = `<p class="text-[11px] font-bold text-rose-700">Links are not ready yet (database update pending).</p>`; return; }
+      const base = SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/sg-ip-webhook?k=" + encodeURIComponent(r.data) + "&t=";
+      const row = function(title, sub, link) {
+        return `<div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1.5"><p class="font-extrabold text-slate-700">${title}</p><p class="text-[10px] text-slate-500">${sub}</p>
+          <p class="font-mono text-[10px] break-all bg-white rounded-lg p-2 border border-slate-100">${escHtml(link)}</p>
+          <button type="button" onclick="ipCopyText(this.dataset.l)" data-l="${escHtml(link)}" class="w-full bg-white border border-slate-300 font-extrabold py-2 rounded-lg">📋 Copy</button></div>`;
+      };
+      box.innerHTML = row("Booking", "India Post sends a notice when a parcel is booked.", base + "booking") +
+        row("Shipment Tracking", "India Post sends every scan: bagged, in transit, out for delivery, delivered.", base + "events") +
+        `<p class="text-[10px] text-amber-800 font-bold">Keep these links private. They work once India Post opens access for your server.</p>`;
+    }
+    function ipCopyText(t) {
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function() { alert("✅ Link copied."); }, function() { prompt("Copy this link:", t); });
+    }
+
     function ipOpenSetup() { const d = document.getElementById("ipSetup"); d.open = true; d.scrollIntoView({ behavior: "smooth" }); }
     function ipSetEnv(e, ask) {
       const liveAddress = (document.getElementById("ipLiveBase")?.value || ipCfg.live_base || "").trim();
@@ -4585,6 +4616,14 @@ var qrcode = function() {
       set("ipOfficePin", ipCfg.office_pin || "");
       set("ipLiveBase", ipCfg.live_base || "");
       set("ipDefSvc", ipCfg.default_service || "BP");
+      set("ipSenderMobile", ipCfg.sender_mobile || "9740403332");
+      if (ipCfg.cod_series_prefix && ipCfg.cod_series_from) {
+        set("ipCodSerFrom", ipBarcodeOf(ipCfg.cod_series_prefix, ipCfg.cod_series_from));
+        set("ipCodSerTo", ipCfg.cod_series_to ? ipBarcodeOf(ipCfg.cod_series_prefix, ipCfg.cod_series_to) : "");
+        const cn = Number(ipCfg.cod_series_next || ipCfg.cod_series_from);
+        const cl = ipCfg.cod_series_to ? Math.max(0, Number(ipCfg.cod_series_to) - cn + 1) : null;
+        document.getElementById("ipCodSerInfo").textContent = "Next COD barcode: " + ipBarcodeOf(ipCfg.cod_series_prefix, cn) + (cl != null ? " • " + cl + " left" : "");
+      }
       if (ipCfg.series_prefix && ipCfg.series_from) {
         set("ipSerFrom", ipBarcodeOf(ipCfg.series_prefix, ipCfg.series_from));
         set("ipSerTo", ipCfg.series_to ? ipBarcodeOf(ipCfg.series_prefix, ipCfg.series_to) : "");
@@ -4614,12 +4653,24 @@ var qrcode = function() {
         office_pin: v("ipOfficePin").replace(/\D/g, ""),
         live_base: v("ipLiveBase"),
         default_service: v("ipDefSvc") || "BP",
+        sender_mobile: v("ipSenderMobile").replace(/\D/g, ""),
         env: ipCfg.env === "live" ? "live" : "uat"
       });
       if (cfg.env === "live" && !/^https:\/\//i.test(cfg.live_base || "")) return alert("Enter the official HTTPS Live API address from India Post before saving Live settings. Choose Test (Sandbox) for now.");
       if (!cfg.customer_id_uat || cfg.customer_id_uat.length !== 10) return alert("Sandbox Customer ID must be 10 digits.");
       if (!cfg.customer_id || cfg.customer_id.length !== 10) return alert("Production Customer ID must be 10 digits.");
       if (cfg.customer_id_uat === cfg.customer_id) return alert("Sandbox and Production Customer IDs must be different.");
+      if (!/^[6-9]\d{9}$/.test(cfg.sender_mobile)) return alert("Sender mobile must be 10 digits, e.g. 9740403332.");
+      const cf = ipParseBarcode(v("ipCodSerFrom")), ct = ipParseBarcode(v("ipCodSerTo"));
+      if (v("ipCodSerFrom") && !cf) return alert("First COD barcode looks wrong. Example: EZ753632041IN");
+      if (v("ipCodSerTo") && !ct) return alert("Last COD barcode looks wrong.");
+      if (cf && ct && (cf.prefix !== ct.prefix || ct.serial < cf.serial)) return alert("First and last COD barcode do not match.");
+      if (!v("ipCodSerFrom")) { cfg.cod_series_prefix = null; cfg.cod_series_from = null; cfg.cod_series_to = null; cfg.cod_series_next = null; }
+      if (cf) {
+        const cch = cfg.cod_series_prefix !== cf.prefix || Number(cfg.cod_series_from) !== cf.serial;
+        cfg.cod_series_prefix = cf.prefix; cfg.cod_series_from = cf.serial; cfg.cod_series_to = ct ? ct.serial : null;
+        if (cch) cfg.cod_series_next = cf.serial;
+      }
       const f = ipParseBarcode(v("ipSerFrom")), t = ipParseBarcode(v("ipSerTo"));
       if (v("ipSerFrom") && !f) return alert("First barcode looks wrong. Example: EB46882799?IN");
       if (v("ipSerTo") && !t) return alert("Last barcode looks wrong.");
