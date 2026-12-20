@@ -91,6 +91,10 @@
     .otp-box { width: 2.9rem; height: 3.4rem; text-align: center; font-size: 1.4rem; font-weight: 700; border: 2px solid #d4d4d4; border-radius: 0.75rem; outline: none; }
     .otp-box:focus { border-color: #1c1f24; }
     .otp-shake { animation: otpShake .3s; } @keyframes otpShake { 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+    .payment-card { min-height: 76px; border: 1.5px solid #e5e7eb; border-radius: 14px; background: #f9fafb; transition: border-color .15s, background .15s; }
+    .payment-card:has(input:checked) { border: 2px solid #0f8a5f; background: #ecfdf5; }
+    .payment-card input[type="radio"] { width: 24px; height: 24px; flex: 0 0 24px; accent-color: #0f8a5f; }
+    .checkout-place-order { z-index: 10; padding-bottom: calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 18px rgba(0,0,0,.06); }
     .co-mini img { width: 2.75rem !important; height: 3.5rem !important; }
     .co-mini #coBagJoin { display: none; }
     .col-tile { position: relative; flex-shrink: 0; width: 62px; padding: 0; border: 2px solid #e5e5e5; background: #fff; border-radius: 10px; overflow: hidden; }
@@ -2600,15 +2604,16 @@ var qrcode = function() {
       <div class="flex justify-between items-center"><h3 class="hidden">My Address</h3></div>
       <div class="space-y-2">
         <input id="pFirst" data-i18n-ph="first" autocomplete="given-name" class="w-full border rounded-xl px-3 py-3" />
-        <input id="pMiddle" type="hidden" /><input id="pLast" type="hidden" />
-        <input id="pPhone" data-i18n-ph="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" class="w-full border rounded-xl px-3 py-3" />
-        <input id="pPincode" data-i18n-ph="pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" oninput="onPincode('p')" class="w-full border rounded-xl px-3 py-3" />
-        <div id="pPinMsg" role="status" class="text-xs font-bold text-neutral-600"></div><select id="pPostOffice" class="w-full border rounded-xl px-3 py-3 hidden"></select>
+        <input id="pMiddle" type="hidden" /><input id="pLast" placeholder="Last Name" autocomplete="family-name" class="w-full border rounded-xl px-3 py-3" />
+        <input id="pPhone" data-i18n-ph="phone" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel-national" oninput="this.value=this.value.replace(/\D/g,'').slice(-10)" class="w-full border rounded-xl px-3 py-3" />
+        <input id="pPincode" data-i18n-ph="pincode" inputmode="numeric" maxlength="6" autocomplete="off" oninput="onPincode('p')" class="w-full border rounded-xl px-3 py-3" />
+        <div id="pPinMsg" role="status" class="text-xs font-bold text-neutral-600"></div><div id="pPostWrap" class="hidden"><label for="pPostOffice" class="block text-xs font-bold text-neutral-700 mb-1">Nearest Post Office <span class="text-red-600">*</span></label><select id="pPostOffice" required aria-required="true" class="w-full border rounded-xl px-3 py-3 bg-white"><option value="">Select Post Office</option></select></div>
         <input id="pDistrict" type="hidden" />
-        <div class="grid grid-cols-2 gap-2"><input id="pCity" data-i18n-ph="city" autocomplete="address-level2" class="w-full border rounded-xl px-3 py-3" /><select id="pState" autocomplete="address-level1" class="w-full border rounded-xl px-3 py-3 bg-white"></select></div>
-        <input id="pLine1" data-i18n-ph="line1" autocomplete="address-line1" class="w-full border rounded-xl px-3 py-3" />
-        <input id="pLine2" data-i18n-ph="line2" autocomplete="address-line2" class="w-full border rounded-xl px-3 py-3" />
-        <input id="pLandmark" data-i18n-ph="landmark" class="w-full border rounded-xl px-3 py-3" />
+        <div class="grid grid-cols-2 gap-2"><input id="pCity" data-i18n-ph="city" autocomplete="off" class="w-full border rounded-xl px-3 py-3" /><select id="pState" autocomplete="off" class="w-full border rounded-xl px-3 py-3 bg-white"></select></div>
+        <input id="pLine1" data-i18n-ph="line1" autocomplete="off" class="w-full border rounded-xl px-3 py-3" />
+        <input id="pLine2" data-i18n-ph="line2" autocomplete="off" class="w-full border rounded-xl px-3 py-3" />
+        <input id="pLandmark" placeholder="Location / Landmark (optional)" autocomplete="off" class="w-full border rounded-xl px-3 py-3" />
+
         <button type="button" onclick="saveProfileForm()" data-i18n="save" class="w-full bg-neutral-950 text-white rounded-full py-4 font-bold">Save Address</button>
         <div id="pFeedback" class="text-xs font-bold text-emerald-700" role="status"></div>
       </div>
@@ -2630,7 +2635,7 @@ var qrcode = function() {
       <div id="loginStepOtp" class="hidden space-y-5">
         <div class="flex justify-between items-center">
           <button type="button" onclick="loginShowStep('phone')" class="text-2xl leading-none px-1" aria-label="Back">‹</button>
-          <h3 class="font-bold text-2xl">Verify OTP</h3>
+          <h3 id="loginOtpTitle" class="font-bold text-2xl">Verify OTP</h3>
           <button type="button" onclick="closeProfileLogin()" class="text-3xl leading-none px-2" aria-label="Close">×</button>
         </div>
         <p class="text-sm text-neutral-600 text-center">Enter the 6-digit OTP sent to<br/><b id="loginPhoneShow" class="text-neutral-950 text-base"></b> <button type="button" onclick="loginShowStep('phone')" class="text-neutral-900 font-bold underline text-sm ml-1">Change</button></p>
@@ -2737,9 +2742,10 @@ var qrcode = function() {
         <div id="mSizeMeas" class="hidden text-[11px] text-neutral-600"></div>
       </div>
 
-      <div class="grid grid-cols-2 gap-2">
+      <div class="grid grid-cols-3 gap-2">
         <button type="button" id="mWishBtn" onclick="toggleWish(modalProduct.id)" class="border border-neutral-300 text-xs font-bold py-3"></button>
         <a id="mAskWa" target="_blank" rel="noopener" data-i18n="askWa" class="border border-neutral-300 text-xs font-bold py-3 text-center">Ask on WhatsApp</a>
+        <button type="button" id="mShareBtn" onclick="shareCurrentProduct()" class="border border-neutral-300 text-xs font-bold py-3 text-center">↗ Share</button>
       </div>
       <div id="mStockInfo" class="text-xs font-bold text-neutral-600"></div>
       <div id="mMeasuresBox" class="text-xs bg-neutral-50 border border-neutral-200  p-2.5 text-neutral-700 hidden"></div>
@@ -2848,10 +2854,7 @@ var qrcode = function() {
       <div class="border border-neutral-200 rounded-xl p-3 space-y-2 text-xs">
         <h4 class="font-bold text-sm text-neutral-950"><span class="inline-flex w-5 h-5 rounded-full bg-neutral-950 text-white text-[11px] items-center justify-center mr-1">1</span> Mobile Number</h4>
         <div class="flex gap-2"><span class="bg-neutral-100 rounded-lg px-3 py-3 font-bold text-base">+91</span><input id="cPhone" placeholder="10-digit mobile number" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" /></div>
-        <div id="checkoutOtpRow">
-          <button type="button" id="checkoutSendOtpBtn" onclick="startCheckoutLogin()" class="w-full bg-neutral-950 text-white py-3 rounded-lg font-bold">📱 Verify with OTP</button>
-        </div>
-        <div id="checkoutOtpStatus" role="status" class="text-[11px] text-neutral-600">Mobile OTP verification is required before placing an order.</div>
+        <p class="text-[11px] text-neutral-500">Enter your 10-digit mobile number. Verification happens securely when you place the order.</p>
       </div>
 
       <!-- STEP 2: ADDRESS -->
@@ -2862,11 +2865,12 @@ var qrcode = function() {
         </div>
         <div id="cAddrCard" class="hidden bg-neutral-50 rounded-lg p-3 text-[13px] leading-relaxed text-neutral-800"></div>
         <div id="cAddrForm" class="space-y-3">
-          <div><label for="cFirst" class="block text-[11px] font-bold text-neutral-600 mb-1">Full Name *</label><input id="cFirst" placeholder="e.g. Ravi Kumar" autocomplete="name" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" /></div>
-          <input id="cMiddle" type="hidden" /><input id="cLast" type="hidden" />
+          <div><label for="cFirst" class="block text-[11px] font-bold text-neutral-600 mb-1">First Name *</label><input id="cFirst" placeholder="First Name" autocomplete="given-name" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" /></div>
+          <div><label for="cLast" class="block text-[11px] font-bold text-neutral-600 mb-1">Last Name</label><input id="cLast" placeholder="Last Name" autocomplete="family-name" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" /></div>
+          <input id="cMiddle" type="hidden" />
           <div><label for="cPincode" class="block text-[11px] font-bold text-neutral-600 mb-1">Pincode * <span class="font-normal text-neutral-400">(city &amp; state fill automatically)</span></label><input id="cPincode" placeholder="6-digit pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" oninput="onPincode('c')" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" />
             <div id="cPinMsg" role="status" class="text-[11px] font-bold text-neutral-600 mt-1"></div></div>
-          <div id="cPostWrap" class="hidden"><label for="cPostOffice" class="block text-[11px] font-bold text-neutral-600 mb-1">Your Post Office * <span class="font-normal text-neutral-400">(where India Post delivers)</span></label><select id="cPostOffice" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base"></select></div>
+          <div id="cPostWrap" class="hidden"><label for="cPostOffice" class="block text-[11px] font-bold text-neutral-600 mb-1">Nearest Post Office <span class="text-red-600">*</span></label><select id="cPostOffice" required aria-required="true" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base"><option value="">Select Post Office</option></select></div>
           <div class="grid grid-cols-2 gap-2">
             <div><label for="cCity" class="block text-[11px] font-bold text-neutral-600 mb-1">City / Town *</label><input id="cCity" autocomplete="address-level2" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" /></div>
             <div><label for="cState" class="block text-[11px] font-bold text-neutral-600 mb-1">State *</label><select id="cState" autocomplete="address-level1" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base"></select></div>
@@ -2874,15 +2878,16 @@ var qrcode = function() {
           <input id="cDistrict" type="hidden" />
           <div><label for="cLine1" class="block text-[11px] font-bold text-neutral-600 mb-1">House No. / Building / Street *</label><input id="cLine1" placeholder="e.g. #12, 2nd Cross, Shahapur" autocomplete="address-line1" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" /></div>
           <div><label for="cLine2" class="block text-[11px] font-bold text-neutral-600 mb-1">Area / Colony <span class="font-normal text-neutral-400">(optional)</span></label><input id="cLine2" autocomplete="address-line2" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" /></div>
-          <div><label for="cLandmark" class="block text-[11px] font-bold text-neutral-600 mb-1">Landmark <span class="font-normal text-neutral-400">(optional)</span></label><input id="cLandmark" placeholder="e.g. Near Goaves Circle" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" /></div>
+          <div><label for="cLandmark" class="block text-[11px] font-bold text-neutral-600 mb-1">Location / Landmark <span class="font-normal text-neutral-400">(optional)</span></label><input id="cLandmark" placeholder="Nearby place / location" class="w-full min-w-0 bg-white border border-neutral-300 focus:border-neutral-950 outline-none rounded-lg px-3 py-3 text-base" /></div>
+
         </div>
       </div>
 
       <div class="space-y-2 text-xs">
         <h4 class="font-bold text-sm text-neutral-950"><span class="inline-flex w-5 h-5 rounded-full bg-neutral-950 text-white text-[11px] items-center justify-center mr-1">3</span> Payment</h4>
-        <label id="payOnlineOpt" class="hidden flex items-center gap-2 bg-emerald-50 border-2 border-emerald-600 p-2.5 cursor-pointer font-bold">
+        <label id="payOnlineOpt" class="payment-card hidden flex items-center gap-3 p-3.5 cursor-pointer">
           <input type="radio" name="payMethod" value="ONLINE" onchange="toggleUpiBox()" />
-          <span>Pay Online <span class="font-normal text-neutral-600">• UPI / Card / Net Banking • instant confirmation</span></span>
+          <span class="min-w-0 flex-1"><span class="block text-[18px] font-extrabold text-neutral-950">Pay Online</span><span class="block mt-0.5 text-xs font-normal text-neutral-500">UPI / Card / Net Banking • instant confirmation</span></span>
         </label>
         <div class="grid grid-cols-1 gap-2">
           <!-- Manual "UPI (Zero Fee)" switched off 16 Dec 2026: Pay Online (Razorpay) confirms UPI automatically. -->
@@ -2890,9 +2895,9 @@ var qrcode = function() {
             <input type="radio" name="payMethod" value="UPI" onchange="toggleUpiBox()" />
             <span>UPI (Zero Fee)</span>
           </label>
-          <label class="flex items-center gap-2 bg-neutral-50 border border-neutral-200  p-2.5 cursor-pointer font-bold">
+          <label class="payment-card flex items-center gap-3 p-3.5 cursor-pointer">
             <input type="radio" name="payMethod" value="COD" checked onchange="toggleUpiBox()" />
-            <span>Cash on Delivery <span id="codFeeLabel" class="font-normal text-neutral-600 whitespace-nowrap">(+₹99)</span></span>
+            <span class="min-w-0 flex-1"><span class="block text-[18px] font-extrabold text-neutral-950">Cash on Delivery</span><span class="block mt-0.5 text-xs font-normal text-neutral-500">Pay when your order is delivered <span id="codFeeLabel" class="whitespace-nowrap">(+₹99)</span></span></span>
           </label>
         </div>
 
@@ -2903,8 +2908,8 @@ var qrcode = function() {
         </div>
       </div>
 
-      <div class="sticky bottom-0 bg-white pt-2 pb-1">
-        <button type="button" onclick="placeOrder()" class="w-full bg-neutral-950 hover:bg-neutral-800 text-white font-bold py-3.5 rounded-full text-sm shadow-lg">
+      <div class="checkout-place-order sticky bottom-0 bg-white pt-2 pb-1">
+        <button type="button" onclick="placeOrder()" class="w-full bg-neutral-950 hover:bg-neutral-800 text-white font-bold py-4 rounded-full text-base shadow-lg">
           Place Order <span id="placeOrderAmt"></span>
         </button>
       </div>
@@ -3195,7 +3200,7 @@ var qrcode = function() {
     }
 
     // ---- customer login: step 1 mobile number -> step 2 OTP boxes ----
-    let loginSentTo = "", loginAfter = null, loginTimer = null, loginBusy = false;
+    let loginSentTo = "", loginAfter = null, loginTimer = null, loginBusy = false, checkoutOtpMode = false;
     function loginMsg(text, bad) {
       const m = document.getElementById("profileOtpMessage");
       m.textContent = text || "";
@@ -3208,12 +3213,17 @@ var qrcode = function() {
     function loginShowStep(step) {
       document.getElementById("loginStepPhone").classList.toggle("hidden", step !== "phone");
       document.getElementById("loginStepOtp").classList.toggle("hidden", step !== "otp");
+      const otpTitle = document.getElementById("loginOtpTitle");
+      const verifyBtn = document.getElementById("loginVerifyBtn");
+      if (otpTitle) otpTitle.textContent = checkoutOtpMode ? "Verify your mobile number" : "Verify OTP";
+      if (verifyBtn) verifyBtn.textContent = checkoutOtpMode ? "Verify & place order" : "Verify & Continue";
       loginMsg("");
       if (step === "phone") setTimeout(function() { document.getElementById("profileOtpPhone").focus(); }, 50);
     }
     async function openProfileLogin(opts) {
       opts = opts || {};
       loginAfter = typeof opts.after === "function" ? opts.after : null;
+      checkoutOtpMode = !!opts.checkout;
       document.getElementById("profileLoginModal").classList.remove("hidden");
       let phone = opts.phone || "";
       if (!phone && sb) {
@@ -3223,6 +3233,7 @@ var qrcode = function() {
       document.getElementById("profileOtpPhone").value = phone;
       updateGetOtpBtn();
       loginShowStep("phone");
+      if (checkoutOtpMode) await sendProfileOtp();
     }
     function closeProfileLogin() {
       document.getElementById("profileLoginModal").classList.add("hidden");
@@ -3360,12 +3371,30 @@ var qrcode = function() {
     function showProfileAddress() { openMeSub("profileAddressSection", "My Address"); }
     function hideProfileSections() { ["profileOrdersSection","profileWishlistSection","profileAddressSection"].forEach(id=>document.getElementById(id).classList.add("hidden")); }
     async function logoutProfile() {
-      if (!sb) return;
-      await sb.auth.signOut();
+      if (sb) {
+        const { error } = await sb.auth.signOut();
+        if (error) { alert("Logout failed. Please try again."); return; }
+      }
+      // Clear the previous customer's private address from this device on logout.
+      try { localStorage.removeItem("sg_profile"); } catch (e) {}
+      P_FIELDS.forEach(function(f) {
+        const field = document.getElementById("p" + f);
+        if (!field) return;
+        field.value = "";
+        if (field.tagName === "SELECT") field.selectedIndex = 0;
+      });
+      ["pPinMsg","pFeedback"].forEach(function(id) {
+        const node = document.getElementById(id);
+        if (node) node.textContent = "";
+      });
+      const postOffice = document.getElementById("pPostOffice");
+      if (postOffice) postOffice.classList.add("hidden");
       document.getElementById("profileGreeting").textContent = "Welcome to Sagar Garments";
       document.getElementById("profileLoginBtn").classList.remove("hidden");
       document.getElementById("profileLogoutBtn").classList.add("hidden");
-      hideProfileSections(); renderMyPage();
+      hideProfileSections();
+      showView("me");
+      renderMyPage();
     }
     function openContactUs() { window.location.href = "https://wa.me/919740403332?text=" + encodeURIComponent("Hello Sagar Garments, I need help."); }
     function openFaq() { alert("For product, size, delivery or return questions, please contact Sagar Garments on WhatsApp: 9740403332."); }
@@ -3376,7 +3405,7 @@ var qrcode = function() {
     const el = function(id) { return document.getElementById(id); };
     function readFields(x) {
       const o = {};
-      P_FIELDS.forEach(function(f) { o[f] = el(x + f).value.trim(); });
+      P_FIELDS.forEach(function(f) { const raw = el(x + f).value.trim(); o[f] = f === "Phone" ? raw.replace(/\D/g, "").slice(-10) : raw; });
       return o;
     }
     function setSelect(sel, value) {
@@ -3388,7 +3417,6 @@ var qrcode = function() {
       // details saved by the earlier version
       if (p.Name && !p.First) { const n = p.Name.split(/\s+/); p.First = n.shift(); p.Last = n.join(" "); }
       if (p.Address && !p.Line1) p.Line1 = p.Address;
-      if (p.Middle || p.Last) { p.First = [p.First, p.Middle, p.Last].filter(Boolean).join(" "); p.Middle = ""; p.Last = ""; }
       P_FIELDS.forEach(function(f) {
         if (!p[f]) return;
         if (el(x + f).tagName === "SELECT") { setSelect(el(x + f), p[f]); if (f === "PostOffice") { el(x + f).classList.remove("hidden"); if (x === "c") el("cPostWrap").classList.remove("hidden"); } }
@@ -3405,14 +3433,16 @@ var qrcode = function() {
       });
     }
     function validDetails(d) {
-      if (!d.First || !d.Phone || !d.Pincode || !d.State || !d.City || !d.Line1) return t("fill");
+      if (!d.First || !d.Phone || !d.Pincode || !d.State || !d.City || !d.Line1) return "Please complete the required address fields.";
       if (!/^[6-9]\d{9}$/.test(d.Phone)) return t("badPhone");
       if (!/^[1-9]\d{5}$/.test(d.Pincode)) return t("badPin");
+      const offices = pinCache[d.Pincode];
+      if (Array.isArray(offices) && offices.length && !d.PostOffice) return "Choose a Post Office to continue.";
       return "";
     }
     function fullName(d) { return [d.First, d.Middle, d.Last].filter(Boolean).join(" "); }
     function fullAddress(d) {
-      return [d.Line1, d.Line2, d.Landmark && "Landmark: " + d.Landmark, d.PostOffice && "Post: " + d.PostOffice, d.District && "Dist: " + d.District].filter(Boolean).join(", ");
+      return [d.Line1, d.Line2, d.Landmark && "Location: " + d.Landmark, d.PostOffice && "Post: " + d.PostOffice, d.District && "Dist: " + d.District].filter(Boolean).join(", ");
     }
 
     // ---- pincode -> district, state, post offices (free service: api.postalpincode.in) ----
@@ -3428,44 +3458,76 @@ var qrcode = function() {
       const input = el(x + "Pincode");
       input.value = input.value.replace(/\D/g, "").slice(0, 6);
       const pin = input.value;
-      if (pinAsked[x] === pin) return;
-      pinAsked[x] = pin;
       const msg = el(x + "PinMsg"), po = el(x + "PostOffice");
-      // never keep the district/state of an old pincode
-      el(x + "District").value = ""; el(x + "State").value = ""; el(x + "City").value = "";
-      po.innerHTML = ""; po.classList.add("hidden"); msg.textContent = "";
+      if (pinAsked[x] === pin && (po.options.length > 1 || pinCache[pin])) return;
+      pinAsked[x] = pin;
+      // Clear stale details whenever the PIN changes.
+      el(x + "District").value = "";
+      el(x + "State").value = "";
+      el(x + "City").value = "";
+      po.innerHTML = "";
+      po.classList.add("hidden");
       if (x === "c") el("cPostWrap").classList.add("hidden");
-      if (!/^[1-9]\d{5}$/.test(pin)) return;
+      msg.textContent = "";
+      if (!/^\d{6}$/.test(pin) || pin[0] === "0") return;
       msg.textContent = t("looking");
       let list = pinCache[pin];
       if (!list) {
         const stop = new AbortController();
-        const timer = setTimeout(function() { stop.abort(); }, 8000);
+        const timer = setTimeout(function() { stop.abort(); }, 12000);
         try {
-          const res = await fetch("https://api.postalpincode.in/pincode/" + pin, { signal: stop.signal });
-          if (!res.ok) throw new Error(res.status);
-          const json = await res.json();
-          list = (json && json[0] && json[0].PostOffice) || [];
+          const res = await fetch("https://api.postalpincode.in/pincode/" + encodeURIComponent(pin), {
+            method: "GET",
+            headers: { "Accept": "application/json" },
+            cache: "no-store",
+            signal: stop.signal
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          const record = Array.isArray(data) ? data[0] : data;
+          if (!record || String(record.Status || "").toLowerCase() !== "success" || !Array.isArray(record.PostOffice)) {
+            throw new Error("Pincode lookup returned no post offices");
+          }
+          list = record.PostOffice.filter(function(o) { return o && o.Name; });
           if (list.length) pinCache[pin] = list;
         } catch (e) {
-          if (pinAsked[x] === pin) { msg.textContent = t("pinFail"); pinAsked[x] = ""; }
+          if (pinAsked[x] === pin) {
+            msg.textContent = "PIN lookup is temporarily unavailable. Please try again or enter City and State manually.";
+            pinAsked[x] = "";
+          }
           return;
         } finally {
           clearTimeout(timer);
         }
       }
-      if (pinAsked[x] !== pin) return; // customer typed another pincode meanwhile
-      if (!list.length) { msg.textContent = t("noPin"); return; }
+      if (pinAsked[x] !== pin) return;
+      if (!list || !list.length) {
+        msg.textContent = t("noPin");
+        return;
+      }
       const first = list[0];
-      if (!el(x + "District").value) el(x + "District").value = first.District || "";
-      if (!el(x + "State").value) setSelect(el(x + "State"), matchState(first.State));
-      if (!el(x + "City").value) el(x + "City").value = (first.Block && first.Block !== "NA") ? first.Block : (first.District || "");
-      po.add(new Option(t("selPost"), ""));
-      list.forEach(function(o) { po.add(new Option(o.Name, o.Name)); });
-      if (list.length === 1) po.value = first.Name;
+      const district = first.District || first.Division || "";
+      const state = matchState(first.State || "");
+      const city = (first.Block && first.Block !== "NA") ? first.Block : (first.District || first.Division || first.Region || "");
+      el(x + "District").value = district;
+      el(x + "City").value = city;
+      setSelect(el(x + "State"), state);
+
+      po.innerHTML = "";
+      po.add(new Option("Select your nearest Post Office *", ""));
+      list.forEach(function(o) {
+        const opt = new Option(o.Name, o.Name);
+        opt.dataset.officeName = o.Name;
+        opt.dataset.officeType = o.BranchType || "";
+        // Keep official status for internal handling only; never expose it in the customer dropdown.
+        opt.dataset.deliveryStatus = o.DeliveryStatus || "";
+        po.add(opt);
+      });
+      po.value = "";
       po.classList.remove("hidden");
       if (x === "c") el("cPostWrap").classList.remove("hidden");
-      msg.textContent = x === "c" ? "✓ " + [el("cCity").value, el("cState").value].filter(Boolean).join(", ") : t("found");
+      if (x === "p") el("pPostWrap").classList.remove("hidden");
+      msg.textContent = "✓ " + [city, state].filter(Boolean).join(", ");
     }
 
     // ---- checkout address: saved card or simple form ----
@@ -3489,11 +3551,9 @@ var qrcode = function() {
     function markMissingAddr() {
       const d = readFields("c");
       showAddrForm(true);
-      [["cFirst", d.First], ["cPincode", /^[1-9]\d{5}$/.test(d.Pincode)], ["cPostOffice", !needPostOffice(d)], ["cCity", d.City], ["cState", d.State], ["cLine1", d.Line1]].forEach(function(a) {
-        el(a[0]).classList.toggle("border-red-500", !a[1]);
-      });
-      const bad = ["cFirst","cPincode","cPostOffice","cCity","cState","cLine1"].find(function(id) { return el(id).classList.contains("border-red-500"); });
-      if (bad) { el(bad).scrollIntoView({ block: "center" }); el(bad).focus(); }
+      const checks = [["cFirst", !!d.First], ["cPhone", /^[6-9]\d{9}$/.test(d.Phone)], ["cPincode", /^[1-9]\d{5}$/.test(d.Pincode)], ["cPostOffice", !needPostOffice(d)], ["cCity", !!d.City], ["cState", !!d.State], ["cLine1", !!d.Line1]];
+      const bad = checks.find(function(a) { return !a[1]; });
+      if (bad) { el(bad[0]).scrollIntoView({ block: "center" }); el(bad[0]).focus(); }
     }
 
     function saveProfileForm() {
@@ -3545,10 +3605,10 @@ var qrcode = function() {
       if (sb?.auth) sb.auth.signOut().catch(function() {});
       const phoneEl = document.getElementById("cPhone"); if (phoneEl) phoneEl.readOnly = false;
       const otpEl = document.getElementById("checkoutOtp"); if (otpEl) otpEl.value = "";
-      const otpStatus = document.getElementById("checkoutOtpStatus"); if (otpStatus) otpStatus.textContent = "";
+
       const couponEl = document.getElementById("couponInput"); if (couponEl) couponEl.value = "";
       const couponFeedback = document.getElementById("couponFeedback"); if (couponFeedback) couponFeedback.textContent = "";
-      ["p","c"].forEach(function(x) { P_FIELDS.forEach(function(f) { el(x + f).value = ""; }); el(x + "PostOffice").classList.add("hidden"); if (x === "c") el("cPostWrap").classList.add("hidden"); el(x + "PinMsg").textContent = ""; pinAsked[x] = ""; });
+      ["p","c"].forEach(function(x) { P_FIELDS.forEach(function(f) { el(x + f).value = ""; }); el(x + "PostOffice").classList.add("hidden"); if (x === "c") el("cPostWrap").classList.add("hidden"); if (x === "p") el("pPostWrap").classList.add("hidden"); el(x + "PinMsg").textContent = ""; pinAsked[x] = ""; });
       document.getElementById("pFeedback").textContent = "";
       updateCartBadge(); renderMyPage(); applyFilters();
     }
@@ -3742,6 +3802,19 @@ var qrcode = function() {
     }
     function waLink(text) {
       return "https://wa.me/" + String(storeSettings.whatsapp_no || "919740403332").replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
+    }
+    // Flipkart-style product sharing: send one product URL with details.
+    // The product URL opens this exact item through the existing ?p= deep link.
+    // Minimal Flipkart-style share: one product URL only.
+    // Product title, image and price are supplied by the link preview.
+    function shareCurrentProduct() {
+      const p = modalProduct;
+      if (!p) return;
+      const shareUrl = new URL("https://gfvyasgyceysfprvxysj.supabase.co/functions/v1/product-share");
+      shareUrl.searchParams.set("id", p.id);
+      if (selectedColor) shareUrl.searchParams.set("color", selectedColor);
+      if (selectedSize) shareUrl.searchParams.set("size", selectedSize);
+      window.location.href = waLink(shareUrl.toString());
     }
     function copyText(text, btn) {
       if (!navigator.clipboard) return prompt("Copy:", text);
@@ -4439,14 +4512,21 @@ var qrcode = function() {
       }
       blk.classList.remove("hidden");
       const nm = document.getElementById("mColorName"); if (nm) nm.textContent = selectedColor || "";
-      const photoOf = function(c) { const v = modalVariants.find(function(x) { return x.color === c && (x.img || (Array.isArray(x.imgs) && x.imgs[0])); }); return v ? (v.img || v.imgs[0]) : ""; };
+      const photoOf = function(c) {
+        const matches = modalVariants.filter(function(x) { return String(x.color || "").toLowerCase() === String(c || "").toLowerCase(); });
+        for (const item of matches) {
+          if (item.img) return item.img;
+          if (Array.isArray(item.imgs) && item.imgs.length) return item.imgs[0];
+        }
+        return "";
+      };
       list.innerHTML = colors.map(function(c) {
         const active = c === selectedColor;
         const none = modalVariants.length && !modalVariants.some(function(v) { return v.color === c && Number(v.stock || 0) > 0; });
+        const photo = photoOf(c);
+        const selectAction = "selectedColor='" + escHtml(c).replace(/'/g, "\\'") + "';autoPickSize();renderModalColors(" + JSON.stringify(colors).replace(/"/g, '&quot;') + ");syncModalVariantDetails();";
         // every colour is a tile: its photo, or (no photo yet) the real colour
-        const pic = photoOf(c);
-        return `<button type="button" aria-label="${escHtml(c)}" onclick="selectedColor='${escHtml(c)}';autoPickSize();renderModalColors(${JSON.stringify(colors).replace(/"/g, '&quot;')});syncModalVariantDetails();" class="col-tile ${active ? 'col-on' : ''} ${none ? 'col-none' : ''}">${pic ? `<img src="${escHtml(thumbUrl(pic))}" alt="" loading="lazy" />` : `<span class="col-block">${colourDot(c)}</span>`}${active ? '<span class="col-tick">✓</span>' : ''}<span class="col-name">${escHtml(c)}</span>${none ? '<span class="col-so">Sold out</span>' : ''}</button>`;
-        return `<button type="button" onclick="selectedColor='${escHtml(c)}';autoPickSize();renderModalColors(${JSON.stringify(colors).replace(/"/g, '&quot;')});syncModalVariantDetails();" class="min-w-[44px] px-3.5 py-2.5 text-xs font-bold border transition ${active ? 'bg-neutral-950 text-white border-neutral-950' : 'bg-white text-neutral-700 border-neutral-200'} ${none ? 'line-through opacity-50' : ''}">${escHtml(c)}</button>`;
+        return `<button type="button" aria-label="${escHtml(c)}" onclick="${selectAction}" class="col-tile ${active ? 'col-on' : ''} ${none ? 'col-none' : ''}">${photo ? `<img src="${escHtml(thumbUrl(photo))}" alt="" loading="lazy" />` : `<span class="col-block">${colourDot(c)}</span>`}${active ? '<span class="col-tick">✓</span>' : ''}<span class="col-name">${escHtml(c)}</span>${none ? '<span class="col-so">Sold out</span>' : ''}</button>`;
       }).join("");
     }
 
@@ -4471,25 +4551,21 @@ var qrcode = function() {
 
     function getActiveVariant() {
       if (!modalVariants.length) return null;
-      const exact = modalVariants.find(function(v) {
-        const cMatch = !selectedColor || String(v.color || "").toLowerCase() === selectedColor.toLowerCase();
-        const sMatch = !selectedSize || String(v.size || "").toLowerCase() === selectedSize.toLowerCase();
-        return cMatch && sMatch;
+      const sameColor = modalVariants.filter(function(v) {
+        return !selectedColor || String(v.color || "").toLowerCase() === selectedColor.toLowerCase();
+      });
+      const exact = sameColor.find(function(v) {
+        return !selectedSize || String(v.size || "").toLowerCase() === selectedSize.toLowerCase();
       });
       if (exact) return exact;
-      if (selectedSize) {
-        const bySize = modalVariants.find(function(v) {
+      // Never fall back to another colour when the selected colour/size is missing.
+      if (sameColor.length) return sameColor[0];
+      if (!selectedColor && selectedSize) {
+        return modalVariants.find(function(v) {
           return String(v.size || "").toLowerCase() === selectedSize.toLowerCase();
-        });
-        if (bySize) return bySize;
+        }) || null;
       }
-      if (selectedColor) {
-        const byColor = modalVariants.find(function(v) {
-          return String(v.color || "").toLowerCase() === selectedColor.toLowerCase();
-        });
-        if (byColor) return byColor;
-      }
-      return modalVariants[0];
+      return selectedColor ? null : (modalVariants[0] || null);
     }
 
     function syncModalVariantDetails() {
@@ -4519,12 +4595,22 @@ var qrcode = function() {
         : "w-full bg-white border-2 border-neutral-900 text-neutral-900 font-extrabold py-3.5 text-sm rounded-xl";
 
       const imgs = [];
-      if (v && Array.isArray(v.imgs) && v.imgs.length) {
-        v.imgs.forEach(function(u) { if (u && imgs.indexOf(u) === -1) imgs.push(u); });
-      }
-      if (v && v.img && imgs.indexOf(v.img) === -1) imgs.unshift(v.img);
-      if (p.img && imgs.indexOf(p.img) === -1 && !(imgs.length && /placehold\.co/.test(p.img))) imgs.push(p.img);
-      if (!imgs.length) imgs.push("https://placehold.co/500x600?text=Sagar+Garments");
+      // Build the gallery exclusively from the selected colour across its sizes.
+      // The parent product image is intentionally excluded for colour variants:
+      // it may belong to a different colour and was causing mixed galleries.
+      const imageRows = modalVariants.length
+        ? modalVariants.filter(function(row) {
+            return !selectedColor || String(row.color || "").toLowerCase() === selectedColor.toLowerCase();
+          })
+        : (v ? [v] : []);
+      imageRows.forEach(function(row) {
+        if (row.img && imgs.indexOf(row.img) === -1) imgs.push(row.img);
+        if (Array.isArray(row.imgs)) row.imgs.forEach(function(u) {
+          if (u && imgs.indexOf(u) === -1) imgs.push(u);
+        });
+      });
+      if (!modalVariants.length && p.img && imgs.indexOf(p.img) === -1) imgs.unshift(p.img);
+      if (!imgs.length) imgs.push("https://placehold.co/500x600?text=Image+not+available+for+" + encodeURIComponent(selectedColor || "this+colour"));
 
       document.getElementById("mMainImg").src = imgs[0];
       document.getElementById("mThumbList").innerHTML = imgs.map(function(u, i) {
@@ -4622,8 +4708,10 @@ var qrcode = function() {
       return v ? Number(v.stock ?? 0) : 0;
     }
     function colorImg(color) {
-      const v = modalVariants.find(function(x) { return x.color === color && (x.img || (x.imgs && x.imgs[0])); });
-      return (v && (v.img || v.imgs[0])) || modalProduct.img || "";
+      const v = modalVariants.find(function(x) {
+        return String(x.color || "").toLowerCase() === String(color || "").toLowerCase() && (x.img || (Array.isArray(x.imgs) && x.imgs[0]));
+      });
+      return v ? (v.img || v.imgs[0]) : (modalVariants.length ? "" : (modalProduct.img || ""));
     }
     function openQuickAdd(id) {
       const p = allProducts.find(function(x) { return String(x.id) === String(id); });
@@ -4772,20 +4860,12 @@ var qrcode = function() {
       const { data } = await sb.auth.getSession();
       const ph = String(data?.session?.user?.phone || "").replace(/\D/g, "").slice(-10);
       const phoneEl = document.getElementById("cPhone");
-      const status = document.getElementById("checkoutOtpStatus");
-      const otpRow = document.getElementById("checkoutOtpRow");
       const typed = (phoneEl.value || "").replace(/\D/g, "");
       if (ph && (!typed || typed === ph)) {
         phoneEl.value = ph;
         phoneEl.readOnly = true;
-        status.innerHTML = `✓ +91 ${ph} verified <button type="button" onclick="changeCheckoutPhone()" class="ml-1 underline text-neutral-600 font-normal">Change</button>`;
-        status.className = "text-[12px] font-bold text-emerald-700";
-        otpRow.classList.add("hidden");
       } else {
         phoneEl.readOnly = false;
-        status.textContent = "Verify your mobile number once with OTP to place the order.";
-        status.className = "text-[11px] text-neutral-600";
-        otpRow.classList.remove("hidden");
       }
     }
 
@@ -5180,8 +5260,18 @@ var qrcode = function() {
       syncCheckoutLogin();
     });
     function startCheckoutLogin() {
-      const phone = (document.getElementById("cPhone").value || "").replace(/\D/g, "");
-      openProfileLogin({ phone: /^[6-9]\d{9}$/.test(phone) ? phone : "", after: function() { syncCheckoutLogin(); } });
+      const phone = (document.getElementById("cPhone").value || "").replace(/\D/g, "").slice(0, 10);
+      if (!/^[6-9]\d{9}$/.test(phone)) { el("cPhone").focus(); return alert(t("badPhone")); }
+      openProfileLogin({
+        phone: phone,
+        checkout: true,
+        after: function() {
+          const phoneEl = document.getElementById("cPhone");
+          phoneEl.value = loginSentTo;
+          phoneEl.readOnly = true;
+          placeOrder();
+        }
+      });
     }
     function changeCheckoutPhone() {
       const el = document.getElementById("cPhone");
@@ -5212,14 +5302,14 @@ var qrcode = function() {
       const d = readFields("c");
       if (!/^[6-9]\d{9}$/.test(d.Phone)) { el("cPhone").focus(); return alert(t("badPhone")); }
       const err = validDetails(d);
-      if (err || needPostOffice(d)) { markMissingAddr(); return alert(err ? "Please fill the red boxes in Delivery Address." : "Please choose your Post Office."); }
+      if (err || needPostOffice(d)) { markMissingAddr(); return alert(err ? "Please complete the required Delivery Address fields." : "Please choose your Post Office."); }
       const phone = String(d.Phone || "").replace(/\D/g, "").slice(-10);
       const { data: authData, error: sessionError } = await sb.auth.getSession();
       const verifiedPhone = String(authData?.session?.user?.phone || "").replace(/\D/g, "").slice(-10);
       // A customer already logged in with this mobile number (OTP done earlier) does not need a new OTP.
       if (sessionError || !authData?.session?.user || !/^[6-9]\d{9}$/.test(phone) || verifiedPhone !== phone) {
         document.getElementById("cPhone").readOnly = false;
-        return alert(t("otpRequired"));
+        return startCheckoutLogin();
       }
       const name = fullName(d), address = fullAddress(d), city = d.City, pincode = d.Pincode;
 
