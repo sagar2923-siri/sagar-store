@@ -1,1 +1,11 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=./"><title>SAGAR GARMENTS & FOOTWEAR</title></head><body style="background:#0b0b0c;color:#e8bf62;font-family:Georgia,serif;text-align:center;padding:40px">Opening the store… <a href="./" style="color:#e8bf62">Tap here</a></body></html>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SAGAR GARMENTS & FOOTWEAR</title>
+<script>
+// Short product link (/p/ID) for a product added in the last hour, before its share page exists:
+// open the product in the store. Any other unknown address opens the store home.
+(function () {
+  var m = location.pathname.match(/^\/p\/([A-Za-z0-9_-]{1,64})(?:\.html)?\/?$/);
+  var c = new URLSearchParams(location.search).get("c");
+  location.replace(m ? "/?p=" + m[1] + (c ? "&c=" + encodeURIComponent(c) : "") : "/");
+})();
+</script>
+<meta http-equiv="refresh" content="1; url=/"></head><body style="background:#fff;color:#111;font-family:system-ui,sans-serif;text-align:center;padding:40px">Opening the store… <a href="/" style="color:#111">Tap here</a></body></html>

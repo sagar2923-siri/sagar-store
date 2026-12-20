@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=18" />
+  <link rel="stylesheet" href="admin.css?v=19" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -4483,9 +4483,9 @@ var qrcode = function() {
     function ipSetEnv(e, ask) {
       const liveAddress = (document.getElementById("ipLiveBase")?.value || ipCfg.live_base || "").trim();
       if (e === "live" && !liveAddress) {
-        alert("Live mode ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ. India Post ನೀಡುವ Production API Address ಬಂದ ನಂತರ ಮಾತ್ರ Live ಆಯ್ಕೆ ಮಾಡಬಹುದು. ಈಗ Test (Sandbox) ಬಳಸಿ.");
+        alert("Live mode is not ready yet. You can choose Live only after India Post gives the Production API address. Use Test (Sandbox) for now.");
         e = "uat";
-      } else if (ask && e === "live" && ipCfg.env !== "live" && !confirm("India Post Production approval ಮತ್ತು Live API address ಖಚಿತವಾದ ನಂತರ ಮಾತ್ರ Live ಬಳಸಿ. ಮುಂದುವರಿಯಬೇಕೇ?")) {
+      } else if (ask && e === "live" && ipCfg.env !== "live" && !confirm("Use Live only after India Post gives Production approval and the Live API address.\nSwitch to Live?")) {
         e = "uat";
       }
       ipCfg.env = e;
@@ -4549,7 +4549,7 @@ var qrcode = function() {
         default_service: v("ipDefSvc") || "BP",
         env: ipCfg.env === "live" ? "live" : "uat"
       });
-      if (cfg.env === "live" && !/^https:\/\//i.test(cfg.live_base || "")) return alert("India Post ನೀಡಿದ ಅಧಿಕೃತ HTTPS Live API Address ಹಾಕಿದ ನಂತರವೇ Live settings ಉಳಿಸಬಹುದು. ಈಗ Test (Sandbox) ಆಯ್ಕೆಮಾಡಿ.");
+      if (cfg.env === "live" && !/^https:\/\//i.test(cfg.live_base || "")) return alert("Enter the official HTTPS Live API address from India Post before saving Live settings. Choose Test (Sandbox) for now.");
       if (!cfg.customer_id_uat || cfg.customer_id_uat.length !== 10) return alert("Sandbox Customer ID must be 10 digits.");
       if (!cfg.customer_id || cfg.customer_id.length !== 10) return alert("Production Customer ID must be 10 digits.");
       if (cfg.customer_id_uat === cfg.customer_id) return alert("Sandbox and Production Customer IDs must be different.");
