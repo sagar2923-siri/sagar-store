@@ -77,6 +77,13 @@ def page(p, vs, img_url):
         if c and c not in colours:
             colours.append(c)
     bits = ["₹" + price + (" (MRP ₹" + mrp + ")" if mrp else "")]
+    # Offer on one colour only (the admin keeps the normal price in "reg").
+    offers = {}
+    for r in vs:
+        c = str(r.get("color") or "").strip()
+        if c and num(r.get("reg")) > num(r.get("price")) > 0 and num(r.get("stock")) > 0:
+            offers[c] = money(r.get("price"))
+    bits += ["🔥 " + c + " offer ₹" + pr for c, pr in offers.items()]
     if len(colours) > 1:
         bits.append(str(len(colours)) + " colours")
     bits.append("Cash on Delivery • Delivery across India")
