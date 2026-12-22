@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
   <link rel="stylesheet" href="admin.css?v=21" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="vendor/supabase-2.120.0.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body.staff .owner-only { display: none !important; }
@@ -2297,6 +2297,7 @@ var qrcode = function() {
         <h1 class="text-lg font-extrabold text-[#1b1f4b]">Admin Login</h1>
         <p class="text-xs text-slate-500">Sagar Garments & Footwear</p>
       </div>
+      <div id="loginFields" class="space-y-4">
       <div class="space-y-2.5">
         <label class="block text-xs font-bold text-slate-600">Email</label>
         <input id="loginEmail" type="email" autocomplete="username" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-base" />
@@ -2307,6 +2308,13 @@ var qrcode = function() {
         </div>
       </div>
       <button type="button" id="loginBtn" onclick="adminLogin()" class="w-full bg-[#ff5722] text-white font-extrabold py-3.5 rounded-2xl text-sm shadow">Login</button>
+      </div>
+      <div id="mfaBox" class="hidden space-y-3">
+        <p class="text-sm font-bold text-[#1b1f4b] text-center">Step 2: open your Authenticator app and type the 6-digit code for Sagar Garments.</p>
+        <input id="mfaCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" onkeydown="if(event.key==='Enter')verifyMfaLogin()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-2xl text-center font-bold" style="letter-spacing:.4em" />
+        <button type="button" id="mfaBtn" onclick="verifyMfaLogin()" class="w-full bg-[#ff5722] text-white font-extrabold py-3.5 rounded-2xl text-sm shadow">Verify</button>
+        <button type="button" onclick="mfaCancel()" class="w-full text-xs font-bold text-slate-500 underline underline-offset-2">Cancel and log out</button>
+      </div>
       <p id="loginMsg" role="status" class="text-xs text-center font-bold text-rose-600"></p>
       <button type="button" id="forgotBtn" onclick="forgotPassword()" class="w-full text-xs font-bold text-[#1b1f4b] underline underline-offset-2">Forgot password?</button>
     </div>
@@ -3380,6 +3388,26 @@ var qrcode = function() {
           <button type="button" onclick="removeAiKey()" class="bg-slate-100 text-slate-600 font-bold px-3 rounded-xl text-xs">Remove</button>
         </div>
         <p class="text-[10px] text-slate-400">The key is stored safely on the server. It is never shown again.</p>
+      </div>
+
+      <div id="mfaCard" class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3 text-xs">
+        <h2 class="text-sm font-extrabold text-[#1b1f4b]">🛡️ 2-step login</h2>
+        <p class="text-slate-600">With 2-step login, the admin asks for your password <b>and</b> a 6-digit code from the Authenticator app on your phone. Someone who steals your password still cannot get in.</p>
+        <p id="mfaState" class="font-bold text-slate-500">Checking…</p>
+        <button type="button" id="mfaOnBtn" onclick="mfaStartSetup()" class="hidden w-full bg-emerald-600 text-white font-extrabold py-3 rounded-xl text-xs">Turn on 2-step login</button>
+        <div id="mfaSetup" class="hidden space-y-2.5">
+          <ol class="list-decimal pl-4 space-y-1.5 text-slate-700">
+            <li>Install <b>Google Authenticator</b> from the Play Store (free).</li>
+            <li>Tap the green button below. It opens Google Authenticator and adds "Sagar Garments". (On a laptop: scan the QR code with your phone.)</li>
+            <li>Type the 6-digit code it shows and tap Turn on.</li>
+          </ol>
+          <a id="mfaLink" href="#" class="block text-center bg-emerald-600 text-white font-extrabold py-3 rounded-xl">Open Google Authenticator</a>
+          <img id="mfaQr" alt="QR code for the Authenticator app" style="width:11rem;height:11rem" class="mx-auto bg-white border border-slate-200 rounded-xl p-1" />
+          <p class="text-[11px] text-slate-500">If the button does not work: in Google Authenticator tap +, "Enter a setup key", name Sagar Garments, key: <code id="mfaSecret" class="font-mono font-bold text-slate-800 break-all"></code></p>
+          <input id="mfaSetupCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-lg text-center font-bold" style="letter-spacing:.3em" />
+          <button type="button" id="mfaFinishBtn" onclick="mfaFinishSetup()" class="w-full bg-[#ff5722] text-white font-extrabold py-3 rounded-xl text-xs">Turn on</button>
+        </div>
+        <button type="button" id="mfaOffBtn" onclick="mfaTurnOff()" class="hidden w-full bg-slate-100 text-slate-700 font-bold py-3 rounded-xl text-xs">Turn off 2-step login</button>
       </div>
 
       <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3 text-xs">
@@ -7785,6 +7813,8 @@ var qrcode = function() {
       const { data } = await sb.auth.getSession();
       const user = data && data.session && data.session.user;
       if (!user || !user.email) { showAdminApp(false); return; }
+      // 2-step login: if this login has an Authenticator code turned on, ask for it before anything else.
+      if (await needMfa()) { showAdminApp(false); showMfaStep(true); return; }
       // Who is this? Owner (admin) or staff with limited access (checked again on the server for every action).
       myRole = { role: "owner" };
       const roleRes = await sb.rpc("sg_my_role");
@@ -7804,6 +7834,93 @@ var qrcode = function() {
       setCatalogMode("list");
       await refreshAll();
       goTab(isStaff() ? staffHomeTab() : "home");
+      loadMfaCard();
+    }
+
+    // =========================================================
+    // 2-STEP LOGIN (Authenticator app code, Supabase MFA TOTP)
+    // The database also checks it: with 2-step on, password-only logins see nothing.
+    // =========================================================
+    async function needMfa() {
+      try {
+        const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        return !!data && data.nextLevel === "aal2" && data.currentLevel !== "aal2";
+      } catch (e) { return false; }
+    }
+    function showMfaStep(on) {
+      document.getElementById("loginFields").classList.toggle("hidden", on);
+      document.getElementById("forgotBtn").classList.toggle("hidden", on);
+      document.getElementById("mfaBox").classList.toggle("hidden", !on);
+      if (on) { const i = document.getElementById("mfaCode"); i.value = ""; setTimeout(function() { i.focus(); }, 50); }
+    }
+    async function verifyMfaLogin() {
+      const msg = document.getElementById("loginMsg"), btn = document.getElementById("mfaBtn");
+      const code = document.getElementById("mfaCode").value.replace(/\D/g, "");
+      if (code.length !== 6) { msg.textContent = "Type the 6-digit code."; return; }
+      msg.textContent = "";
+      btn.disabled = true; btn.textContent = "Checking…";
+      const f = await sb.auth.mfa.listFactors();
+      const t = (f.data && f.data.totp || [])[0];
+      const r = t ? await sb.auth.mfa.challengeAndVerify({ factorId: t.id, code: code }) : { error: { message: "no factor" } };
+      btn.disabled = false; btn.textContent = "Verify";
+      if (r.error) { msg.textContent = "Wrong code. Type the newest code from the app (it changes every 30 seconds)."; return; }
+      showMfaStep(false);
+      await startAdmin();
+    }
+    async function mfaCancel() {
+      await sb.auth.signOut();
+      document.getElementById("loginMsg").textContent = "";
+      showMfaStep(false);
+    }
+    let mfaPendingId = null;
+    async function loadMfaCard() {
+      const st = document.getElementById("mfaState"); if (!st) return;
+      const f = await sb.auth.mfa.listFactors();
+      const on = !!(f.data && f.data.totp && f.data.totp.length);
+      st.textContent = on ? "✅ 2-step login is ON." : "⚠️ 2-step login is OFF. Please turn it on.";
+      st.className = "font-bold " + (on ? "text-emerald-700" : "text-amber-700");
+      document.getElementById("mfaOnBtn").classList.toggle("hidden", on || !!mfaPendingId);
+      document.getElementById("mfaOffBtn").classList.toggle("hidden", !on);
+      if (on) document.getElementById("mfaSetup").classList.add("hidden");
+    }
+    async function mfaStartSetup() {
+      const btn = document.getElementById("mfaOnBtn");
+      btn.disabled = true;
+      const f = await sb.auth.mfa.listFactors();
+      for (const x of (f.data && f.data.all || [])) { if (x.status !== "verified") await sb.auth.mfa.unenroll({ factorId: x.id }); }
+      const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Admin " + new Date().toISOString().slice(0, 16), issuer: "Sagar Garments" });
+      btn.disabled = false;
+      if (error) { alert("Could not start: " + error.message); return; }
+      mfaPendingId = data.id;
+      document.getElementById("mfaQr").src = data.totp.qr_code;
+      document.getElementById("mfaSecret").textContent = data.totp.secret;
+      document.getElementById("mfaLink").href = data.totp.uri;
+      document.getElementById("mfaSetupCode").value = "";
+      document.getElementById("mfaSetup").classList.remove("hidden");
+      btn.classList.add("hidden");
+    }
+    async function mfaFinishSetup() {
+      const code = document.getElementById("mfaSetupCode").value.replace(/\D/g, "");
+      if (code.length !== 6) { alert("Type the 6-digit code from Google Authenticator."); return; }
+      const btn = document.getElementById("mfaFinishBtn");
+      btn.disabled = true; btn.textContent = "Checking…";
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: mfaPendingId, code: code });
+      btn.disabled = false; btn.textContent = "Turn on";
+      if (error) { alert("Wrong code. Type the newest code shown in the app."); return; }
+      mfaPendingId = null;
+      await loadMfaCard();
+      alert("✅ 2-step login is ON. From now on the admin asks for the code from Google Authenticator after your password. Keep this app on your phone.");
+    }
+    async function mfaTurnOff() {
+      const ok = await askSheet("After this, only the password is needed to open the admin. Turn off 2-step login?", { title: "Turn off 2-step login?", ok: "Turn off", danger: true });
+      if (!ok) return;
+      const f = await sb.auth.mfa.listFactors();
+      for (const x of (f.data && f.data.all || [])) {
+        const r = await sb.auth.mfa.unenroll({ factorId: x.id });
+        if (r.error) { alert("Could not turn off: " + r.error.message); return; }
+      }
+      await loadMfaCard();
+      alert("2-step login is OFF.");
     }
 
     startAdmin();
