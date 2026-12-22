@@ -21,7 +21,8 @@
     "summary_kannada",
     "is_bulk",
     "quantity",
-    "asks_if_bot"
+    "asks_if_bot",
+    "city"
   ],
   "properties": {
     "name": {
@@ -30,6 +31,13 @@
         "null"
       ],
       "description": "Customer's real name only if they said it; else null"
+    },
+    "city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Customer's town/city only if they said it (or gave a pincode you are sure about); else null"
     },
     "product": {
       "type": [
