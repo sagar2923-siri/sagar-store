@@ -315,7 +315,9 @@ returns jsonb language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Newest products that have stock (for "new stock bandide?") - website data only
-create or replace function private.wa_new_arrivals(p_limit int default 5)
+drop function if exists private.wa_new_arrivals(int);
+-- p_like: optional word the products must contain in category or name (e.g. 'jacket')
+create or replace function private.wa_new_arrivals(p_limit int default 5, p_like text default null)
 returns text language sql stable security definer set search_path = '' as $$
   select string_agg(format(E'• %s – ₹%s%s\n  %s', y.name, y.price,
                            case when jsonb_array_length(y.s->'sizes_in_stock') > 0
@@ -325,11 +327,64 @@ returns text language sql stable security definer set search_path = '' as $$
     from (select x.* from (
             select p.name, p.price, p.created_at, private.wa_stock(p.id, null, null) s
               from public.sg_products p
+             where nullif(p_like, '') is null
+                or lower(coalesce(p.category,'') || ' ' || coalesce(p.name,'')) like '%' || lower(p_like) || '%'
              order by p.created_at desc limit 40) x
            where (x.s->>'in_stock')::boolean
            order by x.created_at desc
            limit greatest(1, least(coalesce(p_limit, 5), 10))) y
 $$;
+
+-- Main garment word from what the customer asked ("Jackets" -> 'jacket', "track pant" -> 'pant')
+create or replace function private.wa_category_word(p text)
+returns text language sql immutable set search_path = '' as $$
+  select case
+    when p is null then null
+    when lower(p) ~ '(jacket|jackit|hoodie|sweat)' then 'jacket'
+    when lower(p) ~ '(rain|raincoat)' then 'rain'
+    when lower(p) ~ '(t-?shirt|tee)' then 't-shirt'
+    when lower(p) ~ 'shirt' then 'shirt'
+    when lower(p) ~ '(track|jogger|lower)' then 'track'
+    when lower(p) ~ '(jean|denim)' then 'jean'
+    when lower(p) ~ '(short)' then 'short'
+    when lower(p) ~ '(pant|trouser)' then 'pant'
+    when lower(p) ~ '(shoe|sandal|slipper|chappal|footwear)' then 'foot'
+    else null end
+$$;
+
+-- How many website orders this mobile number has placed (not cancelled)
+create or replace function private.wa_site_orders(p_phone text)
+returns int language sql stable security definer set search_path = '' as $$
+  select count(*)::int from public.sg_orders x
+   where (right(regexp_replace(coalesce(x.phone,''), '\D', '', 'g'), 10) = right(p_phone, 10)
+       or right(regexp_replace(coalesce(x.delivery_phone,''), '\D', '', 'g'), 10) = right(p_phone, 10))
+     and length(right(p_phone, 10)) = 10
+     and coalesce(x.status,'') not in ('Cancelled','Expired','Rejected')
+$$;
+revoke all on function private.wa_site_orders(text) from public, anon, authenticated;
+
+-- Fill name / city from earlier website orders (same mobile), else a real-looking WhatsApp profile name
+create or replace function private.wa_fill_customer(p_customer uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare c public.wa_customers%rowtype; o record;
+begin
+  select * into c from public.wa_customers where id = p_customer;
+  if not found then return; end if;
+  select coalesce(nullif(trim(x.delivery_name),''), nullif(trim(x.customer_name),'')) nm, nullif(trim(x.city),'') city
+    into o
+    from public.sg_orders x
+   where right(regexp_replace(coalesce(x.phone,''), '\D', '', 'g'), 10) = right(c.phone, 10)
+      or right(regexp_replace(coalesce(x.delivery_phone,''), '\D', '', 'g'), 10) = right(c.phone, 10)
+   order by x.created_at desc limit 1;
+  update public.wa_customers
+     set name = coalesce(name, left(o.nm, 80),
+                         case when coalesce(wa_profile_name,'') ~ '[A-Za-z\u0C80-\u0CFF\u0900-\u097F].*[A-Za-z\u0C80-\u0CFF\u0900-\u097F]'
+                              then left(trim(wa_profile_name), 80) end),
+         city = coalesce(city, left(initcap(o.city), 60))
+   where id = c.id;
+exception when others then null;   -- never block an incoming message
+end $$;
+revoke all on function private.wa_fill_customer(uuid) from public, anon, authenticated;
 
 -- Social-only message? (greetings, wishes, thanks, ok, emoji, sticker). "hi"/"hello" are NOT social:
 -- from a new customer they usually start an inquiry and get the greeting reply.
@@ -397,6 +452,10 @@ begin
      set last_seen = greatest(public.wa_customers.last_seen, excluded.last_seen),
          wa_profile_name = coalesce(excluded.wa_profile_name, public.wa_customers.wa_profile_name)
   returning * into c;
+  if v_kind = 'in' and (c.name is null or c.city is null) then
+    perform private.wa_fill_customer(c.id);
+    select * into c from public.wa_customers where id = c.id;
+  end if;
 
   -- current conversation = latest one, unless it is older than 14 days or already closed
   select * into cv from public.wa_conversations
@@ -411,6 +470,7 @@ begin
     values (c.id, 'unknown', v_at, v_at,
             c.conversation_count > 0
             or exists (select 1 from public.wa_orders o where o.customer_id = c.id)
+            or private.wa_site_orders(c.phone) > 0
             or exists (select 1 from public.wa_unmet_demand u where u.customer_id = c.id))
     returning * into cv;
     update public.wa_customers set conversation_count = conversation_count + 1 where id = c.id;
@@ -587,6 +647,16 @@ begin
      where id = cv.id;
     return jsonb_build_object('skip', true, 'reason', 'greeting / social message');
   end if;
+  -- only messages WhatsApp does not pass on (view-once photo, poll, new message types) -> owner sees them in the app
+  if not exists (select 1 from public.wa_messages
+                  where conversation_id = cv.id and direction = 'in' and not is_social
+                    and created_at > coalesce(cv.processed_upto, '-infinity'::timestamptz)
+                    and not (coalesce(media_type,'') = 'unsupported' and coalesce(text,'') = '')) then
+    update public.wa_conversations set processed_upto = greatest(coalesce(processed_upto, m.created_at), m.created_at),
+           summary_kannada = coalesce(summary_kannada, 'Sent a message the bot cannot read – see it in the WhatsApp app')
+     where id = cv.id;
+    return jsonb_build_object('skip', true, 'reason', 'unsupported message (see WhatsApp app)');
+  end if;
 
   -- last 10 messages of this customer (across conversations, oldest first)
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -619,7 +689,8 @@ begin
           'product', coalesce(u.product, u.category), 'size', u.size, 'colour', u.colour,
           'asked', to_char(u.asked_at at time zone 'Asia/Kolkata', 'DD Mon YYYY'))), '[]'::jsonb)
         from public.wa_unmet_demand u where u.customer_id = c.id and not u.notified),
-    'past_orders', (select count(*) from public.wa_orders o where o.customer_id = c.id));
+    'past_orders', (select count(*) from public.wa_orders o where o.customer_id = c.id),
+    'past_website_orders', private.wa_site_orders(c.phone));
 
   return jsonb_build_object(
     'skip', false,
@@ -658,7 +729,7 @@ declare
   v_action text; v_draft uuid; v_fact text; v_unmet boolean := false; v_img text; v_cols text;
   v_budget numeric;
   v_owner_recent boolean;
-  v_qty int; v_bulk boolean;
+  v_qty int; v_bulk boolean; v_like text;
 begin
   if not private.wa_bot_ok() then raise exception 'not allowed' using errcode = '42501'; end if;
   select * into m from public.wa_messages where id = (p->>'message_id')::uuid;
@@ -739,8 +810,13 @@ begin
          processed_upto = greatest(coalesce(processed_upto, m.created_at), m.created_at)
    where id = cv.id;
 
-  if c.name is null and nullif(trim(coalesce(ai->>'name','')),'') is not null then
+  -- a name the customer said beats the WhatsApp profile name; the owner's own edits are kept
+  if nullif(trim(coalesce(ai->>'name','')),'') is not null
+     and (c.name is null or c.name = c.wa_profile_name) then
     update public.wa_customers set name = left(trim(ai->>'name'), 80) where id = c.id;
+  end if;
+  if c.city is null and nullif(trim(coalesce(ai->>'city','')),'') is not null then
+    update public.wa_customers set city = left(initcap(trim(ai->>'city')), 60) where id = c.id;
   end if;
 
   -- 6. older pending drafts are replaced by this one
@@ -791,8 +867,11 @@ begin
   end if;
   -- "new stock bandide?" -> newest in-stock products from the website
   if v_topic = 'new_arrivals' and s.catalog_replies then
-    v_fact := (select E'\n\n🆕 New arrivals:\n' || t from private.wa_new_arrivals(5) t where t is not null);
-    if v_fact is null then v_topic := 'handover'; v_human := true; v_reason := coalesce(v_reason, 'Asked for new stock, but no in-stock products on the website');
+    v_like := private.wa_category_word(coalesce(nullif(ai->>'category',''), ai->>'product'));
+    v_fact := (select E'\n\n🆕 New arrivals' || case when v_like is not null then coalesce(' – ' || nullif(trim(ai->>'category'),''), '') else '' end || E':\n' || t
+                 from private.wa_new_arrivals(5, v_like) t where t is not null);
+    if v_fact is null then v_topic := 'handover'; v_human := true;
+      v_reason := coalesce(v_reason, 'Asked for new ' || case when v_like is not null then coalesce(nullif(trim(ai->>'category'),''), v_like) else 'stock' end || ', but none in stock on the website');
       update public.wa_conversations set needs_human = true, handover_reason = v_reason where id = cv.id;
     end if;
   end if;
@@ -1187,7 +1266,7 @@ revoke all on function private.wa_catalog() from public, anon, authenticated;
 revoke all on function private.wa_maintain() from public, anon, authenticated;
 revoke all on function private.wa_followups() from public, anon, authenticated;
 revoke all on function private.wa_weekly_data(int) from public, anon, authenticated;
-revoke all on function private.wa_new_arrivals(int) from public, anon, authenticated;
+revoke all on function private.wa_new_arrivals(int, text) from public, anon, authenticated;
 
 do $$
 declare f text;
@@ -1572,3 +1651,21 @@ revoke all on function public.wa_admin_review_asked(uuid) from public, anon;
 grant execute on function public.wa_admin_review_asked(uuid) to authenticated;
 
 -- Done. Next: open https://sagargarments.in/whatsapp.html > Settings > "Connect" card.
+
+
+-- 15. (22-12) Owner page: website orders of a WhatsApp customer
+create or replace function public.wa_admin_site_orders(p_phone text)
+returns int language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
+  return private.wa_site_orders(private.wa_digits(p_phone));
+end $$;
+revoke all on function public.wa_admin_site_orders(text) from public, anon;
+grant execute on function public.wa_admin_site_orders(text) to authenticated;
+
+-- fill names / cities for customers already in the list
+do $$ declare r record; begin
+  for r in select id from public.wa_customers where name is null or city is null loop
+    perform private.wa_fill_customer(r.id);
+  end loop;
+end $$;

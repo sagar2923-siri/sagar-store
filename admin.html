@@ -5114,7 +5114,7 @@ var qrcode = function() {
           <div class="bg-white p-2 rounded-lg border border-slate-200 grid grid-cols-4 gap-1.5 items-end text-[11px]">
             <div class="font-extrabold text-[#1b1f4b] truncate">${v.color ? escHtml(v.color) + ' / ' : ''}${escHtml(v.size)}</div>
             <div><span class="text-[9px] text-slate-400 block">MRP ₹</span><input type="number" value="${Number(v.mrp || 0)}" onchange="editVariants[${i}].mrp=Number(this.value)" class="w-full border rounded px-1.5 py-1" /></div>
-            <div><span class="text-[9px] text-slate-400 block">Price ₹</span><input type="number" value="${Number(v.price || 0)}" onchange="editVariants[${i}].price=Number(this.value)" class="w-full border rounded px-1.5 py-1 font-bold text-emerald-700" /></div>
+            <div><span class="text-[9px] ${isColourOffer(v) ? "text-rose-600 font-bold" : "text-slate-400"} block">${isColourOffer(v) ? "Offer ₹" : "Price ₹"}</span><input type="number" value="${Number(v.price || 0)}" onchange="editVariants[${i}].price=Number(this.value)" class="w-full border rounded px-1.5 py-1 font-bold text-emerald-700" /></div>
             <div><span class="text-[9px] text-slate-400 block">Stock</span><input type="number" min="0" value="${Number(v.stock || 0)}" onchange="editVariants[${i}].stock=Math.max(0, Number(this.value)||0)" class="w-full border rounded px-1.5 py-1 font-bold" /></div>
           </div>`;
       }).join("");
@@ -5241,7 +5241,12 @@ var qrcode = function() {
       if (!editVariants.length) mMakeVariants();
       if (mSizesNow().some(function(x) { return x.toUpperCase() === sz; })) return alert("Size " + sz + " is already there.");
       const start = editVariants.length;
-      mColors().forEach(function(c, i) { editVariants.push(mNewVariant(c, sz, start + i, mPhotosOf(c))); });
+      mColors().forEach(function(c, i) {
+        const nv = mNewVariant(c, sz, start + i, mPhotosOf(c));
+        const off = editVariants.find(function(v) { return (v.color || "") === c && isColourOffer(v); });
+        if (off) { nv.price = off.price; nv.reg = off.reg; }
+        editVariants.push(nv);
+      });
       inp.value = ""; mShowVariants(); toastMsg("✓ Size " + sz + " added. Set its stock below, then Save.");
     }
     async function mRemoveColor(gi) {
@@ -5270,6 +5275,7 @@ var qrcode = function() {
       if (editVariants.length) {
         document.getElementById("mSizes").value = mSizesNow().join(", ");
         finalStock = editVariants.reduce(function(sum, v) { return sum + Math.max(0, Number(v.stock || 0)); }, 0);
+        editVariants.forEach(function(v) { if (v.reg && !isColourOffer(v)) delete v.reg; }); // price typed back to normal: the offer is over
         variantUpdate.variants_json = JSON.stringify(editVariants);
       }
 
@@ -5762,7 +5768,7 @@ var qrcode = function() {
       refreshDraftVariants();
       vars.forEach(function(v) {
         const d = draftVariants.find(function(x) { return x.color === (v.color || "") && x.size === v.size; });
-        if (d) { d.price = Number(v.price) || d.price; d.mrp = Number(v.mrp) || d.mrp; d._p = d._m = true; }
+        if (d) { d.price = Number(isColourOffer(v) ? v.reg : v.price) || d.price; d.mrp = Number(v.mrp) || d.mrp; d._p = d._m = true; }
       });
       setAddMode("full"); renderSizeChips(); renderPhotoGroups(); renderVariantsEditor();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -5931,6 +5937,7 @@ var qrcode = function() {
                 ${stepper(i, v.stock)}
               </div>`;
             }).join("") : `<div class="flex items-center justify-between gap-2"><div class="text-xs font-extrabold text-slate-800">Total stock</div>${stepper(-1, p.stock)}</div>`}
+            ${isOwner() ? colourOfferHtml(p, vars) : ""}
             <button type="button" onclick="toggleClearance('${pid}')" class="prod-edit w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-extrabold border ${isClearanceId(p.id) ? "bg-rose-600 text-white border-rose-600" : "bg-white text-rose-700 border-rose-300"}">
               <span>🔥 Clearance sale${isClearanceId(p.id) ? " • ON" : ""}</span><span>${isClearanceId(p.id) ? "Tap to remove" : "Tap to add"}</span></button>
             ${isClearanceId(p.id) ? `<p class="text-[10px] text-slate-500">Clearance: exchange only, no money refund.</p>` : `<button type="button" onclick="toggleExchangeOnly('${pid}')" class="prod-edit w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-extrabold border ${isExchangeOnly(p.id) ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-indigo-700 border-indigo-300"}">
@@ -5954,7 +5961,7 @@ var qrcode = function() {
                 <span class="flex-1 min-w-0">
                   <span class="block text-sm font-extrabold truncate text-slate-900">${escHtml(p.name)}</span>
                   <span class="block text-[11px] text-slate-500">₹${Number(p.price || 0)} • ${vars.length ? vars.length + " sizes" : escHtml(p.category || "")}</span>
-                  <span class="block mt-1">${stockPill(p.stock)}${isClearanceId(p.id) ? ` <span class="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">🔥 CLEARANCE</span>` : ""}</span>
+                  <span class="block mt-1">${stockPill(p.stock)}${isClearanceId(p.id) ? ` <span class="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">🔥 CLEARANCE</span>` : ""}${vars.some(isColourOffer) ? ` <span class="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">🔥 COLOUR OFFER</span>` : ""}</span>
                 </span>
                 ${showCheckboxes ? "" : `<span class="text-slate-400 text-lg">${open ? "▲" : "▼"}</span>`}
               </button>
@@ -7898,6 +7905,81 @@ var qrcode = function() {
       if (!await patchDesign({ clearance: next })) return;
       renderCatalog(); setBulkOfferUi();
       toastMsg(on ? "🔥 Added to Clearance sale" : "Removed from Clearance sale");
+    }
+    // ----- Offer on one colour: size rows of that colour get the offer price; the normal price is kept in "reg" -----
+    function isColourOffer(v) { return !!v && Number(v.reg) > Number(v.price) && Number(v.price) > 0; }
+    let colourOfferOpen = ""; // "<product id>|<colour>" whose price box is open
+    let colourOfferBusy = false;
+    function offerColours(vars) { return Array.from(new Set(vars.map(function(v) { return v.color || ""; }).filter(Boolean))); }
+    function colourOfferHtml(p, vars) {
+      const cols = offerColours(vars), pid = escHtml(p.id);
+      if (cols.length < 2) return "";
+      return `<div class="rounded-xl border border-rose-300 bg-rose-50 p-2.5 space-y-1.5">
+        <div class="text-xs font-extrabold text-rose-700">🔥 Offer on one colour</div>
+        ${cols.map(function(c, i) {
+          const rows = vars.filter(function(v) { return v.color === c; });
+          const on = rows.some(isColourOffer), open = colourOfferOpen === p.id + "|" + c;
+          const row = rows.find(isColourOffer) || rows[0];
+          const reg = Number(row.reg || row.price || p.price || 0);
+          const stock = rows.reduce(function(s, v) { return s + Math.max(0, Number(v.stock || 0)); }, 0);
+          return `<div class="bg-white rounded-xl border ${on ? "border-rose-600" : "border-slate-200"} p-2.5">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="co-${pid}-${i}" ${on || open ? "checked" : ""} onchange="tickColourOffer('${pid}', ${i}, this.checked)" class="w-5 h-5 accent-rose-600" />
+              <label for="co-${pid}-${i}" class="flex-1 min-w-0 text-xs font-extrabold truncate">${escHtml(c)}</label>
+              <span class="text-[11px] text-slate-500">Stock ${stock} • ${on ? `<b class="text-rose-700">₹${Number(row.price)}</b> <s>₹${reg}</s>` : "₹" + reg}</span>
+            </div>
+            ${on || open ? `<div class="flex items-center gap-2 mt-2">
+              <span class="text-xs font-bold">Offer price ₹</span>
+              <input type="number" inputmode="numeric" min="1" id="coPrice-${pid}-${i}" value="${on ? Number(row.price) : ""}" style="width:96px" class="border border-slate-300 rounded-lg px-2 py-2 text-base font-extrabold" />
+              <button type="button" onclick="saveColourOffer('${pid}', ${i})" style="margin-left:auto" class="bg-[#1b1f4b] text-white rounded-xl px-4 py-2 text-xs font-extrabold">Save</button>
+            </div>` : ""}
+          </div>`;
+        }).join("")}
+      </div>`;
+    }
+    async function tickColourOffer(pid, i, on) {
+      const p = products.find(function(x) { return String(x.id) === String(pid); }); if (!p) return;
+      const c = offerColours(productVariants(p))[i];
+      const running = productVariants(p).some(function(v) { return v.color === c && isColourOffer(v); });
+      if (on) { colourOfferOpen = p.id + "|" + c; renderCatalog(); const box = document.getElementById("coPrice-" + pid + "-" + i); if (box) box.focus(); return; }
+      colourOfferOpen = "";
+      if (running && await askSheet("Stop the offer on " + c + "?\n\nThe normal price comes back.", { title: "Stop offer", ok: "Stop offer" })) return setColourOffer(pid, c, 0);
+      renderCatalog();
+    }
+    function saveColourOffer(pid, i) {
+      const p = products.find(function(x) { return String(x.id) === String(pid); }); if (!p) return;
+      const vars = productVariants(p), c = offerColours(vars)[i];
+      const price = Math.round(Number(document.getElementById("coPrice-" + pid + "-" + i).value) || 0);
+      const normal = Math.min.apply(null, vars.filter(function(v) { return v.color === c; }).map(function(v) { return Number(v.reg || v.price || p.price || 0); }));
+      if (price < 1) return alert("Type the offer price.");
+      if (price >= normal) return alert("The offer price must be less than the normal price ₹" + normal + ".");
+      return setColourOffer(pid, c, price);
+    }
+    // price 0 = stop the offer. Reads the newest row first, so stock sold in the meantime is not overwritten.
+    async function setColourOffer(pid, colour, price) {
+      if (!sb || colourOfferBusy) return;
+      colourOfferBusy = true;
+      try {
+        for (let n = 0; n < 3; n++) {
+          const { data: row, error } = await sb.from("sg_products").select("price,stock,variants_json").eq("id", pid).single();
+          if (error) return alert("❌ Offer not saved: " + error.message);
+          const vars = productVariants(row);
+          vars.forEach(function(v) {
+            if (v.color !== colour) return;
+            const normal = Number(v.reg || v.price || row.price || 0);
+            if (price) { v.reg = normal; v.price = price; } else { v.price = normal; delete v.reg; }
+          });
+          const json = JSON.stringify(vars);
+          const res = await sb.from("sg_products").update({ variants_json: json }).eq("id", pid).eq("stock", row.stock).select("id");
+          if (res.error) return alert("❌ Offer not saved: " + res.error.message);
+          if (!res.data || !res.data.length) continue; // an order came in between: read again
+          const p = products.find(function(x) { return String(x.id) === String(pid); });
+          if (p) { p.variants_json = json; p.stock = row.stock; }
+          colourOfferOpen = "";
+          return toastMsg(price ? "🔥 " + colour + " offer is on: ₹" + price : "✓ Offer stopped. Normal price is back.");
+        }
+        alert("❌ Offer not saved. Please try once more.");
+      } finally { colourOfferBusy = false; renderCatalog(); }
     }
     function bulkOfferNow() { const b = designNow().bulk_offer; return (b && typeof b === "object") ? b : {}; }
     function setBulkOfferUi() {

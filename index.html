@@ -106,6 +106,7 @@
     .col-tile.col-on { border-color: #1c1f24; }
     .col-tile .col-tick { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; border-radius: 9999px; background: #1c1f24; color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; }
     .col-tile.col-none img { opacity: .4; }
+    .col-offer { position: absolute; top: 4px; left: 4px; background: #e11d48; color: #fff; font-size: 8px; font-weight: 800; line-height: 1; padding: 3px; border-radius: 4px; }
     .card-sw { width: 24px; height: 24px; border-radius: 9999px; overflow: hidden; border: 1.5px solid #d6cfc3; padding: 0; flex-shrink: 0; background: #efe7da; }
     .card-sw img { width: 100%; height: 100%; object-fit: cover; }
     .card-sw.sw-on { border-color: #1c1f24; box-shadow: 0 0 0 1.5px #1c1f24; }
@@ -4317,7 +4318,7 @@ var qrcode = function() {
             <span class="inline-block text-[11px] font-extrabold underline underline-offset-2 pt-1">Shop now →</span>
           </div></button>`;
       }).join("");
-      let list = allProducts.filter(function(p) { return discOf(p) > 0; });
+      let list = allProducts.filter(function(p) { return discOf(p) > 0 || cardColours(p).some(function(c) { return c.off; }); });
       const cats = []; list.forEach(function(p) { const c = String(p.category || "").trim(); if (c && cats.indexOf(c) === -1) cats.push(c); });
       if (offersFilter) {
         const v = String(offersFilter.value).toLowerCase();
@@ -4330,7 +4331,8 @@ var qrcode = function() {
         + (offersFilter && cats.indexOf(offersFilter.value) === -1 ? chip(true, offersFilter.label, "") : "")
         + cats.map(function(c) { return chip(offersFilter && offersFilter.value === c, c, "setOffersFilter('category', '" + escHtml(c).replace(/'/g, "\\'") + "')"); }).join("");
       document.getElementById("offersCount").textContent = list.length;
-      document.getElementById("offersGrid").innerHTML = list.length ? byColour(list).map(productCardHtml).join("")
+      document.getElementById("offersGrid").innerHTML = list.length ? byColour(list).filter(function(c) { return discOf(c) > 0; })
+        .sort(function(a, b) { return (Number(b.stock ?? 0) > 0) - (Number(a.stock ?? 0) > 0) || discOf(b) - discOf(a); }).map(productCardHtml).join("")
         : `<div class="col-span-full lux-card rounded-2xl p-8 text-center text-sm text-neutral-500">No discounted products right now. New offers coming soon!</div>`;
     }
     function setNav(key) {
@@ -4457,7 +4459,7 @@ var qrcode = function() {
         const catOk = !activeCategoryFilter || activeCategoryFilter === "All" || pCat.includes(activeCategoryFilter.toLowerCase()) || pName.includes(activeCategoryFilter.toLowerCase());
         const brandOk = !activeBrandFilter || pBrand.includes(activeBrandFilter.toLowerCase());
         const searchOk = !q || pName.includes(q) || pBrand.includes(q) || pId.includes(q) || pCat.includes(q);
-        const offerOk = !offersOnly || (Number(p.mrp || 0) > Number(p.price || 0) && Number(p.price || 0) > 0);
+        const offerOk = !offersOnly || discOf(p) > 0 || cardColours(p).some(function(c) { return c.off; });
         const clrOk = !clearanceOnly || isClearance(p);
         return catOk && brandOk && searchOk && offerOk && clrOk;
       });
@@ -4486,7 +4488,10 @@ var qrcode = function() {
         return;
       }
 
-      grid.innerHTML = byColour(filteredProducts).map(productCardHtml).join("");
+      const cards = byColour(filteredProducts), sort = document.getElementById("sortSelect").value;
+      if (sort === "price_asc") cards.sort(function(a, b) { return Number(a.price || 0) - Number(b.price || 0); });
+      if (sort === "price_desc") cards.sort(function(a, b) { return Number(b.price || 0) - Number(a.price || 0); });
+      grid.innerHTML = cards.map(productCardHtml).join("");
     }
     // one card per colour (like Myntra / TechnoSport); sold-out colours go after the ones in stock
     function byColour(list) {
@@ -4495,7 +4500,7 @@ var qrcode = function() {
         const cols = cardColours(p);
         if (cols.length < 2) { out.push(p); return; }
         const sorted = cols.filter(function(x) { return x.stock > 0; }).concat(cols.filter(function(x) { return x.stock <= 0; }));
-        sorted.forEach(function(x) { out.push(Object.assign({}, p, { _col: x.c, img: x.img || p.img, stock: x.stock > 0 ? x.stock : (cols.some(function(y) { return y.stock > 0; }) ? 0 : p.stock) })); });
+        sorted.forEach(function(x) { out.push(Object.assign({}, p, { _col: x.c, price: x.price, mrp: x.mrp, img: x.img || p.img, stock: x.stock > 0 ? x.stock : (cols.some(function(y) { return y.stock > 0; }) ? 0 : p.stock) })); });
       });
       return out;
     }
@@ -4563,7 +4568,9 @@ var qrcode = function() {
       el.classList.remove("hidden");
     }
 
-    // one entry per colour: {c: name, img: first photo, stock}
+    // one entry per colour: {c: name, img: first photo, stock, price, mrp, off}
+    // off = the shop put an offer on this colour only (the size rows keep the normal price in "reg")
+    function isColourOffer(v) { return !!v && Number(v.reg) > Number(v.price) && Number(v.price) > 0; }
     // Real colour for a colour name (used when a colour has no photo yet)
     const COLOUR_HEX = { black:"#111111", white:"#ffffff", "off white":"#f4f1e8", cream:"#f3ead3", ivory:"#f6f1e1", grey:"#8a8d91", gray:"#8a8d91",
       "light grey":"#c4c6c9", "light gray":"#c4c6c9", "dark grey":"#4a4d52", "dark gray":"#4a4d52", charcoal:"#36393f", silver:"#b9bcc0",
@@ -4589,44 +4596,57 @@ var qrcode = function() {
       parseArr(p.variants_json, []).forEach(function(v) {
         if (!v || !v.color) return;
         let e = out.find(function(x) { return x.c === v.color; });
-        if (!e) { e = { c: v.color, img: v.img || (Array.isArray(v.imgs) && v.imgs[0]) || "", stock: 0 }; out.push(e); }
+        if (!e) { e = { c: v.color, img: v.img || (Array.isArray(v.imgs) && v.imgs[0]) || "", stock: 0, price: Number(v.price || p.price || 0), mrp: Number(v.mrp || p.mrp || 0), off: false }; out.push(e); }
+        if (isColourOffer(v)) { e.off = true; e.price = Number(v.price); e.mrp = Number(v.mrp || p.mrp || 0); }
         e.stock += Number(v.stock || 0);
       });
       return out;
     }
     let pendingModalColour = "";
+    function cardPriceHtml(price, mrp) {
+      return `<span class="text-[15px] font-extrabold text-neutral-900">₹${price}</span>
+                ${mrp > price ? `<span class="text-[11px] line-through text-neutral-500">₹${mrp}</span>` : ""}`;
+    }
+    function offPct(price, mrp) { return (mrp > price && price > 0) ? Math.round(((mrp - price) / mrp) * 100) : 0; }
     function cardPickColour(ev, el, c, img) {
       ev.stopPropagation();
       const card = el.closest("[data-card]"); if (!card) return;
       const im = card.querySelector("img[data-cardimg]");
       if (im && img) { im.dataset.full = img; im.src = thumbUrl(img); }
       card.dataset.colour = c;
+      // the price, % and offer strip belong to the colour, so they change with it
+      const price = Number(el.dataset.price), mrp = Number(el.dataset.mrp), d = offPct(price, mrp);
+      const pr = card.querySelector("[data-cardprice]"); if (pr) pr.innerHTML = cardPriceHtml(price, mrp);
+      const pc = card.querySelector("[data-cardpct]"); if (pc) { pc.textContent = d + "% OFF"; pc.classList.toggle("hidden", !d); }
+      const st = card.querySelector("[data-cardoffer]"); if (st) { st.textContent = "🔥 " + c.toUpperCase() + " OFFER"; st.classList.toggle("hidden", el.dataset.off !== "1"); }
       card.querySelectorAll("[data-sw]").forEach(function(b) { b.classList.toggle("sw-on", b === el); });
     }
     function openCard(el, id) { pendingModalColour = el.dataset.colour || ""; openProductModal(id); }
     function productCardHtml(p) {
-        const mrp = Number(p.mrp || 0);
-        const price = Number(p.price || 0);
-        const disc = (mrp > price && price > 0) ? Math.round(((mrp - price) / mrp) * 100) : 0;
         const outOfStock = Number(p.stock ?? 0) <= 0;
         const cols = cardColours(p);
+        const cur = cols.find(function(x) { return x.c === p._col; }) || cols[0]; // the colour this card shows
+        const mrp = cur ? cur.mrp : Number(p.mrp || 0);
+        const price = cur ? cur.price : Number(p.price || 0);
+        const disc = offPct(price, mrp);
+        const anyOff = cols.some(function(x) { return x.off; });
 
         return `
           <div data-card data-colour="${escHtml(p._col || "")}" onclick="openCard(this,'${escHtml(p.id)}')" class="lux-card rounded-2xl overflow-hidden cursor-pointer group min-w-0 flex flex-col">
             <div class="relative overflow-hidden bg-[#efe7da]">
               <img data-cardimg ${thumbAttrs(p.img || 'https://placehold.co/600x800/efe7da/1c1f24?text=Sagar+Garments')} alt="${escHtml(p.name)}" loading="lazy" decoding="async" fetchpriority="low" class="w-full aspect-[3/4] object-cover group-hover:scale-105 transition duration-500" />
-              ${disc > 0 ? `<span class="absolute top-2 left-2 sale-badge rounded-md px-1.5 py-0.5 text-[10px] font-extrabold">${disc}% OFF</span>` : ""}
+              <span data-cardpct class="absolute top-2 left-2 sale-badge rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${disc > 0 ? "" : "hidden"}">${disc}% OFF</span>
               ${isClearance(p) && !outOfStock ? `<span class="absolute bottom-0 inset-x-0 bg-rose-600/95 text-white text-center text-[10px] font-extrabold tracking-widest py-1">🔥 CLEARANCE</span>` : ""}
+              ${anyOff && !outOfStock ? `<span data-cardoffer class="absolute bottom-0 inset-x-0 bg-rose-600 text-white text-center text-[10px] font-extrabold tracking-widest py-1 truncate ${cur.off ? "" : "hidden"}">🔥 ${escHtml(cur.c.toUpperCase())} OFFER</span>` : ""}
               ${outOfStock ? `<span class="absolute bottom-0 inset-x-0 bg-black/75 text-white text-center text-[11px] font-bold tracking-widest py-1">SOLD OUT</span>` : ""}
               <button type="button" aria-label="Wishlist" onclick="event.stopPropagation();toggleWish('${escHtml(p.id)}')" class="absolute top-1.5 right-1.5 w-9 h-9 rounded-full bg-white/90 text-neutral-900 text-lg shadow-sm">${wishlist.indexOf(String(p.id)) === -1 ? "♡" : "♥"}</button>
             </div>
             <div class="p-2.5 space-y-0.5 flex-1 flex flex-col">
               <div class="text-[10px] font-bold tracking-widest uppercase text-neutral-500 truncate">${escHtml(p.brand || "Sagar")}</div>
               <div class="text-[13px] text-neutral-900 font-medium line-clamp-2 leading-snug">${escHtml(p.name)}</div>
-              ${cols.length > 1 ? `<div class="flex items-center gap-1 pt-1">${cols.slice(0, 4).map(function(x, i) { return `<button type="button" data-sw aria-label="${escHtml(x.c)}" title="${escHtml(x.c)}" data-c="${escHtml(x.c)}" data-img="${escHtml(x.img)}" onclick="cardPickColour(event,this,this.dataset.c,this.dataset.img)" class="card-sw ${(p._col ? x.c === p._col : i === 0) ? "sw-on" : ""} ${x.stock <= 0 ? "opacity-40" : ""}" ${!x.img && colourHex(x.c) ? `style="background:${colourHex(x.c)}"` : ""}>${x.img ? `<img src="${escHtml(thumbUrl(x.img))}" alt="" loading="lazy" />` : ""}</button>`; }).join("")}<span class="text-[10px] text-neutral-500 font-bold ml-0.5">${cols.length} Colours</span></div>` : ""}
-              <div class="flex items-baseline gap-1.5 pt-0.5 flex-wrap">
-                <span class="text-[15px] font-extrabold text-neutral-900">₹${price}</span>
-                ${mrp > price ? `<span class="text-[11px] line-through text-neutral-500">₹${mrp}</span>` : ""}
+              ${cols.length > 1 ? `<div class="flex items-center gap-1 pt-1">${cols.slice(0, 4).map(function(x, i) { return `<button type="button" data-sw aria-label="${escHtml(x.c)}" title="${escHtml(x.c)}" data-c="${escHtml(x.c)}" data-img="${escHtml(x.img)}" data-price="${x.price}" data-mrp="${x.mrp}" data-off="${x.off ? 1 : 0}" onclick="cardPickColour(event,this,this.dataset.c,this.dataset.img)" class="card-sw ${(p._col ? x.c === p._col : i === 0) ? "sw-on" : ""} ${x.stock <= 0 ? "opacity-40" : ""}" ${!x.img && colourHex(x.c) ? `style="background:${colourHex(x.c)}"` : ""}>${x.img ? `<img src="${escHtml(thumbUrl(x.img))}" alt="" loading="lazy" />` : ""}</button>`; }).join("")}<span class="text-[10px] text-neutral-500 font-bold ml-0.5">${cols.length} Colours</span></div>` : ""}
+              <div data-cardprice class="flex items-baseline gap-1.5 pt-0.5 flex-wrap">
+                ${cardPriceHtml(price, mrp)}
               </div>
               <div class="flex-1"></div>
               <button type="button" onclick="event.stopPropagation();pendingModalColour=this.closest('[data-card]').dataset.colour||'';openQuickAdd('${escHtml(p.id)}')" ${outOfStock ? "disabled" : ""} class="w-full mt-2 py-2 text-[12px] font-bold rounded-full ${outOfStock ? "bg-neutral-100 text-neutral-400" : "border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white active:opacity-80"}">${outOfStock ? "Sold Out" : "Add to cart"}</button>
@@ -4783,7 +4803,7 @@ var qrcode = function() {
         const photo = photoOf(c);
         const selectAction = "selectedColor='" + escHtml(c).replace(/'/g, "\\'") + "';autoPickSize();renderModalColors(" + JSON.stringify(colors).replace(/"/g, '&quot;') + ");syncModalVariantDetails();";
         // every colour is a tile: its photo, or (no photo yet) the real colour
-        return `<button type="button" aria-label="${escHtml(c)}" onclick="${selectAction}" class="col-tile ${active ? 'col-on' : ''} ${none ? 'col-none' : ''}">${photo ? `<img src="${escHtml(thumbUrl(photo))}" alt="" loading="lazy" />` : `<span class="col-block">${colourDot(c)}</span>`}${active ? '<span class="col-tick">✓</span>' : ''}<span class="col-name">${escHtml(c)}</span>${none ? '<span class="col-so">Sold out</span>' : ''}</button>`;
+        return `<button type="button" aria-label="${escHtml(c)}" onclick="${selectAction}" class="col-tile ${active ? 'col-on' : ''} ${none ? 'col-none' : ''}">${photo ? `<img src="${escHtml(thumbUrl(photo))}" alt="" loading="lazy" />` : `<span class="col-block">${colourDot(c)}</span>`}${!none && modalVariants.some(function(v) { return v.color === c && isColourOffer(v); }) ? '<span class="col-offer">OFFER</span>' : ''}${active ? '<span class="col-tick">✓</span>' : ''}<span class="col-name">${escHtml(c)}</span>${none ? '<span class="col-so">Sold out</span>' : ''}</button>`;
       }).join("");
     }
 
@@ -5399,7 +5419,31 @@ var qrcode = function() {
     }
     function bagProblems() { return cart.filter(function(it) { const l = bagStockLeft(it); return l !== null && l < Number(it.qty); }); }
     function removeCartItem(idx) { cart.splice(idx, 1); updateCartBadge(); renderCartDrawer(); }
+    // The price can change after an item was put in the bag (an offer starts or ends): use the price of today.
+    function repriceItems(items) {
+      let changed = false;
+      items.forEach(function(it) {
+        const p = allProducts.find(function(x) { return String(x.id) === String(it.id); }); if (!p) return;
+        const vs = parseArr(p.variants_json, []);
+        const v = vs.find(function(x) { return String(x.sku || "") === String(it.sku || ""); });
+        if (vs.length && !v) return;
+        const now = Number((v && v.price) || p.price || 0);
+        if (now > 0 && now !== Number(it.price)) { it.price = now; changed = true; }
+      });
+      return changed;
+    }
+    // Just before ordering: ask the server for the newest prices of these items. True when a price changed.
+    async function pricesChanged(items) {
+      try {
+        const ids = Array.from(new Set(items.map(function(i) { return String(i.id); })));
+        const { data } = await sb.from("sg_products").select("id,price,mrp,stock,variants_json").in("id", ids);
+        (data || []).forEach(function(row) { const p = allProducts.find(function(x) { return String(x.id) === String(row.id); }); if (p) Object.assign(p, row); });
+      } catch (e) { return false; } // the server checks the price again anyway
+      return repriceItems(items);
+    }
     function renderCartDrawer() {
+      if (repriceItems(cart)) store("sg_cart", cart);
+      if (buyNowItem) repriceItems([buyNowItem]);
       const list = document.getElementById("cartItemsList");
       if (!cart.length) {
         list.innerHTML = `<div class="text-center text-neutral-400 py-4">Your bag is empty.</div>`;
@@ -5570,6 +5614,10 @@ var qrcode = function() {
       if (sessionError || !authData?.session?.user || !/^[6-9]\d{9}$/.test(phone) || verifiedPhone !== phone) {
         document.getElementById("cPhone").readOnly = false;
         return startCheckoutLogin();
+      }
+      if (await pricesChanged(coItemsList)) {
+        updateCartBadge(); renderCartDrawer(); setCoStep("review");
+        return alert("The price of an item in your order has changed. Please check the new total and continue.");
       }
       const name = fullName(d), address = fullAddress(d), city = d.City, pincode = d.Pincode;
 

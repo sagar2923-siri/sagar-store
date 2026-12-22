@@ -52,6 +52,9 @@
   .sheet { position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:20; display:none; align-items:flex-end; }
   .sheet.on { display:flex; }
   .sheet > div { background:var(--bg); width:100%; max-width:720px; margin:0 auto; max-height:94vh; overflow:auto; border-radius:20px 20px 0 0; padding:16px; }
+  body.chat-open > main, body.chat-open > nav { display:none !important; }
+  body.chat-open .sheet.on { display:block; position:static; background:none; }
+  body.chat-open .sheet > div { max-height:none; overflow:visible; border-radius:0; min-height:calc(100vh - 64px); padding-bottom:40px; }
   .msg { max-width:85%; border-radius:12px; padding:8px 11px; margin:6px 0; white-space:pre-wrap; font-size:14px; box-shadow:var(--shadow); }
   .m-in { background:#fff; } .m-out { background:#d9fdd3; margin-left:auto; }
   .m-meta { font-size:11px; color:var(--mut); margin-top:3px; }
@@ -402,28 +405,43 @@ async function loadChats() {
   }).join("");
 }
 
-async function openChat(id) {
-  const sh = document.getElementById("sheetBody"); sh.innerHTML = `<p class="empty">Loading…</p>`;
-  document.getElementById("sheet").classList.add("on");
+let CHAT_SEQ = 0, CHAT_OPEN = null, CHAT_SIG = "", CHAT_Y = 0;
+async function openChat(id, quiet) {
+  const seq = ++CHAT_SEQ;
+  const sh = document.getElementById("sheetBody");
+  if (!quiet) {
+    if (!document.body.classList.contains("chat-open")) CHAT_Y = window.scrollY;
+    sh.innerHTML = `<p class="empty">Loading…</p>`;
+    document.body.classList.add("chat-open");
+    document.getElementById("sheet").classList.add("on");
+    window.scrollTo(0, 0);
+  }
+  CHAT_OPEN = id;
   const [cv, msgs, inq, drafts] = await Promise.all([
     sb.from("wa_conversations").select("*,wa_customers(*)").eq("id", id).single(),
     sb.from("wa_messages").select("direction,sender,text,media_type,created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(60),
     sb.from("wa_inquiries").select("product,category,brand,size,colour,budget,quantity,is_in_stock,price_on_site,created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(10),
     sb.from("wa_drafts").select("id,reply_text,mode,status,created_at").eq("conversation_id", id).eq("status", "pending").order("created_at", { ascending: false }).limit(1),
   ]);
+  if (seq !== CHAT_SEQ) return;
   if (cv.error) { sh.innerHTML = `<p class="warn">${esc(cv.error.message)}</p>`; return; }
   const c = cv.data, cu = c.wa_customers;
-  const [unmet, orders] = await Promise.all([
+  const [unmet, orders, site] = await Promise.all([
     sb.from("wa_unmet_demand").select("id,product,category,size,colour,asked_at,notified").eq("customer_id", cu.id).order("asked_at", { ascending: false }),
     sb.from("wa_orders").select("invoice_no,amount,payment_mode,utr,status,created_at").eq("customer_id", cu.id).order("created_at", { ascending: false }),
+    sb.rpc("wa_admin_site_orders", { p_phone: cu.phone }),
   ]);
+  if (seq !== CHAT_SEQ) return;   // a newer open/refresh is already drawing
   const d = (drafts.data || [])[0];
+  CHAT_SIG = chatSig(msgs.data, d);
+  const siteOrders = site && !site.error ? site.data || 0 : 0;
   const name = cu.name || cu.wa_profile_name || fmtPhone(cu.phone);
   sh.innerHTML = `
     <div class="row"><div class="av">${esc(initials(name))}</div><div style="flex:1;min-width:0"><div class="who" style="font-size:18px">${esc(name)}</div>
       <div class="mut">${fmtPhone(cu.phone)} · first seen ${when(cu.first_seen)} · ${cu.conversation_count} visit${cu.conversation_count == 1 ? "" : "s"}</div></div>
       <button class="p-light p-sm" onclick="closeSheet()" aria-label="Close">✕</button></div>
     <div style="margin:10px 0 4px">${pills({ status: c.status, source: c.source, repeat: c.is_repeat, bulk: c.is_bulk, qty: c.bulk_qty })}</div>
+    ${siteOrders ? `<div class="mut">🛍️ Old customer · ${siteOrders} website order${siteOrders == 1 ? "" : "s"}</div>` : ""}
     ${c.source === "ad" && c.ad_headline ? `<div class="mut">Ad: ${esc(c.ad_headline)}</div>` : ""}
     ${c.needs_human ? `<div class="warn">${esc(c.handover_reason || "Needs your attention")}</div>` : ""}
     ${c.summary_kannada ? `<div style="margin-top:8px">${esc(c.summary_kannada)}</div>` : ""}
@@ -432,7 +450,7 @@ async function openChat(id) {
       <a class="btn p-light" href="tel:+${cu.phone}">Call</a></div>
 
     <div class="sec">Status</div>
-    <div class="chips">${Object.keys(ST).map((k) => `<button class="chip ${k === c.status ? "on" : ""}" onclick="setStatus('${c.id}','${k}',()=>openChat('${c.id}'))">${ST[k]}</button>`).join("")}</div>
+    <div class="chips">${Object.keys(ST).map((k) => `<button class="chip ${k === c.status ? "on" : ""}" onclick="setStatus('${c.id}','${k}',()=>openChat('${c.id}', true))">${ST[k]}</button>`).join("")}</div>
     <div class="group">
       ${c.needs_human ? `<div class="item"><span class="l">Mark as handled</span><button class="p-light p-sm" onclick="clearHuman('${c.id}')">Done</button></div>` : ""}
       <div class="item"><span class="l">Bulk order</span><input type="checkbox" class="toggle" ${c.is_bulk ? "checked" : ""} onchange="toggleBulk('${c.id}', this.checked)"></div>
@@ -466,11 +484,31 @@ async function openChat(id) {
       <div class="btns"><button class="p-dark" style="flex:1" onclick="saveCustomer('${cu.id}','${c.id}')">Save</button></div></div>
 
     <div class="sec">Messages</div>
-    ${(msgs.data || []).slice().reverse().map((m) => `<div class="msg ${m.direction === "in" ? "m-in" : "m-out"}">${esc(m.text || "")}${m.media_type ? ` <i>[${esc(m.media_type)}]</i>` : ""}
+    ${(msgs.data || []).slice().reverse().map((m) => `<div class="msg ${m.direction === "in" ? "m-in" : "m-out"}">${esc(m.text || "")}${m.media_type === "unsupported" ? ` <i>[open WhatsApp app to see this message]</i>` : m.media_type ? ` <i>[${esc(m.media_type)}]</i>` : ""}
       <div class="m-meta">${m.sender === "bot" ? "Bot · " : m.sender === "customer" ? "" : "You · "}${when(m.created_at)}</div></div>`).join("") || `<p class="empty">No messages</p>`}
   `;
 }
-function closeSheet() { document.getElementById("sheet").classList.remove("on"); if (location.hash === "#Chats") loadChats(); }
+function closeSheet() {
+  CHAT_OPEN = null; CHAT_SEQ++;
+  document.getElementById("sheet").classList.remove("on");
+  document.body.classList.remove("chat-open");
+  window.scrollTo(0, CHAT_Y);
+  if (location.hash === "#Chats") loadChats();
+}
+function chatSig(msgs, d) { const m = (msgs || [])[0]; return (m ? m.created_at : "") + "|" + (d ? d.id : ""); }
+// open chat: show new messages / new suggested reply by itself (every 15 s, not while typing)
+setInterval(async () => {
+  if (!CHAT_OPEN || document.hidden) return;
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && document.getElementById("sheet").contains(a)) return;
+  const id = CHAT_OPEN;
+  const [m, d] = await Promise.all([
+    sb.from("wa_messages").select("created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(1),
+    sb.from("wa_drafts").select("id").eq("conversation_id", id).eq("status", "pending").order("created_at", { ascending: false }).limit(1),
+  ]);
+  if (id !== CHAT_OPEN || m.error || d.error) return;
+  if (chatSig(m.data, (d.data || [])[0]) !== CHAT_SIG) { const y = window.scrollY; await openChat(id, true); window.scrollTo(0, y); }
+}, 15000);
 async function setStatus(id, status, after) {
   const patch = { status }; if (status === "lost" || status === "bought") { patch.closed_at = new Date().toISOString(); patch.needs_human = false; }
   else patch.closed_at = null;
@@ -479,25 +517,25 @@ async function setStatus(id, status, after) {
 }
 async function toggleBulk(id, on) {
   const { error } = await sb.from("wa_conversations").update({ is_bulk: on }).eq("id", id);
-  if (error) return fail(error); toast(on ? "Marked as bulk order" : "Bulk mark removed"); openChat(id);
+  if (error) return fail(error); toast(on ? "Marked as bulk order" : "Bulk mark removed"); openChat(id, true);
 }
 async function clearHuman(id) {
   const { error } = await sb.from("wa_conversations").update({ needs_human: false }).eq("id", id);
-  if (error) return fail(error); openChat(id);
+  if (error) return fail(error); openChat(id, true);
 }
 async function addUnmet(convId) {
   const p = uProd.value.trim(); if (!p) return toast("Enter a product name");
   const { error } = await sb.rpc("wa_admin_mark_unmet", { p_conversation: convId, p_product: p, p_size: uSize.value, p_colour: uCol.value });
-  if (error) return fail(error); toast("Added to restock list"); openChat(convId);
+  if (error) return fail(error); toast("Added to restock list"); openChat(convId, true);
 }
 async function addOrder(convId) {
   const amt = parseFloat(oAmt.value); if (!(amt >= 0)) return toast("Enter the amount");
   const { error } = await sb.rpc("wa_admin_add_order", { p_conversation: convId, p_invoice: oInv.value, p_amount: amt, p_mode: oMode.value, p_utr: oUtr.value });
-  if (error) return fail(error); toast("Sale saved"); openChat(convId);
+  if (error) return fail(error); toast("Sale saved"); openChat(convId, true);
 }
 async function saveCustomer(cid, convId) {
   const { error } = await sb.from("wa_customers").update({ name: cName.value.trim() || null, city: cCity.value.trim() || null, notes: cNotes.value.trim() || null }).eq("id", cid);
-  if (error) return fail(error); toast("Saved"); openChat(convId);
+  if (error) return fail(error); toast("Saved"); openChat(convId, true);
 }
 
 // ---------- RESTOCK ----------
