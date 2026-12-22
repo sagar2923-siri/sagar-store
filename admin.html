@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=21" />
+  <link rel="stylesheet" href="admin.css?v=22" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -2633,6 +2633,7 @@ var qrcode = function() {
         <button type="button" onclick="goTab('customers')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">👥</span><span class="flex-1"><b class="block text-sm">Customers</b><span class="text-[11px] text-slate-500">Customer list, logins, call or WhatsApp</span></span><span>›</span></button>
         <button type="button" onclick="goTab('indiapost')" class="owner-only w-full flex items-center gap-3 p-4 text-left bg-orange-50/60"><span class="text-xl">📮</span><span class="flex-1"><b class="block text-sm">India Post</b><span class="text-[11px] text-slate-500">Book parcel • print label • track</span></span><span>›</span></button>
         <button type="button" onclick="location.href='whatsapp.html'" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">💬</span><span class="flex-1"><b class="block text-sm">WhatsApp Leads</b><span class="text-[11px] text-slate-500">Follow-ups, AI drafts, restock list, weekly report</span></span><span>›</span></button>
+        <button type="button" onclick="goTab('returns')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🔁</span><span class="flex-1"><b class="block text-sm">Returns & Exchanges <span id="retCount" class="text-rose-600"></span></b><span class="text-[11px] text-slate-500">Approve, receive parcel, refund or send new size</span></span><span>›</span></button>
         <button type="button" onclick="goTab('leftpay')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🕒</span><span class="flex-1"><b class="block text-sm">Left without paying <span id="leftPayCount" class="text-slate-400"></span></b><span class="text-[11px] text-slate-500">Customers who chose Pay Online but did not pay</span></span><span class="text-slate-300">›</span></button>
         <button type="button" onclick="goTab('alerts')" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🔔</span><span class="flex-1"><b class="block text-sm">Order Alerts</b><span class="text-[11px] text-slate-500">Ringtone + phone notification for new orders</span></span><span>›</span></button>
         <button type="button" onclick="goTab('profile')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">⚙️</span><span class="flex-1"><b class="block text-sm">Store Settings</b><span class="text-[11px] text-slate-500">COD fee, coupon, UPI, India Post, password</span></span><span>›</span></button>
@@ -2640,6 +2641,15 @@ var qrcode = function() {
         <button type="button" id="adminInstallRow" onclick="installAdminApp()" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">📲</span><span class="flex-1"><b class="block text-sm">Install Admin App</b><span class="text-[11px] text-slate-500">Open admin from your home screen like an app</span></span><span>›</span></button>
         <button type="button" onclick="adminLogout()" class="w-full flex items-center gap-3 p-4 text-left text-rose-600"><span class="text-xl">🚪</span><b class="flex-1 text-sm">Logout</b></button>
       </div>
+    </section>
+
+    <!-- TAB: RETURNS & EXCHANGES -->
+    <section id="tabReturns" class="hidden p-4 space-y-3">
+      <button type="button" onclick="goTab('more')" class="text-xs font-bold text-slate-500">‹ More</button>
+      <div class="flex items-center justify-between gap-2"><h2 class="text-base font-extrabold text-[#1b1f4b]">🔁 Returns & Exchanges</h2>
+        <button type="button" onclick="goTab('profile');document.getElementById('retSettings').scrollIntoView({block:'center'})" class="text-xs font-bold text-slate-600 bg-white border border-slate-200 rounded-xl px-3 py-2">⚙️ On / Off</button></div>
+      <div id="retPills" class="flex gap-2"></div>
+      <div id="retList" class="space-y-3"></div>
     </section>
 
     <!-- TAB: LEFT WITHOUT PAYING -->
@@ -3248,6 +3258,15 @@ var qrcode = function() {
           </div>
           <p class="text-[10px] text-slate-600">Tap Free or an amount, or type your own and tap Save fee. It changes on the website at once (top strip, checkout and the order total).</p>
         </div>
+        <div id="retSettings" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 space-y-2.5">
+          <p class="text-sm font-extrabold text-indigo-900">🔁 Return & Exchange</p>
+          <p id="rtNow" class="text-[11px] font-bold text-slate-700"></p>
+          <div class="flex items-center justify-between gap-2 bg-white rounded-xl p-2.5"><label class="flex items-center gap-2 text-sm font-extrabold"><input id="rtExc" type="checkbox" class="w-5 h-5 accent-indigo-600" /> Exchange (other size)</label><select id="rtExcDays" class="bg-white border border-slate-300 rounded-xl px-2 py-2 text-sm font-extrabold"><option value="3">3 days</option><option value="5">5 days</option><option value="7">7 days</option><option value="10">10 days</option><option value="15">15 days</option></select></div>
+          <div class="flex items-center justify-between gap-2 bg-white rounded-xl p-2.5"><label class="flex items-center gap-2 text-sm font-extrabold"><input id="rtRet" type="checkbox" class="w-5 h-5 accent-indigo-600" /> Return (money back)</label><select id="rtRetDays" class="bg-white border border-slate-300 rounded-xl px-2 py-2 text-sm font-extrabold"><option value="3">3 days</option><option value="5">5 days</option><option value="7">7 days</option><option value="10">10 days</option><option value="15">15 days</option></select></div>
+          <label class="block space-y-1"><span class="block text-[11px] font-bold text-slate-600">Address on the return label</span><textarea id="rtAddr" rows="4" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs"></textarea></label>
+          <button type="button" id="rtSave" onclick="saveReturns()" class="w-full bg-indigo-600 text-white font-extrabold py-2.5 rounded-xl text-sm">Save</button>
+          <p class="text-[10px] text-slate-600">Days are counted from delivery. Clearance products and products marked Exchange only get no money refund. Damaged or wrong items can always be reported within 48 hours.</p>
+        </div>
         <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <p class="text-sm font-extrabold text-rose-900">🎁 Buy more, save more</p>
@@ -3418,6 +3437,17 @@ var qrcode = function() {
         <button type="button" onclick="document.getElementById('rejectSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
       </div>
     </div>
+    <div id="retRejSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <p id="retRejTitle" class="text-base font-extrabold text-rose-700"></p>
+        <p class="text-[11px] text-slate-600">The customer sees this reason in My Orders.</p>
+        <div id="retRejReasons" class="space-y-1.5 text-sm"></div>
+        <input id="retRejOther" type="text" maxlength="200" placeholder="Or write another reason" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+        <button type="button" onclick="retRejSave()" class="w-full bg-rose-600 text-white font-extrabold py-3 rounded-xl text-sm">Save</button>
+        <button type="button" onclick="document.getElementById('retRejSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
+      </div>
+    </div>
+    <div id="retBig" class="hidden fixed inset-0 z-[90] bg-black/80 flex items-center justify-center p-4" onclick="this.classList.add('hidden')"><img alt="Photo from customer" class="max-w-full max-h-full" /></div>
     <div id="selfShipSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
       <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
         <p class="text-base font-extrabold text-[#1b1f4b]">🛵 Own delivery <span id="ssId" class="font-mono text-sm"></span></p>
@@ -3994,14 +4024,14 @@ var qrcode = function() {
     }
 
     function goTab(t) {
-      if (isStaff() && ["home", "customers", "design", "website", "reports", "profile", "accounts", "staff", "indiapost", "leftpay"].indexOf(t) !== -1) t = staffHomeTab();
+      if (isStaff() && ["home", "customers", "design", "website", "reports", "profile", "accounts", "staff", "indiapost", "leftpay", "returns"].indexOf(t) !== -1) t = staffHomeTab();
       if (isStaff() && t === "orders" && myRole.orders === "off") t = staffHomeTab();
       if (isStaff() && t === "catalog" && myRole.products === "off") t = staffHomeTab();
-      ["home", "orders", "catalog", "customers", "more", "website", "reports", "design", "profile", "accounts", "staff", "alerts", "indiapost", "leftpay"].forEach(function(x) {
+      ["home", "orders", "catalog", "customers", "more", "website", "reports", "design", "profile", "accounts", "staff", "alerts", "indiapost", "leftpay", "returns"].forEach(function(x) {
         const sec = document.getElementById("tab" + x.charAt(0).toUpperCase() + x.slice(1));
         if (sec) sec.classList.toggle("hidden", x !== t);
       });
-      const navKey = (t === "design" || t === "website") ? "website" : (["profile", "accounts", "staff", "alerts", "indiapost", "reports", "customers", "leftpay"].indexOf(t) !== -1 ? "more" : t);
+      const navKey = (t === "design" || t === "website") ? "website" : (["profile", "accounts", "staff", "alerts", "indiapost", "reports", "customers", "leftpay", "returns"].indexOf(t) !== -1 ? "more" : t);
       ["home", "orders", "catalog", "website", "more"].forEach(function(x) {
         const btn = document.getElementById("b" + x.charAt(0).toUpperCase() + x.slice(1));
         if (btn) btn.className = "relative flex-1 flex flex-col items-center py-1 " + (x === navKey ? "text-[#ff5722]" : "text-slate-500");
@@ -4014,6 +4044,7 @@ var qrcode = function() {
       if (t === "accounts") renderAccounts();
       if (t === "staff") loadStaff();
       if (t === "alerts") loadAlerts();
+      if (t === "returns") { renderReturns(); loadReturns(); }
       if (t === "indiapost") { renderIndiaPost(); ipCheckConn(false); ipLoadSecretState(); }
       window.scrollTo({ top: 0 });
     }
@@ -4749,7 +4780,7 @@ var qrcode = function() {
           sRes.data = settingsData;
           document.getElementById("sName").value = sRes.data.store_name || "SAGAR GARMENTS";
           setCodFeeUi(Number(sRes.data.cod_fee ?? 99));
-          try { setBulkOfferUi(); } catch (e) {}
+          try { setBulkOfferUi(); setReturnsUi(); } catch (e) {}
           document.getElementById("sWa").value = sRes.data.whatsapp_no || "919740403332";
           document.getElementById("sCouponCode").value = sRes.data.coupon_code || "WELCOME5";
           document.getElementById("sCouponPct").value = sRes.data.coupon_percent ?? 5;
@@ -4775,6 +4806,7 @@ var qrcode = function() {
       } catch (e) {
         console.error(e);
       }
+      await loadReturns();
       renderDashboard();
       renderOrders();
       renderCatalog();
@@ -5873,6 +5905,8 @@ var qrcode = function() {
             }).join("") : `<div class="flex items-center justify-between gap-2"><div class="text-xs font-extrabold text-slate-800">Total stock</div>${stepper(-1, p.stock)}</div>`}
             <button type="button" onclick="toggleClearance('${pid}')" class="prod-edit w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-extrabold border ${isClearanceId(p.id) ? "bg-rose-600 text-white border-rose-600" : "bg-white text-rose-700 border-rose-300"}">
               <span>🔥 Clearance sale${isClearanceId(p.id) ? " • ON" : ""}</span><span>${isClearanceId(p.id) ? "Tap to remove" : "Tap to add"}</span></button>
+            ${isClearanceId(p.id) ? `<p class="text-[10px] text-slate-500">Clearance: exchange only, no money refund.</p>` : `<button type="button" onclick="toggleExchangeOnly('${pid}')" class="prod-edit w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-extrabold border ${isExchangeOnly(p.id) ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-indigo-700 border-indigo-300"}">
+              <span>🔁 Exchange only (no refund)${isExchangeOnly(p.id) ? " • ON" : ""}</span><span>${isExchangeOnly(p.id) ? "Tap to remove" : "Tap to add"}</span></button>`}
             <div class="flex items-center justify-between pt-1">
               <span id="saved-${pid}" class="text-[11px] font-bold text-emerald-700"></span>
               <div class="flex gap-1.5">
@@ -6260,6 +6294,11 @@ var qrcode = function() {
       const codGot = cod.filter(function(o) { return o.status === "Delivered"; });
       const onlAmt = sum(onl), fee = Math.round(onlAmt * RZP_FEE);
       const refund = list.filter(function(o) { return isClosed(o) && o.payment_verified && o.payment_method !== "COD"; });
+      // Money given back in this period (by the day the return was finished or the postage was paid)
+      const inR = function(d) { return d && new Date(d) >= r.s && (!r.e || new Date(d) < r.e); };
+      const retMoney = returnsList.reduce(function(t, x) {
+        return t + (x.status === "Done" && x.kind === "return" && x.refund_status !== "failed" && inR(x.closed_at) ? Number(x.refund_amount || 0) : 0) + (inR(x.post_paid_at) ? Number(x.post_amount || 0) : 0);
+      }, 0);
       const tile = function(cls, title, big, small) { return `<div class="${cls} rounded-2xl p-3"><div class="text-[11px] font-bold opacity-80">${title}</div><div class="text-lg font-extrabold">${big}</div><div class="text-[10px] opacity-80">${small}</div></div>`; };
       document.getElementById("accSummary").innerHTML = `
         <div class="bg-[#1b1f4b] text-white rounded-2xl p-4"><div class="text-[11px] font-bold text-slate-300">Total sales • ${escHtml(r.label)}</div><div class="text-2xl font-extrabold">${rupees(sum(sales))}</div><div class="text-[11px] text-slate-300">${sales.length} order(s) • cancelled / unpaid not counted</div></div>
@@ -6271,6 +6310,7 @@ var qrcode = function() {
         </div>
         <div class="bg-white rounded-2xl p-3 border border-slate-100 text-xs space-y-1">
           <div class="flex justify-between"><span>Money received now (Online after fee + QR + COD collected)</span><b class="text-emerald-700">${rupees(onlAmt - fee + sum(qr) + sum(codGot))}</b></div>
+          ${retMoney ? `<div class="flex justify-between text-rose-700"><span>↩ Given back for returns and postage</span><b>− ${rupees(retMoney)}</b></div>` : ""}
           ${refund.length ? `<div class="flex justify-between text-rose-700"><span>⚠️ Paid but cancelled – check refund</span><b>${refund.length} • ${rupees(sum(refund))}</b></div>` : ""}
           <div class="text-[10px] text-slate-400">Razorpay fee is an estimate (≈2% + GST). Exact fee is in your Razorpay settlement report.</div>
         </div>`;
@@ -6410,7 +6450,8 @@ var qrcode = function() {
       const refundTodo = orders.filter(function(o) { return o.status === "Cancelled" && (o.refund_status === "failed" || o.refund_status === "manual"); });
       const todo = [
         { n: needPayCheck.length, icon: "💰", title: "Check UPI payments", hint: "Check your bank app, then tap \"Payment received\"", filter: "Pending Payment", color: "amber" },
-        { n: refundTodo.length, icon: "↩", title: "Money to return", hint: "Refund failed or paid by UPI. Open and finish it", filter: "Closed", color: "rose" }
+        { n: refundTodo.length, icon: "↩", title: "Money to return", hint: "Refund failed or paid by UPI. Open and finish it", filter: "Closed", color: "rose" },
+        { n: returnsList.filter(retIsTodo).length, icon: "🔁", title: "Returns & Exchanges", hint: "Approve, check the parcel or send money", tab: "returns", color: "rose" }
       ];
       const COLORS = { amber: "bg-amber-50 border-amber-200 text-amber-900", rose: "bg-rose-50 border-rose-200 text-rose-900" };
       const anyTodo = todo.some(function(t) { return t.n > 0; });
@@ -6427,7 +6468,7 @@ var qrcode = function() {
       document.getElementById("homeTodayLine").textContent = todayAll.filter(function(o) { return !isClosed(o); }).length + " orders" + (todaySales.length ? " • Online " + rupees(sumOf(todaySales) - sumOf(codT)) + " • COD " + rupees(sumOf(codT)) : "");
       document.getElementById("dashTodoWrap").classList.toggle("hidden", !anyTodo);
       document.getElementById("dashTodo").innerHTML = todo.filter(function(t) { return t.n > 0; }).map(function(t) {
-        return `<button type="button" onclick="goTab('orders');setOrderFilter('${t.filter}')" class="w-full text-left flex items-center gap-3 p-3 rounded-2xl border ${COLORS[t.color]}">
+        return `<button type="button" onclick="${t.tab ? `goTab('${t.tab}')` : `goTab('orders');setOrderFilter('${t.filter}')`}" class="w-full text-left flex items-center gap-3 p-3 rounded-2xl border ${COLORS[t.color]}">
           <span class="text-2xl">${t.icon}</span>
           <span class="flex-1 min-w-0"><span class="block text-sm font-extrabold">${t.title}</span><span class="block text-[11px] opacity-80">${t.hint}</span></span>
           <span class="text-xl font-extrabold">${t.n}</span><span class="text-lg">›</span>
@@ -6616,6 +6657,192 @@ var qrcode = function() {
       window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg), "_blank");
       await refreshAll();
     }
+    // =========================================================
+    // RETURNS & EXCHANGES
+    // =========================================================
+    let returnsList = [];
+    let returnsReady = false;
+    let retView = "todo";
+    const RET_REASONS = { size: "Size does not fit", dislike: "Did not like it", damaged: "⚠️ Damaged", wrong: "⚠️ Wrong item / size sent" };
+    const RET_ADDRESS = "SAGAR GARMENTS\nCTS NO.1814, KRISHIK SAMAJ COMPLEX\nBELAGAVI, KARNATAKA - 590003\nMobile: 9740403332";
+    async function loadReturns() {
+      if (!sb || isStaff()) return;
+      const { data, error } = await sb.from("sg_returns").select("*").order("created_at", { ascending: false }).limit(300);
+      returnsReady = !error; returnsList = error ? [] : (data || []);
+      renderReturns();
+    }
+    function retNeedsPostage(r) { return r.shop_pays_post && Number(r.post_amount) > 0 && !r.post_paid_at && ["Received", "Done"].indexOf(r.status) !== -1; }
+    function retIsTodo(r) { return ["Requested", "Received"].indexOf(r.status) !== -1 || r.refund_status === "failed" || retNeedsPostage(r); }
+    function retInView(r, v) {
+      if (v === "todo") return retIsTodo(r);
+      if (v === "wait") return r.status === "Approved" || r.status === "Sent";
+      return !retIsTodo(r) && ["Done", "Rejected", "Cancelled"].indexOf(r.status) !== -1;
+    }
+    function setRetView(v) { retView = v; renderReturns(); }
+    function renderReturns() {
+      const box = document.getElementById("retList"); if (!box) return;
+      const n = function(v) { return returnsList.filter(function(r) { return retInView(r, v); }).length; };
+      const todo = n("todo");
+      document.getElementById("retCount").textContent = todo ? "(" + todo + ")" : "";
+      document.getElementById("retPills").innerHTML = [["todo", "To do"], ["wait", "Waiting for parcel"], ["done", "Finished"]].map(function(x) {
+        return `<button type="button" onclick="setRetView('${x[0]}')" class="flex-1 py-2 rounded-xl text-xs font-extrabold ${retView === x[0] ? "bg-[#1b1f4b] text-white" : "bg-white border border-slate-200 text-slate-600"}">${x[1]} ${n(x[0]) || ""}</button>`;
+      }).join("");
+      if (!returnsReady) { box.innerHTML = `<p class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs font-bold text-amber-900">Not set up yet. The database step (returns.sql) must be run once.</p>`; return; }
+      const list = returnsList.filter(function(r) { return retInView(r, retView); });
+      box.innerHTML = list.length ? list.map(retCard).join("") : `<p class="text-xs text-slate-400 text-center py-8">${retView === "todo" ? "Nothing to do 👍" : "Nothing here"}</p>`;
+    }
+    function retWaText(r) {
+      const ret = r.kind === "return", item = (r.item && r.item.name) || "your item", hi = "Hello " + (r.customer_name || "") + ",\n";
+      const word = ret ? "return" : "exchange";
+      if (r.status === "Approved") return hi + "Your " + word + " request *" + r.id + "* (" + item + ") is approved. ✅\n\n1. Open My Orders on sagargarments.in and tap *See label*.\n2. Stick our label on the parcel. No printer? Write the address and *" + r.id + "* on paper.\n3. Please hand the parcel in at your nearest India Post office yourself.\n4. Then tap *I posted it* in My Orders.\n\nOur address:\n" + retAddress() + (r.shop_pays_post ? "\n\nKeep the receipt. We pay the postage back to your UPI." : "") + "\n\nThank you, Sagar Garments";
+      if (r.status === "Rejected") return hi + "Sorry, we could not accept your " + word + " request *" + r.id + "* (" + item + ").\nReason: " + (r.shop_note || "") + "\n\nSagar Garments";
+      if (r.status === "Received") return hi + "Your parcel for " + word + " *" + r.id + "* has reached us. We are checking it now." + (ret ? " Your money will be sent within 7 to 10 days." : " We will send the new size soon.") + "\n\nSagar Garments";
+      if (r.status === "Done" && ret) return hi + "Your refund of ₹" + Number(r.refund_amount) + " for *" + r.id + "* is sent. ✅\n\nThank you, Sagar Garments";
+      if (r.status === "Done") return hi + "Your new size (" + (r.new_variant || "") + ") is sent. ✅\nIndia Post tracking: *" + (r.new_tracking || "") + "*\n\nThank you, Sagar Garments";
+      return hi + "About your " + word + " request *" + r.id + "*: ";
+    }
+    function retAddress() { return (designNow().returns && designNow().returns.address) || RET_ADDRESS; }
+    function retCard(r) {
+      const ret = r.kind === "return", id = escHtml(r.id), it = r.item || {}, amt = rupees(r.refund_amount);
+      const B = "w-full font-extrabold py-2.5 rounded-xl text-xs ", go = B + "bg-emerald-600 text-white", no = B + "bg-white border border-rose-300 text-rose-700", plain = B + "bg-white border border-slate-300 text-slate-700";
+      const lateBy = r.received_at ? new Date(+new Date(r.received_at) + 10 * 864e5) : null;
+      const STATE = { Requested: "New request", Approved: "Approved. Customer has not posted it yet", Sent: "Parcel is coming" + (r.post_tracking ? " • " + r.post_tracking : ""), Received: "Parcel is here. Check the item", Done: ret ? "Finished • refund " + ({ processed: "sent", pending: "started", manual: "paid by UPI", failed: "FAILED" }[r.refund_status] || "") : "Finished • new size sent", Rejected: "Not accepted • " + (r.shop_note || ""), Cancelled: "Cancelled by customer" };
+      let act = "";
+      if (r.status === "Requested") act = `<div class="grid grid-cols-2 gap-2"><button type="button" onclick="retReject('${id}')" class="${no}">✕ Reject</button><button type="button" onclick="retApprove('${id}')" class="${go}">✓ Approve</button></div>`;
+      if (r.status === "Approved" || r.status === "Sent") act = `<button type="button" onclick="retReceived('${id}')" class="${go}">📦 Parcel received</button>` + (r.status === "Approved" ? `<button type="button" onclick="retReject('${id}')" class="${no}">✕ Close (parcel never came)</button>` : "");
+      if (r.status === "Received") {
+        const good = r.reason !== "damaged";
+        act = `<label class="flex items-center gap-2 bg-slate-50 rounded-xl p-2.5 text-xs font-bold"><input type="checkbox" id="retStock-${id}" ${good ? "checked" : ""} class="w-5 h-5 accent-emerald-600" /> Item is good. Add it back to stock</label>` +
+          (ret ? (r.pay_method === "ONLINE"
+            ? `<button type="button" onclick="retRefund('${id}')" class="${go}">💸 Refund ${amt} (Razorpay)</button>`
+            : `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs">COD order. Send <b>${amt}</b> to UPI <b class="select-all">${escHtml(r.upi_id || "")}</b> <button type="button" onclick="retCopy('${id}')" class="underline font-bold ml-1">Copy</button></div><button type="button" onclick="retManual('${id}')" class="${go}">✓ I sent ${amt} by UPI</button>`)
+          : `<button type="button" onclick="retCopyAddr('${id}')" class="${plain}">📋 Copy customer address</button>
+             <input id="retTrk-${id}" type="text" placeholder="Tracking number of the new parcel" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm uppercase" />
+             <button type="button" onclick="retShipNew('${id}')" class="${go}">🚚 New size sent</button>`) +
+          `<button type="button" onclick="retNotOk('${id}')" class="${no}">✕ Item is not OK (used / washed)</button>`;
+      }
+      if (r.status === "Done" && r.refund_status === "failed") act = `<p class="text-[11px] font-bold text-rose-700">⚠️ Refund failed: ${escHtml(r.refund_note || "")}</p><button type="button" onclick="retRefund('${id}', true)" class="${go}">↻ Retry refund ${amt}</button>`;
+      if (retNeedsPostage(r)) act += `<div class="bg-sky-50 border border-sky-200 rounded-xl p-2.5 text-xs space-y-2"><p>📮 Pay back postage <b>${rupees(r.post_amount)}</b> to UPI <b class="select-all">${escHtml(r.upi_id || "")}</b> <button type="button" onclick="retCopy('${id}')" class="underline font-bold ml-1">Copy</button></p><button type="button" onclick="retDo('${id}', 'postage_paid', null, null, 'Postage saved as paid')" class="${plain}">✓ I paid the postage</button></div>`;
+      const pics = r.photo_count > 0 || r.post_amount;
+      return `<div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2"><span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${ret ? "bg-rose-100 text-rose-800" : "bg-indigo-100 text-indigo-800"}">${ret ? "↩ RETURN • " + amt : "🔁 EXCHANGE"}</span><span class="text-[10px] text-slate-400 font-mono">${id}</span></div>
+        <p class="text-xs font-extrabold text-slate-700">${escHtml(STATE[r.status] || r.status)}</p>
+        <div class="flex gap-3">${it.img ? `<img src="${escHtml(it.img)}" alt="" class="w-14 h-16 object-cover rounded-lg bg-slate-100" />` : ""}<div class="min-w-0 text-xs space-y-0.5"><p class="font-extrabold text-sm">${escHtml(it.name || "")}</p>
+          <p>${escHtml(it.variant || "")} × ${Number(r.qty)}${ret ? "" : ` → <b class="text-indigo-700">${escHtml(r.new_variant || "")}</b>`}</p>
+          <p class="text-slate-600">${RET_REASONS[r.reason] || ""}${r.note ? ": " + escHtml(r.note) : ""}</p></div></div>
+        <p class="text-[11px] text-slate-500">${escHtml(r.customer_name || "")} • ${escHtml(String(r.phone || "").slice(-10))} • ${escHtml(r.order_id)}</p>
+        ${ret && r.status === "Received" && lateBy ? `<p class="text-[11px] font-bold ${lateBy < new Date() ? "text-rose-700" : "text-slate-600"}">Send the money before ${lateBy.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</p>` : ""}
+        ${pics ? `<div id="retPics-${id}"><button type="button" onclick="retPhotos('${id}')" class="text-xs font-bold underline">🖼 See photos</button></div>` : ""}
+        ${act}
+        ${r.status === "Cancelled" ? "" : `<a href="https://wa.me/${waPhone(r.phone)}?text=${encodeURIComponent(retWaText(r))}" target="_blank" rel="noopener" class="block text-center bg-emerald-50 text-emerald-800 border border-emerald-200 font-extrabold py-2.5 rounded-xl text-xs">💬 Tell customer on WhatsApp</a>`}
+      </div>`;
+    }
+    function retFind(id) { return returnsList.find(function(r) { return r.id === id; }); }
+    let retBusy = false;
+    async function retDo(id, what, note, restock, done) {
+      if (retBusy) return false;
+      retBusy = true;
+      try {
+        const { data, error } = await sb.rpc("sg_return_admin", { p_id: id, p_do: what, p_note: note || null, p_restock: restock !== false && restock !== null });
+        if (error || !data || !data.ok) { alert("❌ " + ((data && data.message) || (error && error.message) || "Could not save.")); await loadReturns(); return false; }
+        toastMsg("✅ " + done);
+      } finally { retBusy = false; }
+      await refreshAll();
+      return true;
+    }
+    function retStock(id) { const c = document.getElementById("retStock-" + id); return !!(c && c.checked); }
+    async function retApprove(id) {
+      const r = retFind(id); if (!r) return;
+      const ok = await askSheet(r.kind === "return" ? "The customer gets our label and posts the parcel. You refund " + rupees(r.refund_amount) + " only after you receive and check it." : "One " + (r.new_variant || "item") + " is kept for this customer. The customer gets our label and posts the parcel.", { title: "Approve this " + r.kind + "?", ok: "✓ Approve" });
+      if (ok && await retDo(id, "approve", null, null, "Approved. Tell the customer on WhatsApp")) setRetView("wait");
+    }
+    async function retReceived(id) {
+      if (await askSheet("Tap Yes only when the parcel is in your hands.", { title: "Parcel received?", ok: "Yes, received" }) && await retDo(id, "received", null, null, "Now check the item")) setRetView("todo");
+    }
+    let retRejId = null, retRejDo = "reject";
+    function retReasonSheet(id, what, title, reasons) {
+      retRejId = id; retRejDo = what;
+      document.getElementById("retRejTitle").textContent = title;
+      document.getElementById("retRejReasons").innerHTML = reasons.map(function(x, i) { return `<label class="flex items-center gap-2 border border-slate-200 rounded-xl px-3 py-2.5"><input type="radio" name="retR" value="${escHtml(x)}" ${i ? "" : "checked"} class="w-4 h-4" /> ${escHtml(x)}</label>`; }).join("");
+      document.getElementById("retRejOther").value = "";
+      document.getElementById("retRejSheet").classList.remove("hidden");
+    }
+    function retReject(id) {
+      const r = retFind(id);
+      if (r && r.status === "Approved") return retReasonSheet(id, "reject", "Close this request?", ["Parcel was not sent", "Customer changed their mind"]);
+      retReasonSheet(id, "reject", "Reject this request?", ["The size you want is sold out", "Photo does not show a problem", "Item was used or washed"]);
+    }
+    function retNotOk(id) { retReasonSheet(id, "not_ok", "Item is not OK?", ["Item was used or washed", "Tags are missing", "Different item came back"]); }
+    async function retRejSave() {
+      const other = document.getElementById("retRejOther").value.trim(), pick = document.querySelector("input[name=retR]:checked");
+      document.getElementById("retRejSheet").classList.add("hidden");
+      await retDo(retRejId, retRejDo, other || (pick && pick.value), null, "Saved. Tell the customer on WhatsApp");
+    }
+    async function retShipNew(id) {
+      const t = document.getElementById("retTrk-" + id).value.replace(/\s/g, "").toUpperCase();
+      if (t.length < 5) return alert("Enter the tracking number of the new parcel.");
+      await retDo(id, "ship_new", t, retStock(id), "New size sent. Tell the customer on WhatsApp");
+    }
+    async function retManual(id) {
+      const r = retFind(id);
+      if (await askSheet("Tap Yes only after you sent " + rupees(r.refund_amount) + " to " + (r.upi_id || "the customer") + ".", { title: "Money sent?", ok: "Yes, I sent it" })) await retDo(id, "refund_manual", null, retStock(id), "Refund saved");
+    }
+    async function retRefund(id, retry) {
+      const r = retFind(id);
+      if (retBusy || !r) return;
+      const stock = retry ? false : retStock(id);
+      if (!(await askSheet("Razorpay sends " + rupees(r.refund_amount) + " back to " + (r.customer_name || "the customer") + ". This cannot be undone.", { title: "Refund " + rupees(r.refund_amount) + "?", ok: "💸 Yes, refund" }))) return;
+      retBusy = true;
+      try {
+        toastMsg("⏳ Sending refund…");
+        const x = await payFnAdmin({ action: "return_refund", return_id: id, restock: stock });
+        if (!x.ok) alert("❌ " + (x.message || "Could not refund."));
+        else if (x.refund === "failed") alert("⚠️ Refund failed: " + (x.message || "") + "\nTap Retry refund later.");
+        else toastMsg("✅ Refund " + (x.refund === "processed" ? "sent" : "started"));
+      } finally { retBusy = false; }
+      await refreshAll();
+    }
+    function retClip(text) { if (navigator.clipboard) navigator.clipboard.writeText(text).then(function() { toastMsg("📋 Copied"); }, function() { alert(text); }); else alert(text); }
+    function retCopy(id) { retClip(retFind(id).upi_id || ""); }
+    function retCopyAddr(id) {
+      const r = retFind(id), o = orders.find(function(x) { return x.id === r.order_id; });
+      if (!o) return alert("Order not found.");
+      retClip([o.customer_name, o.address, [o.city, o.state].filter(Boolean).join(", ") + " - " + (o.pincode || ""), "Mobile: " + String(o.phone || "").slice(-10)].filter(Boolean).join("\n"));
+    }
+    async function retPhotos(id) {
+      const box = document.getElementById("retPics-" + id); box.innerHTML = `<p class="text-xs text-slate-400">Loading…</p>`;
+      const { data, error } = await sb.from("sg_return_photos").select("kind,data").eq("return_id", id).order("id");
+      box.innerHTML = error || !data || !data.length ? `<p class="text-xs text-slate-400">No photos.</p>` : `<div class="flex gap-2 overflow-x-auto">${data.map(function(p) { return `<a href="#" onclick="event.preventDefault();retBig(this)" class="shrink-0"><img src="${escHtml(p.data)}" alt="" class="h-28 rounded-lg border border-slate-200" /><span class="block text-[10px] text-slate-500 text-center">${p.kind === "receipt" ? "Receipt" : "Item"}</span></a>`; }).join("")}</div>`;
+    }
+    function retBig(a) { const b = document.getElementById("retBig"); b.firstElementChild.src = a.querySelector("img").src; b.classList.remove("hidden"); }
+
+    // Settings card (kept in design_json.returns; the server reads the same)
+    function setReturnsUi() {
+      const c = designNow().returns || {};
+      document.getElementById("rtRet").checked = !!c.ret_on; document.getElementById("rtExc").checked = !!c.exc_on;
+      document.getElementById("rtRetDays").value = String(c.ret_days || 7); document.getElementById("rtExcDays").value = String(c.exc_days || 7);
+      document.getElementById("rtAddr").value = c.address || RET_ADDRESS;
+      document.getElementById("rtNow").textContent = "Now on the website: Exchange " + (c.exc_on ? "ON (" + (c.exc_days || 7) + " days)" : "OFF") + " • Return " + (c.ret_on ? "ON (" + (c.ret_days || 7) + " days)" : "OFF");
+    }
+    async function saveReturns() {
+      if (!sb) return;
+      if (!returnsReady) return alert("❌ Not set up yet. The database step (returns.sql) must be run once.");
+      const v = function(i) { return document.getElementById(i); };
+      const btn = v("rtSave"); btn.disabled = true; btn.textContent = "⏳ Saving…";
+      const ok = await patchDesign({ returns: { ret_on: v("rtRet").checked, ret_days: Number(v("rtRetDays").value), exc_on: v("rtExc").checked, exc_days: Number(v("rtExcDays").value), address: v("rtAddr").value.trim() || RET_ADDRESS } });
+      btn.disabled = false; btn.textContent = "Save";
+      if (ok) { setReturnsUi(); toastMsg("✅ Saved. It is changed on the website"); }
+    }
+    function isExchangeOnly(id) { const c = designNow().exchange_only; return Array.isArray(c) && c.map(String).indexOf(String(id)) !== -1; }
+    async function toggleExchangeOnly(id) {
+      if (!sb) return;
+      const { data } = await sb.from("sg_settings").select("design_json").eq("id", 1).single();
+      const cur = Array.isArray(data && data.design_json && data.design_json.exchange_only) ? data.design_json.exchange_only.map(String) : [];
+      const on = cur.indexOf(String(id)) === -1;
+      if (!await patchDesign({ exchange_only: on ? cur.concat([String(id)]) : cur.filter(function(x) { return x !== String(id); }) })) return;
+      renderCatalog(); toastMsg(on ? "🔁 Exchange only. No money refund" : "Removed. Normal rules apply");
+    }
+
     async function payFnAdmin(body) {
       const { data, error } = await sb.functions.invoke("sg-pay", { body: body });
       if (error) {
