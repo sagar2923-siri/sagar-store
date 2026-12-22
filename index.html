@@ -51,7 +51,7 @@
   <meta property="og:image" content="https://gfvyasgyceysfprvxysj.supabase.co/storage/v1/object/public/sg-media/logo/1796780544552_vhu9sm.jpg" />
   <link rel="dns-prefetch" href="//gfvyasgyceysfprvxysj.supabase.co">
   <link rel="preconnect" href="https://gfvyasgyceysfprvxysj.supabase.co" crossorigin>
-  <link rel="stylesheet" href="store.css?v=19" />
+  <link rel="stylesheet" href="store.css?v=20" />
   <!-- Device fonts avoid blocking first paint on external font downloads. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2781,6 +2781,13 @@ var qrcode = function() {
       <button type="button" id="askNo" class="w-full border border-neutral-300 text-neutral-800 font-bold py-2.5 rounded-full text-sm"></button>
     </div>
   </div>
+  <!-- RETURN / EXCHANGE SHEET -->
+  <div id="rxSheet" class="fixed inset-0 bg-black/60 z-[70] hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this)rxClose()">
+    <div class="relative bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 pb-6 max-h-[90vh] overflow-y-auto">
+      <button type="button" onclick="rxClose()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-neutral-100 text-xl leading-none" aria-label="Close">×</button>
+      <div id="rxBody" class="space-y-4"></div>
+    </div>
+  </div>
   <div id="sizeChartSheet" class="fixed inset-0 bg-black/60 z-[60] hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this)closeSizeChart()">
     <div class="relative bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-4 pb-5 space-y-3 max-h-[85vh] overflow-y-auto">
       <button type="button" onclick="closeSizeChart()" class="absolute top-2 right-2 w-9 h-9 rounded-full bg-neutral-100 text-xl leading-none" aria-label="Close">×</button>
@@ -3348,10 +3355,11 @@ var qrcode = function() {
       const { data: sessionData } = await sb.auth.getSession();
       const phone = sessionData?.session?.user?.phone;
       if (!phone) return;
-      let { data, error } = await sb.from("sg_orders").select("id,total_amount,payment_method,payment_verified,status,items,created_at,tracking_id,accepted_at,refund_status,refund_amount,cancel_reason,delivery_mode,delivery_name,delivery_phone,shipped_at,delivered_at").eq("phone", phone.replace(/\D/g, "").slice(-10)).order("created_at", { ascending: false }).limit(30);
+      let { data, error } = await sb.from("sg_orders").select("id,total_amount,payment_method,payment_verified,status,items,created_at,tracking_id,accepted_at,refund_status,refund_amount,cancel_reason,delivery_mode,delivery_name,delivery_phone,shipped_at,delivered_at,items_json").eq("phone", phone.replace(/\D/g, "").slice(-10)).order("created_at", { ascending: false }).limit(30);
       if (error) { document.getElementById("myOrdersList").innerHTML = '<p class="text-sm text-red-600">Unable to load orders. Please try again.</p>'; return; }
       data = (data || []).filter(function(o) { return !(o.payment_method === "ONLINE" && !o.payment_verified); });
-      store("sg_my_orders", (data || []).map(o => ({ id:o.id,total:o.total_amount,pay:o.payment_method,paid:!!o.payment_verified,status:o.status,items:o.items,tracking:o.tracking_id||"",accepted:!!o.accepted_at,refund:o.refund_status||"",refundAmt:o.refund_amount,reason:o.cancel_reason||"",dMode:o.delivery_mode||"",dName:o.delivery_name||"",dPhone:o.delivery_phone||"",createdAt:o.created_at,acceptedAt:o.accepted_at,shippedAt:o.shipped_at,deliveredAt:o.delivered_at,date:o.created_at ? new Date(o.created_at).toLocaleDateString("en-IN") : "" })));
+      store("sg_my_orders", (data || []).map(o => ({ id:o.id,total:o.total_amount,pay:o.payment_method,paid:!!o.payment_verified,status:o.status,items:o.items,tracking:o.tracking_id||"",accepted:!!o.accepted_at,refund:o.refund_status||"",refundAmt:o.refund_amount,reason:o.cancel_reason||"",dMode:o.delivery_mode||"",dName:o.delivery_name||"",dPhone:o.delivery_phone||"",createdAt:o.created_at,acceptedAt:o.accepted_at,shippedAt:o.shipped_at,deliveredAt:o.delivered_at,lines:o.status === "Delivered" && Array.isArray(o.items_json) ? o.items_json : [],date:o.created_at ? new Date(o.created_at).toLocaleDateString("en-IN") : "" })));
+      await loadMyReturns();
       renderMyPage();
     }
     async function openProfileOrders() {
@@ -3626,6 +3634,7 @@ var qrcode = function() {
           <div>${escHtml(o.items)}</div>
           ${myOrderSteps(o)}
           ${myOrderExtra(o)}
+          ${rxOrderHtml(o)}
           <button type="button" onclick="checkMyOrder('${escHtml(o.id)}', this)" class="font-bold underline underline-offset-4 py-1">${t("checkStatus")}</button>
           <div></div>
         </div>`;
@@ -3713,6 +3722,251 @@ var qrcode = function() {
       else if (res.refund === "failed") alert("✅ Order cancelled.\n\nThe refund could not start right now. The shop will send it again soon.");
       else if (res.refund === "manual") alert("✅ Order cancelled.\n\nThe shop will send ₹" + Number(res.amount) + " back to your UPI.");
       else alert("✅ Order cancelled.");
+      await loadCustomerOrders();
+    }
+
+    // =========================================================
+    // RETURN (money back) and EXCHANGE (other size)
+    // On/Off and days come from the admin (design_json.returns). The server checks every rule again.
+    // =========================================================
+    let myReturns = [];
+    let rx = null;
+    const RX_REASONS = { size: "Size does not fit", dislike: "I did not like it", damaged: "Item is damaged", wrong: "Wrong item or size was sent" };
+    async function loadMyReturns() {
+      const { data, error } = await sb.from("sg_returns").select("*").order("created_at", { ascending: false }).limit(50);
+      myReturns = error ? [] : (data || []);
+    }
+    function rxCfg() { const c = designCfg().returns; return (c && typeof c === "object") ? c : null; }
+    function rxDays(n) { return Math.min(30, Math.max(1, Number(n) || 7)); }
+    function rxShop() { return rxCfg()?.address || "SAGAR GARMENTS\nCTS NO.1814, KRISHIK SAMAJ COMPLEX\nBELAGAVI, KARNATAKA - 590003\nMobile: 9740403332"; }
+    function rxDate(d) { return new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); }
+    function rxVariants(it) {
+      const p = allProducts.find(function(x) { return String(x.id) === String(it.id); });
+      const vars = p ? parseArr(p.variants_json, []) : [];
+      const same = function(v) { return String(v.sku || "").toLowerCase() === String(it.sku || "").toLowerCase(); };
+      const mine = vars.find(same);
+      const price = function(v) { return Number(v.price || p.price || 0); };
+      return {
+        p: p, mine: mine,
+        left: mine ? Number(mine.stock || 0) : (p && !vars.length ? Number(p.stock || 0) : 0),
+        sizes: vars.filter(function(v) { return !mine || String(v.color || "") === String(mine.color || ""); }).map(function(v) {
+          return { sku: v.sku, size: v.size, own: v === mine, stock: Number(v.stock || 0), ok: !mine || price(v) === price(mine) };
+        })
+      };
+    }
+    // What the customer may ask for this item now: { exchange: [reasons], return: [reasons] }
+    function rxOptions(o, idx) {
+      const c = rxCfg(), it = o.lines[idx], out = { exchange: [], return: [], offer: false };
+      if (!c || !o.deliveredAt) return out;
+      const age = Date.now() - new Date(o.deliveredAt).getTime(), day = 864e5;
+      const d = designCfg();
+      out.offer = [].concat(d.clearance || [], d.exchange_only || []).map(String).indexOf(String(it.id)) !== -1;
+      if (c.exc_on && age < rxDays(c.exc_days) * day) out.exchange.push("size");
+      if (c.ret_on && !out.offer && age < rxDays(c.ret_days) * day) out.return.push("size", "dislike");
+      if (age < 2 * day) {
+        const v = rxVariants(it);
+        if (v.left > 0) out.exchange.push("damaged", "wrong");
+        if (v.left <= 0 || (c.ret_on && !out.offer)) out.return.push("damaged", "wrong");
+      }
+      return out;
+    }
+    function rxOrderHtml(o) {
+      if (o.status !== "Delivered" || !Array.isArray(o.lines) || !o.lines.length) return "";
+      const rows = o.lines.map(function(it, i) {
+        const reqs = myReturns.filter(function(r) { return r.order_id === o.id && r.item_no === i; });
+        const used = reqs.reduce(function(n, r) { return n + (["Rejected", "Cancelled"].indexOf(r.status) === -1 ? Number(r.qty) : 0); }, 0);
+        const left = Number(it.qty || 1) - used, op = rxOptions(o, i);
+        const btn = function(kind, label, cls) { return op[kind].length && left > 0 ? `<button type="button" onclick="rxOpen('${escHtml(o.id)}', ${i}, '${kind}')" class="flex-1 ${cls} font-bold py-2.5 rounded-full">${label}</button>` : ""; };
+        const btns = btn("exchange", "Exchange size", "bg-neutral-950 text-white") + btn("return", "Return", "border border-neutral-900");
+        if (!btns && !reqs.length) return "";
+        return `<div class="border-t border-neutral-200 pt-2 space-y-2">
+          ${o.lines.length > 1 ? `<p class="font-bold">${escHtml(it.name)} <span class="font-normal text-neutral-500">${escHtml(it.variant || "")}</span></p>` : ""}
+          ${reqs.map(rxStatusHtml).join("")}
+          ${btns ? `<div class="flex gap-2">${btns}</div>${op.offer ? `<p class="text-neutral-500">Offer item: exchange only, no money refund.</p>` : ""}` : ""}
+        </div>`;
+      }).join("");
+      return rows;
+    }
+    function rxStatusHtml(r) {
+      const isRet = r.kind === "return", name = isRet ? "Return" : "Exchange";
+      const box = function(cls, title, text, extra) {
+        return `<div class="${cls} border p-3 rounded-lg space-y-2"><p class="font-bold">${name}: ${title}</p>${text ? `<p>${text}</p>` : ""}${extra || ""}<p class="text-[10px] opacity-70 font-mono">${escHtml(r.id)}</p></div>`;
+      };
+      const cancel = `<button type="button" onclick="rxCancel('${escHtml(r.id)}')" class="underline font-bold py-1">Cancel request</button>`;
+      const amt = "₹" + Number(r.refund_amount || 0), want = escHtml(r.new_variant || "");
+      const post = r.shop_pays_post && r.post_amount ? (r.post_paid_at ? "Postage ₹" + Number(r.post_amount) + " is paid to your UPI." : "We will send your postage ₹" + Number(r.post_amount) + " to " + escHtml(r.upi_id || "your UPI") + " after the parcel reaches us.") : "";
+      const amber = "bg-amber-50 border-amber-200 text-amber-950", green = "bg-emerald-50 border-emerald-200 text-emerald-950", grey = "bg-neutral-50 border-neutral-200 text-neutral-700";
+      if (r.status === "Requested") return box(amber, "waiting for the shop", (isRet ? "Refund " + amt : "New size " + want) + ". Please do not send the parcel yet. You will see our label here after we approve.", cancel);
+      if (r.status === "Approved") return box(green, "approved", "Stick our label on the parcel and hand it in at your India Post office.",
+        `<div class="flex gap-2"><button type="button" onclick="rxLabel('${escHtml(r.id)}')" class="flex-1 bg-neutral-950 text-white font-bold py-2.5 rounded-full">See label</button>
+         <button type="button" onclick="rxPosted('${escHtml(r.id)}')" class="flex-1 border border-neutral-900 bg-white font-bold py-2.5 rounded-full">I posted it</button></div>${cancel}`);
+      if (r.status === "Sent") return box(amber, "parcel on the way to us", "Tracking: <b class=\"font-mono\">" + escHtml(r.post_tracking) + "</b>. " + post);
+      if (r.status === "Received") return box(amber, "parcel reached us", (isRet ? "We are checking it. Your money (" + amt + ") will be sent by " + rxDate(+new Date(r.received_at) + 10 * 864e5) + "." : "We are checking it. Your new size will be sent soon.") + (post ? " " + post : ""));
+      if (r.status === "Rejected") return box(grey, "not accepted", "Reason: " + escHtml(r.shop_note || "Please contact us"));
+      if (r.status === "Cancelled") return box(grey, "cancelled", "");
+      if (isRet) {
+        if (r.refund_status === "failed") return box(amber, "refund on the way", "We are sending your refund of " + amt + ". Please contact us if you do not get it.");
+        if (r.refund_status === "manual") return box(green, "refund sent", amt + " was sent to your UPI" + (r.upi_id ? " (" + escHtml(r.upi_id) + ")" : "") + "." + (post ? " " + post : ""));
+        return box(green, r.refund_status === "processed" ? "refund sent" : "refund started", amt + ". " + REFUND_MSG + (post ? " " + post : ""));
+      }
+      return box(green, "new size sent", want + ". Tracking: <b class=\"font-mono\">" + escHtml(r.new_tracking || "") + "</b>" + (post ? ". " + post : ""));
+    }
+
+    function rxClose() { document.getElementById("rxSheet").classList.add("hidden"); }
+    function rxShow(html) {
+      document.getElementById("rxBody").innerHTML = html;
+      const sh = document.getElementById("rxSheet"); sh.classList.remove("hidden"); sh.firstElementChild.scrollTop = 0;
+    }
+    const RX_INPUT = "w-full border border-neutral-300 rounded-lg px-3 py-3 text-base bg-white";
+    function rxStep(n, title, text) {
+      return `<div class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-neutral-950 text-white text-sm font-bold flex items-center justify-center">${n}</span><div class="min-w-0"><p class="text-sm font-bold">${title}</p><p class="text-xs text-neutral-600">${text}</p></div></div>`;
+    }
+    // First screen: tells politely that the customer posts the parcel themselves.
+    function rxOpen(orderId, idx, kind) {
+      const o = load("sg_my_orders", []).find(function(x) { return x.id === orderId; });
+      if (!o) return;
+      rx = { o: o, idx: idx, it: o.lines[idx], kind: kind, op: rxOptions(o, idx), reason: "", sku: "", photos: [], qty: 1, upi: "", note: "" };
+      const ret = kind === "return";
+      rxShow(`<div class="pr-10"><p class="text-lg font-bold">${ret ? "Return this item" : "Exchange this item"}</p><p class="text-xs text-neutral-500">${escHtml(rx.it.name)} ${escHtml(rx.it.variant || "")}</p></div>
+        <p class="text-sm text-neutral-800">We are happy to help. Please note that we do not have home pickup. This is how it works:</p>
+        <div class="space-y-3">
+          ${rxStep(1, "We give you our shipping label", "After we approve, the label comes in My Orders.")}
+          ${rxStep(2, "You stick it on the parcel", "Pack the item unused, unwashed and with its tags.")}
+          ${rxStep(3, "You hand it in at India Post", "Please take it to your nearest post office yourself.")}
+          ${ret ? rxStep(4, "We check it and send your money", "Within 7 to 10 days after the parcel reaches us.") : rxStep(4, "We send the new size", "After the parcel reaches us and we check it.")}
+        </div>
+        <p class="text-xs bg-neutral-100 rounded-lg p-3 text-neutral-700">${ret ? "You pay the postage at the post office. If the item was damaged or wrong, we pay it back to you." : "Exchange is free. You pay the postage at the post office, and we pay it back to your UPI. Keep the receipt."}</p>
+        <button type="button" onclick="rxForm()" class="w-full bg-neutral-950 text-white font-bold py-3.5 rounded-full text-sm">OK, I will post it</button>
+        <button type="button" onclick="rxClose()" class="w-full text-neutral-600 font-bold py-1 text-sm">Not now</button>`);
+    }
+    function rxForm() {
+      const ret = rx.kind === "return", fault = rx.reason === "damaged" || rx.reason === "wrong", v = rxVariants(rx.it), max = Number(rx.it.qty || 1);
+      let sizes = "";
+      if (!ret && rx.reason) {
+        const free = v.sizes.some(function(z) { return z.stock >= rx.qty && z.ok && (fault || !z.own); });
+        if (v.sizes.length && !free) sizes = `<p class="text-sm bg-amber-50 border border-amber-200 rounded-lg p-3">Sorry, no other size is in stock now. <a class="underline font-bold" target="_blank" rel="noopener" href="${waLink("Hello, I need an exchange for order " + rx.o.id)}">Ask us on WhatsApp</a></p>`;
+        else if (v.sizes.length) sizes = `<div class="space-y-2"><p class="text-sm font-bold">${fault ? "Which size should we send?" : "Which size do you need?"}</p><div class="flex flex-wrap gap-2">${v.sizes.map(function(z) {
+          const can = z.stock >= rx.qty && z.ok && (fault || !z.own);
+          return `<button type="button" ${can ? `onclick="rxSet('sku', '${escHtml(z.sku)}')"` : "disabled"} class="min-w-[52px] px-3 py-2.5 rounded-lg border text-sm font-bold ${rx.sku === z.sku ? "bg-neutral-950 text-white border-neutral-950" : can ? "border-neutral-400" : "border-neutral-200 text-neutral-300 line-through"}">${escHtml(z.size)}</button>`;
+        }).join("")}</div></div>`;
+      }
+      rxShow(`<div class="pr-10"><p class="text-lg font-bold">${ret ? "Return" : "Exchange"}</p><p class="text-xs text-neutral-500">${escHtml(rx.it.name)} ${escHtml(rx.it.variant || "")}</p></div>
+        <div class="space-y-2"><p class="text-sm font-bold">What is the reason?</p>${rx.op[rx.kind].map(function(k) {
+          return `<button type="button" onclick="rxSet('reason', '${k}')" class="w-full text-left px-3 py-3 rounded-lg border text-sm ${rx.reason === k ? "border-neutral-950 bg-neutral-100 font-bold" : "border-neutral-300"}">${rx.reason === k ? "● " : "○ "}${RX_REASONS[k]}</button>`;
+        }).join("")}</div>
+        ${max > 1 ? `<div class="space-y-2"><p class="text-sm font-bold">How many pieces?</p><div class="flex gap-2">${Array.from({ length: Math.min(max, 10) }, function(_, i) { return `<button type="button" onclick="rxSet('qty', ${i + 1})" class="w-11 py-2.5 rounded-lg border text-sm font-bold ${rx.qty === i + 1 ? "bg-neutral-950 text-white" : "border-neutral-400"}">${i + 1}</button>`; }).join("")}</div></div>` : ""}
+        ${sizes}
+        ${fault ? `<div class="space-y-2"><p class="text-sm font-bold">Photo of the problem</p><div class="flex gap-2">${rx.photos.map(function(u, i) { return `<button type="button" onclick="rx.photos.splice(${i},1);rxForm()" class="relative" aria-label="Remove photo"><img src="${u}" alt="" class="w-16 h-20 object-cover rounded-lg border" /><span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-neutral-950 text-white text-xs">×</span></button>`; }).join("")}
+          ${rx.photos.length < 3 ? `<label class="w-16 h-20 rounded-lg border-2 border-dashed border-neutral-400 flex items-center justify-center text-2xl text-neutral-500">+<input type="file" accept="image/*" class="hidden" onchange="rxAddPhoto(this)" aria-label="Add photo" /></label>` : ""}</div></div>` : ""}
+        ${ret && rx.o.pay !== "ONLINE" ? `<label class="block space-y-2"><span class="block text-sm font-bold">Your UPI ID for the refund</span><input class="${RX_INPUT}" value="${escHtml(rx.upi)}" oninput="rx.upi=this.value" placeholder="name@okaxis" autocapitalize="off" /></label>` : ""}
+        ${ret && rx.o.pay === "ONLINE" ? `<p class="text-xs text-neutral-600">The money goes back to the account you paid from.</p>` : ""}
+        <label class="block space-y-2"><span class="block text-sm font-bold">Anything else? <span class="font-normal text-neutral-500">(optional)</span></span><textarea rows="2" maxlength="300" class="${RX_INPUT}" oninput="rx.note=this.value">${escHtml(rx.note)}</textarea></label>
+        <p id="rxErr" class="text-sm text-red-700 font-bold" role="alert"></p>
+        <button type="button" id="rxGo" onclick="rxSend()" class="w-full bg-neutral-950 text-white font-bold py-3.5 rounded-full text-sm">Send request</button>`);
+    }
+    function rxSet(k, val) {
+      const top = document.getElementById("rxSheet").firstElementChild.scrollTop;
+      rx[k] = val;
+      if (k !== "sku") {
+        rx.sku = "";
+        if (rx.reason === "damaged" || rx.reason === "wrong") { const m = rxVariants(rx.it).sizes.find(function(z) { return z.own && z.stock >= rx.qty; }); if (m) rx.sku = m.sku; }
+      }
+      rxForm(); document.getElementById("rxSheet").firstElementChild.scrollTop = top;
+    }
+    // Makes the photo small (about 300 KB) so it sends fast on mobile data.
+    function rxShrink(file) {
+      return new Promise(function(res, rej) {
+        const u = URL.createObjectURL(file), im = new Image();
+        im.onerror = function() { URL.revokeObjectURL(u); rej(new Error("photo")); };
+        im.onload = function() {
+          let w = Math.min(1100, im.naturalWidth), out = "";
+          for (let i = 0; i < 6; i++) {
+            const c = document.createElement("canvas"); c.width = w; c.height = Math.max(1, Math.round(im.naturalHeight * w / im.naturalWidth));
+            const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+            out = c.toDataURL("image/jpeg", 0.7);
+            if (out.length < 400000) break;
+            w = Math.round(w * 0.75);
+          }
+          URL.revokeObjectURL(u); res(out);
+        };
+        im.src = u;
+      });
+    }
+    async function rxAddPhoto(inp) {
+      if (!inp.files[0]) return;
+      try { rx.photos.push(await rxShrink(inp.files[0])); rxForm(); } catch (e) { document.getElementById("rxErr").textContent = "This photo could not be opened. Please try another one."; }
+    }
+    async function rxCall(fn, args, btnId, label) {
+      const b = document.getElementById(btnId), err = document.getElementById("rxErr");
+      err.textContent = ""; b.disabled = true; b.textContent = "Please wait…";
+      const { data, error } = await sb.rpc(fn, args);
+      b.disabled = false; b.textContent = label;
+      if (error || !data || !data.ok) { err.textContent = (data && data.message) || "Could not send. Please check your internet and try again."; return null; }
+      return data;
+    }
+    async function rxSend() {
+      const err = document.getElementById("rxErr"), ret = rx.kind === "return", fault = rx.reason === "damaged" || rx.reason === "wrong";
+      if (!rx.reason) return err.textContent = "Please choose the reason.";
+      if (!ret && rxVariants(rx.it).sizes.length && !rx.sku) return err.textContent = "Please choose the size.";
+      if (fault && !rx.photos.length) return err.textContent = "Please add a photo.";
+      if (ret && rx.o.pay !== "ONLINE" && !rx.upi.trim()) return err.textContent = "Please enter your UPI ID.";
+      const d = await rxCall("sg_return_create", { p_order_id: rx.o.id, p_item_no: rx.idx, p_qty: rx.qty, p_kind: rx.kind, p_reason: rx.reason, p_note: rx.note, p_new_sku: rx.sku, p_upi: rx.upi, p_photos: fault ? rx.photos : [] }, "rxGo", "Send request");
+      if (!d) return;
+      rxShow(`<div class="text-center space-y-3 pt-4"><p class="text-4xl">✅</p><p class="text-lg font-bold">Request sent</p>
+        <p class="text-sm text-neutral-700">Please wait for our approval. <b>Do not post the parcel yet.</b> Our shipping label will come in My Orders. Stick it on the parcel and hand it in at India Post.</p>
+        <button type="button" onclick="rxClose()" class="w-full bg-neutral-950 text-white font-bold py-3.5 rounded-full text-sm">OK</button></div>`);
+      await loadCustomerOrders();
+    }
+    async function rxCancel(id) {
+      if (!(await askSheet("You can ask again later if there is still time.", { title: "Cancel this request?", ok: "Yes, cancel", no: "No, keep it", danger: true }))) return;
+      const { data, error } = await sb.rpc("sg_return_cancel", { p_id: id });
+      if (error || !data || !data.ok) alert((data && data.message) || "Could not cancel. Please try again.");
+      await loadCustomerOrders();
+    }
+
+    function rxLabelInner(r) {
+      return `<div style="font-size:11px;letter-spacing:.04em">${r.kind === "return" ? "RETURN" : "EXCHANGE"} PARCEL</div>
+        <div style="font-size:24px;font-weight:800;font-family:monospace">${escHtml(r.id)}</div>
+        <div style="border-top:2px solid #111;margin-top:8px;padding-top:8px"><b>TO:</b><div style="font-size:17px;font-weight:700;white-space:pre-line;line-height:1.35">${escHtml(rxShop())}</div></div>
+        <div style="border-top:1px dashed #111;margin-top:10px;padding-top:8px"><b>FROM:</b> ${escHtml(r.customer_name || "")}<br>Mobile: ${escHtml(String(r.phone || "").slice(-10))}<br>Order: ${escHtml(r.order_id)}</div>`;
+    }
+    function rxLabel(id) {
+      const r = myReturns.find(function(x) { return x.id === id; }); if (!r) return;
+      rxShow(`<div class="pr-10"><p class="text-lg font-bold">Our shipping label</p></div>
+        <div style="border:2px solid #111;padding:14px;font-size:13px;color:#111;background:#fff">${rxLabelInner(r)}</div>
+        <button type="button" onclick="rxPrint('${escHtml(id)}')" class="w-full bg-neutral-950 text-white font-bold py-3.5 rounded-full text-sm">Print label</button>
+        <p class="text-sm"><b>No printer?</b> Write the same address and the number <b class="font-mono">${escHtml(r.id)}</b> on paper and stick it on the parcel.</p>
+        <p class="text-sm">Pay the postage at the post office and keep the receipt. Then open My Orders and tap <b>I posted it</b>.</p>`);
+    }
+    function rxPrint(id) {
+      const r = myReturns.find(function(x) { return x.id === id; });
+      const w = window.open("", "_blank");
+      if (!w) return alert("Please allow pop-ups to print, or write the label by hand.");
+      w.document.write(`<!DOCTYPE html><title>Label ${escHtml(r.id)}</title><body style="font-family:Arial,sans-serif;margin:10mm"><div style="width:100mm;border:2px solid #111;padding:5mm;font-size:13px;box-sizing:border-box">${rxLabelInner(r)}</div></body>`);
+      w.document.close(); w.focus(); setTimeout(function() { w.print(); }, 300);
+    }
+    function rxPosted(id) {
+      const r = myReturns.find(function(x) { return x.id === id; }); if (!r) return;
+      rx = { id: id, receipt: "" };
+      rxShow(`<div class="pr-10"><p class="text-lg font-bold">I posted the parcel</p><p class="text-xs text-neutral-500">You find these on the India Post receipt.</p></div>
+        <label class="block space-y-2"><span class="block text-sm font-bold">Tracking number</span><input id="rxTrack" class="${RX_INPUT} uppercase" placeholder="CX123456789IN" autocapitalize="characters" /></label>
+        ${r.shop_pays_post ? `<label class="block space-y-2"><span class="block text-sm font-bold">Postage you paid (₹)</span><input id="rxPaid" type="number" inputmode="numeric" class="${RX_INPUT}" placeholder="85" /></label>
+        <label class="block space-y-2"><span class="block text-sm font-bold">Photo of the receipt</span><input type="file" accept="image/*" onchange="rxReceipt(this)" class="block w-full text-sm" /></label>
+        <img id="rxRecImg" alt="" class="hidden h-28 rounded-lg border" />
+        <label class="block space-y-2"><span class="block text-sm font-bold">Your UPI ID</span><input id="rxUpi" class="${RX_INPUT}" value="${escHtml(r.upi_id || "")}" placeholder="name@okaxis" autocapitalize="off" /><span class="block text-xs text-neutral-600">We send the postage here after the parcel reaches us.</span></label>` : ""}
+        <p id="rxErr" class="text-sm text-red-700 font-bold" role="alert"></p>
+        <button type="button" id="rxGo" onclick="rxSendPosted()" class="w-full bg-neutral-950 text-white font-bold py-3.5 rounded-full text-sm">Save</button>`);
+    }
+    async function rxReceipt(inp) {
+      if (!inp.files[0]) return;
+      try { rx.receipt = await rxShrink(inp.files[0]); const im = document.getElementById("rxRecImg"); im.src = rx.receipt; im.classList.remove("hidden"); }
+      catch (e) { document.getElementById("rxErr").textContent = "This photo could not be opened. Please try another one."; }
+    }
+    async function rxSendPosted() {
+      const val = function(i) { const e = document.getElementById(i); return e ? e.value.trim() : ""; };
+      const d = await rxCall("sg_return_posted", { p_id: rx.id, p_tracking: val("rxTrack"), p_post_amount: Number(val("rxPaid")) || null, p_upi: val("rxUpi"), p_receipt: rx.receipt }, "rxGo", "Save");
+      if (!d) return;
+      rxClose(); alert("✅ Thank you. We will tell you here when the parcel reaches us.");
       await loadCustomerOrders();
     }
 
