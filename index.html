@@ -3032,6 +3032,8 @@ var qrcode = function() {
         } catch (e) { console.error("Supabase initialization failed:", e); }
       }
       if (sb) {
+        // Logged out in another tab, or the login ended: remove the private details here too.
+        sb.auth.onAuthStateChange(function(ev) { if (ev === "SIGNED_OUT") forgetCustomer(); });
         sb.auth.getSession().then(({data}) => {
           const user = data?.session?.user;
           if (user?.phone) {
@@ -3320,6 +3322,9 @@ var qrcode = function() {
       if (after) after(); else { showView("me"); await openProfileOrders(); }
     }
     function onCustomerLoggedIn(phone) {
+      const before = load("sg_login", "");
+      if (before && before !== phone) forgetCustomer(true); // another customer on the same phone
+      store("sg_login", phone);
       const p = load("sg_profile", {});
       document.getElementById("profileGreeting").textContent = "Hello, " + ((p.First || p.Name) ? (p.First || p.Name) + " • " : "") + "+91 " + phone;
       document.getElementById("profileLoginBtn").classList.add("hidden");
@@ -3372,34 +3377,59 @@ var qrcode = function() {
       document.getElementById(id).classList.remove("hidden");
     }
     function showProfileWishlist() { openMeSub("profileWishlistSection", "My Wishlist"); }
-    function showProfileAddress() { openMeSub("profileAddressSection", "My Address"); }
+    function showProfileAddress() {
+      if (!loggedInPhone()) { openProfileLogin({ after: showProfileAddress }); return; }
+      openMeSub("profileAddressSection", "My Address");
+    }
     function hideProfileSections() { ["profileOrdersSection","profileWishlistSection","profileAddressSection"].forEach(id=>document.getElementById(id).classList.add("hidden")); }
+    // Mobile number of the customer logged in on this phone ("" when nobody is).
+    function loggedInPhone() {
+      try {
+        const ss = JSON.parse(localStorage.getItem("sb-gfvyasgyceysfprvxysj-auth-token") || "null");
+        const u = ss && (ss.user || (ss.currentSession && ss.currentSession.user));
+        return String((u && u.phone) || "").replace(/\D/g, "").slice(-10);
+      } catch (e) { return ""; }
+    }
+    // Remove the customer's private details (address, number, orders) from this phone. Bag and wishlist stay.
+    // keepCheckout: leave what is typed in the checkout form.
+    function forgetCustomer(keepCheckout) {
+      try { ["sg_profile","sg_my_orders","sg_login"].forEach(function(k) { localStorage.removeItem(k); }); } catch (e) {}
+      myReturns = [];
+      (keepCheckout ? ["p"] : ["p","c"]).forEach(function(x) {
+        P_FIELDS.forEach(function(f) { el(x + f).value = ""; });
+        el(x + "PostOffice").length = 1; // only "Select Post Office" stays
+        el(x + "PostOffice").classList.add("hidden");
+        el(x + "PostWrap").classList.add("hidden");
+        el(x + "PinMsg").textContent = "";
+        pinAsked[x] = "";
+      });
+      el("pFeedback").textContent = "";
+      el("trackPhoneInput").value = "";
+      el("trackOrderIdInput").value = "";
+      el("trackResultBox").textContent = "Enter your Order ID and mobile number to see the status.";
+      el("profileOtpPhone").value = "";
+      if (!keepCheckout) {
+        el("cPhone").readOnly = false;
+        el("cPhoneChange").classList.add("hidden");
+        el("cAddrCard").innerHTML = "";
+        showAddrForm(true);
+      }
+      el("profileGreeting").textContent = "Welcome to Sagar Garments";
+      el("profileLoginBtn").classList.remove("hidden");
+      el("profileLogoutBtn").classList.add("hidden");
+      const open = ["profileOrdersSection","profileAddressSection"].some(function(id) { return !el(id).classList.contains("hidden"); });
+      if (open) { hideProfileSections(); if (!el("viewMeSub").classList.contains("hidden")) showView("me"); }
+      renderMyPage();
+    }
     async function logoutProfile() {
       if (sb) {
         const { error } = await sb.auth.signOut();
-        if (error) { alert("Logout failed. Please try again."); return; }
+        // No internet: take the login off this phone anyway.
+        if (error) { try { localStorage.removeItem("sb-gfvyasgyceysfprvxysj-auth-token"); } catch (e) {} }
       }
-      // Clear the previous customer's private address from this device on logout.
-      try { localStorage.removeItem("sg_profile"); } catch (e) {}
-      P_FIELDS.forEach(function(f) {
-        const field = document.getElementById("p" + f);
-        if (!field) return;
-        field.value = "";
-        if (field.tagName === "SELECT") field.selectedIndex = 0;
-      });
-      ["pPinMsg","pFeedback"].forEach(function(id) {
-        const node = document.getElementById(id);
-        if (node) node.textContent = "";
-      });
-      const postOffice = document.getElementById("pPostOffice");
-      if (postOffice) postOffice.classList.add("hidden");
-      document.getElementById("pPostWrap").classList.add("hidden");
-      document.getElementById("profileGreeting").textContent = "Welcome to Sagar Garments";
-      document.getElementById("profileLoginBtn").classList.remove("hidden");
-      document.getElementById("profileLogoutBtn").classList.add("hidden");
+      forgetCustomer();
       hideProfileSections();
       showView("me");
-      renderMyPage();
     }
     function openContactUs() { window.location.href = "https://wa.me/919740403332?text=" + encodeURIComponent("Hello Sagar Garments, I need help."); }
     function openFaq() { alert("For product, size, delivery or return questions, please contact Sagar Garments on WhatsApp: 9740403332."); }
@@ -4090,7 +4120,7 @@ var qrcode = function() {
       apply: function(x) {
         if (x.v === "sub") {
           if (x.s === "profileWishlistSection") return showProfileWishlist();
-          if (x.s === "profileAddressSection") return showProfileAddress();
+          if (x.s === "profileAddressSection" && loggedInPhone()) return showProfileAddress();
           if (x.s === "profileOrdersSection" && document.getElementById("profileLoginBtn").classList.contains("hidden")) return openMeSub(x.s, "My Orders");
           return showView("me");
         }
@@ -5790,8 +5820,8 @@ var qrcode = function() {
     cart = load("sg_cart", []);
     (function() { const p = pendingPay(); if (p && !onlinePay) onlinePay = { orderId: p.orderId, name: p.name, phone: p.phone, total: p.total, deadline: p.deadline, clearBag: p.clearBag }; })();
     renderStateOptions();
-    fillFields("c");
-    fillFields("p");
+    if (loggedInPhone()) { store("sg_login", loggedInPhone()); fillFields("c"); fillFields("p"); }
+    else forgetCustomer(); // nobody is logged in: do not show an older customer's address
     applyLang();
     showView("home");
     updateCartBadge();
