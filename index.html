@@ -2555,7 +2555,7 @@ var qrcode = function() {
   <!-- CUSTOMER PROFILE VIEW -->
   <div id="viewMe" class="hidden max-w-3xl mx-auto pb-8 bg-[#faf7f0] min-h-screen">
     <div class="px-5 py-5 border-b border-neutral-100 flex items-center justify-between">
-      <button onclick="showView('home')" class="text-2xl" aria-label="Back">‹</button>
+      <button onclick="SGNAV.back(function(){showView('home')})" class="text-2xl" aria-label="Back">‹</button>
       <h2 class="font-bold text-xl">My Profile</h2>
       <span class="text-xl">♡　♧</span>
     </div>
@@ -2584,7 +2584,7 @@ var qrcode = function() {
   <!-- MY PAGE SUB PAGES (orders / wishlist / address) -->
   <div id="viewMeSub" class="hidden max-w-3xl mx-auto pb-28 bg-[#faf7f0] text-neutral-900 min-h-screen">
     <div class="sticky top-0 z-20 bg-[#f7f4ef] text-neutral-900 px-4 py-3 flex items-center gap-3 border-b gold-line">
-      <button type="button" onclick="showView('me')" class="w-9 h-9 rounded-full border border-neutral-300 text-xl leading-none" aria-label="Back">‹</button>
+      <button type="button" onclick="SGNAV.back(function(){showView('me')})" class="w-9 h-9 rounded-full border border-neutral-300 text-xl leading-none" aria-label="Back">‹</button>
       <h2 id="meSubTitle" class="serif-brand gold-text font-bold text-lg">My Orders</h2>
     </div>
     <section id="profileOrdersSection" class="hidden px-4 pt-5 space-y-3">
@@ -3002,6 +3002,7 @@ var qrcode = function() {
     </div>
   </div>
 
+  <script src="nav.js?v=1"></script>
   <script>
     const SUPABASE_URL = "https://gfvyasgyceysfprvxysj.supabase.co";
     const SUPABASE_KEY = "sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU";
@@ -3177,12 +3178,11 @@ var qrcode = function() {
       renderMyPage();
     }
 
+    const VIEW_IDS = { home: "viewHome", cats: "viewCats", offers: "viewOffers", me: "viewMe", sub: "viewMeSub" };
     function showView(view) {
       if (view !== "home") offersOnly = false;
-      [["home","viewHome"],["cats","viewCats"],["offers","viewOffers"],["me","viewMe"],["sub","viewMeSub"]].forEach(function(x) {
-        const on = x[0] === view;
-        document.getElementById(x[1]).classList.toggle("hidden", !on);
-      });
+      Object.keys(VIEW_IDS).forEach(function(k) { document.getElementById(VIEW_IDS[k]).classList.toggle("hidden", k !== view); });
+      SGNAV.changed();
       if (view !== "home" || !offersOnly) setNav(view === "sub" ? "me" : view);
       const ft = document.getElementById("storeFooter"); if (ft) ft.classList.toggle("hidden", view !== "home");
       const mf = document.getElementById("miniFooter"); if (mf) mf.classList.toggle("hidden", view === "home");
@@ -3571,6 +3571,7 @@ var qrcode = function() {
     }
     // The shop's own message box (instead of the browser's "sagargarments.in says" popup)
     let askQueue = Promise.resolve();
+    let askBack = function() {}; // phone Back while a question is open
     function askSheet(text, opts) {
       const run = function() { return askSheetNow(text, opts); };
       const p = askQueue.then(run, run);
@@ -3593,6 +3594,7 @@ var qrcode = function() {
       no.classList.toggle("hidden", !!opts.noCancel);
       box.classList.remove("hidden");
       return new Promise(function(res) {
+        askBack = function() { box.classList.add("hidden"); res(!!opts.noCancel); };
         ok.onclick = function() { box.classList.add("hidden"); res(true); };
         no.onclick = function() { box.classList.add("hidden"); res(false); };
       });
@@ -4076,6 +4078,39 @@ var qrcode = function() {
     }
 
     // ---- phone Back button closes the open window instead of leaving the site ----
+    // Every page (Offers, My Page, a category…) and open box is one Back step: see nav.js
+    const SGNAV = sgNav({
+      view: function() {
+        const v = ["home", "cats", "offers", "me", "sub"].find(function(x) { return !document.getElementById(VIEW_IDS[x]).classList.contains("hidden"); }) || "home";
+        if (v === "sub") return { v: v, s: ["profileOrdersSection", "profileWishlistSection", "profileAddressSection"].find(function(i) { return !document.getElementById(i).classList.contains("hidden"); }) || "" };
+        if (v === "offers") return { v: v, f: offersFilter };
+        if (v === "home") return { v: v, c: activeCategoryFilter, b: activeBrandFilter || "", o: offersOnly, k: clearanceOnly, q: !!document.getElementById("searchInput").value.trim() };
+        return { v: v };
+      },
+      apply: function(x) {
+        if (x.v === "sub") {
+          if (x.s === "profileWishlistSection") return showProfileWishlist();
+          if (x.s === "profileAddressSection") return showProfileAddress();
+          if (x.s === "profileOrdersSection" && document.getElementById("profileLoginBtn").classList.contains("hidden")) return openMeSub(x.s, "My Orders");
+          return showView("me");
+        }
+        if (x.v === "offers") offersFilter = x.f || null;
+        showView(x.v);
+        if (x.v !== "home") return;
+        activeCategoryFilter = x.c || "All"; activeBrandFilter = x.b || ""; offersOnly = !!x.o; clearanceOnly = !!x.k;
+        if (!x.q) document.getElementById("searchInput").value = "";
+        renderCategoryCards(); renderTopBrands(); applyFilters();
+      },
+      layers: [
+        { id: "productModal", close: function() { closeProductModal(); } }, { id: "quickAddSheet", close: function() { hideLayers(); } },
+        { id: "cartModal", close: function() { hideLayers(); } },
+        { id: "coPayPart", open: function() { return ["cartModal", "cartCheckoutPart", "coPayPart"].every(function(i) { return !document.getElementById(i).classList.contains("hidden"); }); }, close: function() { cartBack(); } },
+        { id: "trackModal", close: function() { hideLayers(); } }, { id: "successModal", close: function() { hideLayers(); } },
+        { id: "sizeChartSheet", close: function() { closeSizeChart(); } }, { id: "profileLoginModal", close: function() { closeProfileLogin(); } },
+        { id: "rxSheet", close: function() { rxClose(); } }, { id: "askSheet", close: function() { askBack(); } }
+      ],
+      watch: ["coPayPart", "cartCheckoutPart"]
+    });
     const LAYERS = ["productModal","cartModal","trackModal","successModal","quickAddSheet"];
     function hideLayers() {
       const wasProduct = !document.getElementById("productModal").classList.contains("hidden");
@@ -4085,13 +4120,9 @@ var qrcode = function() {
     function openLayer(id) {
       hideLayers();
       document.getElementById(id).classList.remove("hidden");
-      if (!(history.state && history.state.layer)) history.pushState({ layer: true }, "");
+      SGNAV.now();
     }
-    function closeLayers() {
-      hideLayers();
-      if (history.state && history.state.layer) history.back();
-    }
-    window.addEventListener("popstate", hideLayers);
+    function closeLayers() { hideLayers(); }
 
     // New photos are saved as NAME_m.webp (big) + NAME_t.webp (small). Small lists use the small one.
     function thumbUrl(u) { u = String(u || ""); return /_m\.(webp|jpg)$/.test(u) ? u.replace(/_m\.(webp|jpg)$/, "_t.$1") : u; }
@@ -4296,6 +4327,7 @@ var qrcode = function() {
       setOffersFilter(null);
     }
     function renderOffersPage() {
+      SGNAV.changed();
       const st = storeSettings || {}, d = designCfg();
       const code = String(st.coupon_code || "").trim(), pct = Number(st.coupon_percent || 0);
       document.getElementById("offersCoupon").innerHTML = (code && pct > 0) ? `<div class="rounded-2xl gold-bg p-[1.5px]"><div class="rounded-2xl bg-white px-4 py-3 flex items-center gap-3">
@@ -4435,6 +4467,7 @@ var qrcode = function() {
     }
 
     function applyFilters() {
+      SGNAV.changed();
       const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
       const sort = document.getElementById("sortSelect").value;
 
@@ -4696,7 +4729,6 @@ var qrcode = function() {
       document.getElementById("sizeChartSheet").classList.remove("hidden");
     }
     function closeSizeChart() { document.getElementById("sizeChartSheet").classList.add("hidden"); }
-    window.addEventListener("popstate", closeSizeChart);
 
     function openProductModal(id) {
       const p = allProducts.find(function(x) { return String(x.id) === String(id); });
@@ -5782,6 +5814,7 @@ var qrcode = function() {
     // Paint the storefront shell immediately; remote data arrives independently.
     renderAllStoreSections();
   </script>
+  <script>SGNAV.start();</script>
   <script async src="vendor/supabase-2.120.0.js"
           onload="initSupabaseClient()"
           onerror="initSupabaseClient()"></script>
