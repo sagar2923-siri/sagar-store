@@ -3501,9 +3501,11 @@ var qrcode = function() {
       <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
         <p class="text-base font-extrabold text-[#1b1f4b]">🚚 Other courier <span id="crId" class="font-mono text-sm"></span></p>
         <p class="text-[11px] text-slate-600">When India Post cannot deliver. The customer gets the courier name and tracking ID on WhatsApp and on the website.</p>
-        <input id="crName" list="crList" type="text" placeholder="Courier company (e.g. DTDC)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+        <input id="crName" list="crList" onchange="crFillLink()" type="text" placeholder="Courier company (e.g. DTDC)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
         <datalist id="crList"><option value="DTDC"><option value="Delhivery"><option value="Blue Dart"><option value="Professional Courier"><option value="Shree Maruti Courier"><option value="Ekart"><option value="XpressBees"><option value="Shree Anjani Courier"></datalist>
-        <input id="crTrk" type="text" placeholder="Tracking / AWB number" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm uppercase" />
+        <input id="crTrk" type="text" onchange="crFillLink()" placeholder="Tracking / AWB number" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm uppercase" />
+        <input id="crLink" type="url" inputmode="url" placeholder="Tracking link (https://…)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+        <p class="text-[11px] text-slate-600">Copy the link from the courier message or website. Next time it fills by itself for the same courier. You can leave it empty.</p>
         <button type="button" onclick="doCourierShip()" class="w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-xl text-sm">🚚 Mark shipped</button>
         <button type="button" onclick="document.getElementById('courierSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
       </div>
@@ -4110,8 +4112,6 @@ var qrcode = function() {
     // COD money: India Post collects it on delivery and pays the shop later.
     function ipHasCodCol() { return orders.some(function(o) { return Object.prototype.hasOwnProperty.call(o, "cod_received_at"); }); }
     function ipCodPending(o) { return o.payment_method === "COD" && o.status === "Delivered" && !ipNotPost(o) && !o.cod_received_at; }
-    // COD cash that the delivery boy / other courier still has to give to the shop.
-    function codCashDue(o) { return ipHasCodCol() && o.payment_method === "COD" && o.status === "Delivered" && ipNotPost(o) && !o.cod_received_at; }
     function ipIstDay(d) { return d ? new Date(new Date(d).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10) : ""; }
     function ipDone(o) { return o.status === "Delivered" && !ipNotPost(o); }
 
@@ -6499,7 +6499,6 @@ var qrcode = function() {
       const todo = [
         { n: needPayCheck.length, icon: "💰", title: "Check UPI payments", hint: "Check your bank app, then tap \"Payment received\"", filter: "Pending Payment", color: "amber" },
         { n: refundTodo.length, icon: "↩", title: "Money to return", hint: "Refund failed or paid by UPI. Open and finish it", filter: "Closed", color: "rose" },
-        { n: orders.filter(codCashDue).length, icon: "💵", title: "COD cash to collect", hint: "Delivery boy or courier must give you ₹" + orders.filter(codCashDue).reduce(function(a, o) { return a + Number(o.total_amount || 0); }, 0), filter: "Cash", color: "amber" },
         { n: returnsList.filter(retIsTodo).length, icon: "🔁", title: "Returns & Exchanges", hint: "Approve, check the parcel or send money", tab: "returns", color: "rose" }
       ];
       const COLORS = { amber: "bg-amber-50 border-amber-200 text-amber-900", rose: "bg-rose-50 border-rose-200 text-rose-900" };
@@ -6664,7 +6663,26 @@ var qrcode = function() {
       document.getElementById("crId").textContent = id;
       document.getElementById("crName").value = localStorage.getItem("sg_last_courier") || "";
       document.getElementById("crTrk").value = "";
+      document.getElementById("crLink").value = ""; crAuto = "";
+      crFillLink();
       document.getElementById("courierSheet").classList.remove("hidden");
+    }
+    // The last link of each courier is kept on this phone; the tracking number in it is replaced for the next parcel.
+    let crAuto = "";
+    function crLinks() { try { return JSON.parse(localStorage.getItem("sg_courier_links") || "{}") || {}; } catch (e) { return {}; } }
+    function crFillLink() {
+      const box = document.getElementById("crLink");
+      if (box.value && box.value !== crAuto) return;   // typed by hand: leave it
+      const t = crLinks()[document.getElementById("crName").value.trim().toLowerCase()] || "";
+      const trk = document.getElementById("crTrk").value.trim().toUpperCase();
+      crAuto = t.indexOf("{ID}") === -1 ? t : (trk ? t.split("{ID}").join(encodeURIComponent(trk)) : "");
+      box.value = crAuto;
+    }
+    function crSaveLink(name, trk, link) {
+      if (!link) return;
+      const all = crLinks(), at = link.toUpperCase().indexOf(trk);
+      all[name.toLowerCase()] = at === -1 ? link : link.slice(0, at) + "{ID}" + link.slice(at + trk.length);
+      localStorage.setItem("sg_courier_links", JSON.stringify(all));
     }
     async function doCourierShip() {
       const o = orders.find(function(x) { return x.id === courierId; }); if (!o) return;
@@ -6672,12 +6690,16 @@ var qrcode = function() {
       const trk = document.getElementById("crTrk").value.trim().toUpperCase();
       if (!name) return alert("Enter the courier company name.");
       if (trk.length < 4) return alert("Enter the tracking number.");
+      crFillLink();
+      const link = document.getElementById("crLink").value.trim();
+      if (link && !/^https?:\/\/[^\s"'<>]+\.[^\s"'<>]+$/i.test(link)) return alert("⚠️ The tracking link looks wrong. It must start with https://");
       if (o.payment_method !== "COD" && !o.payment_verified && !(await askSheet("Payment is not verified yet\nShip anyway?", { ok: "Ship anyway", danger: true }))) return;
       if (!o.stock_deducted) await deductOrderStock(o);
-      if (!(await shipOrder(o.id, { stock_deducted: true, tracking_id: trk, delivery_mode: "courier", delivery_name: name, delivery_phone: null }))) return;
+      if (!(await shipOrder(o.id, { stock_deducted: true, tracking_id: trk, tracking_link: link || null, delivery_mode: "courier", delivery_name: name, delivery_phone: null }))) return;
       localStorage.setItem("sg_last_courier", name);
+      crSaveLink(name, trk, link);
       document.getElementById("courierSheet").classList.add("hidden");
-      const msg = "Hello " + o.customer_name + ",\nYour *Sagar Garments* order *" + o.id + "* is shipped. 🚚\nCourier: *" + name + "*\nTracking number: *" + trk + "*" + (o.payment_method === "COD" ? "\nPlease keep ₹" + o.total_amount + " ready (Cash on Delivery)." : "") + "\nThank you!";
+      const msg = "Hello " + o.customer_name + ",\nYour *Sagar Garments* order *" + o.id + "* is shipped. 🚚\nCourier: *" + name + "*\nTracking number: *" + trk + "*" + (link ? "\nTrack here: " + link : "") + (o.payment_method === "COD" ? "\nPlease keep ₹" + o.total_amount + " ready (Cash on Delivery)." : "") + "\nThank you!";
       window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg), "_blank");
       await refreshAll();
     }
@@ -6698,7 +6720,7 @@ var qrcode = function() {
       if (phone.length !== 10) return alert("Enter a 10-digit phone number.");
       if (o.payment_method !== "COD" && !o.payment_verified && !(await askSheet("Payment is not verified yet\nSend anyway?", { ok: "Send anyway", danger: true }))) return;
       if (!o.stock_deducted) await deductOrderStock(o);
-      if (!(await shipOrder(o.id, { stock_deducted: true, tracking_id: null, delivery_mode: "self", delivery_name: name, delivery_phone: phone }))) return;
+      if (!(await shipOrder(o.id, { stock_deducted: true, tracking_id: null, tracking_link: null, delivery_mode: "self", delivery_name: name, delivery_phone: phone }))) return;
       localStorage.setItem("sg_last_rider", JSON.stringify({ name: name, phone: phone }));
       document.getElementById("selfShipSheet").classList.add("hidden");
       const msg = "Hello " + o.customer_name + ",\nYour *Sagar Garments* order *" + o.id + "* is out for delivery today. 🛵\nDelivery by: *" + name + "* (" + phone + ")" + (o.payment_method === "COD" ? "\nPlease keep ₹" + o.total_amount + " ready (Cash on Delivery)." : "") + "\nThank you!";
@@ -6987,7 +7009,6 @@ var qrcode = function() {
     function matchesFilter(o, f) {
       if (f === "All") return true;
       if (f === "Closed") return isClosed(o);
-      if (f === "Cash") return codCashDue(o);
       if (f === "Pending Payment") return isWaitingPay(o) || (o.payment_method !== "COD" && !o.payment_verified && !isClosed(o) && o.status !== "Delivered");
       if (f === "Confirmed") return o.status === "Confirmed" || o.status === "Accepted" || o.status === "New Order";
       if (f === "New") return matchesFilter(o, "Confirmed") && !o.accepted_at && (o.payment_method === "COD" || o.payment_verified);
@@ -7127,7 +7148,6 @@ var qrcode = function() {
       { f: "ToShip", t: "📦 To ship" },
       { f: "Shipped", t: "🚚 Shipped" },
       { f: "Delivered", t: "✅ Delivered" },
-      { f: "Cash", t: "💵 Cash to collect" },
       { f: "Closed", t: "✕ Cancelled" }
     ];
     function setOrderFilter(f) { orderFilter = f; renderOrders(); }
@@ -7218,16 +7238,13 @@ var qrcode = function() {
           </div>`;
         } else if (o.status === "Shipped") {
           next = `<div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-2">
-            ${o.delivery_mode === "courier" ? `<p class="text-[11px] font-bold text-indigo-900">🚚 ${escHtml(o.delivery_name || "Courier")} • Tracking <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>` : o.delivery_mode === "self" ? `<p class="text-[11px] font-bold text-indigo-900">🛵 Out for delivery with ${escHtml(o.delivery_name || "")} • <a href="tel:${escHtml(o.delivery_phone || "")}" class="underline">${escHtml(o.delivery_phone || "")}</a></p>` : `<p class="text-[11px] font-bold text-indigo-900">On the way • Barcode <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>`}
+            ${o.delivery_mode === "courier" ? `<p class="text-[11px] font-bold text-indigo-900">🚚 ${escHtml(o.delivery_name || "Courier")} • Tracking <span class="font-mono">${escHtml(o.tracking_id || "-")}</span>${/^https?:/i.test(o.tracking_link || "") ? ` • <a href="${escHtml(o.tracking_link)}" target="_blank" rel="noopener" class="underline">Track</a>` : ""}</p>` : o.delivery_mode === "self" ? `<p class="text-[11px] font-bold text-indigo-900">🛵 Out for delivery with ${escHtml(o.delivery_name || "")} • <a href="tel:${escHtml(o.delivery_phone || "")}" class="underline">${escHtml(o.delivery_phone || "")}</a></p>` : `<p class="text-[11px] font-bold text-indigo-900">On the way • Barcode <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>`}
             ${canShip() ? `<button type="button" onclick="markDelivered('${id}')" class="w-full bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Mark delivered</button>` : ""}
             ${isOwner() ? `<button type="button" onclick="openCameBack('${id}')" class="w-full bg-white border border-amber-400 text-amber-900 font-extrabold py-2 rounded-xl text-xs">📦 Parcel came back to shop</button>` : ""}
             ${isOwner() ? `<button type="button" onclick="undoStep('${id}')" class="text-[11px] font-bold text-slate-500 underline">↩ Pressed by mistake? Not sent yet</button>` : ""}
           </div>`;
         } else if (o.status === "Delivered") {
-          next = (codCashDue(o) && isOwner() ? `<div class="bg-orange-50 border border-orange-200 rounded-xl p-3 space-y-2">
-            <p class="text-[11px] font-bold text-orange-900">💵 COD ₹${o.total_amount} • Did ${escHtml(o.delivery_name || "the delivery person")} give you the money?</p>
-            <button type="button" onclick="ipCodReceived('${id}')" class="w-full bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Yes, money received</button>
-          </div>` : (o.cod_received_at ? `<p class="text-[11px] font-bold text-emerald-800">💵 COD money received • ${fmtDate(o.cod_received_at)}</p>` : "")) + `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
+          next = `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
             <p class="text-[11px] font-bold text-amber-900">Delivered • Ask the customer for a Google review</p>
             <button type="button" onclick="askReviewOrder('${id}')" class="w-full bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">⭐ Ask for review on WhatsApp</button>
             ${isOwner() ? `<button type="button" onclick="undoStep('${id}')" class="text-[11px] font-bold text-slate-500 underline">↩ Pressed by mistake? Not delivered yet</button>` : ""}
@@ -7636,7 +7653,7 @@ var qrcode = function() {
       if (order && order.payment_method !== "COD" && !order.payment_verified &&
           !(await askSheet("Payment is not verified yet\nShip anyway?", { ok: "Ship anyway", danger: true }))) return;
       // Manual India Post tracking entry only marks dispatch; it must not change stock.
-      if (!(await shipOrder(id, { tracking_id: trk, delivery_mode: "indiapost", delivery_name: null, delivery_phone: null }))) return;
+      if (!(await shipOrder(id, { tracking_id: trk, tracking_link: null, delivery_mode: "indiapost", delivery_name: null, delivery_phone: null }))) return;
       await refreshAll();
       alert("✅ Tracking ID saved. Order marked as Shipped.");
     }
@@ -7645,7 +7662,7 @@ var qrcode = function() {
       const o = ipFind(id);
       if (!o) return;
       if (o.delivery_mode === "courier") {
-        const m = "Hello *" + o.customer_name + "*,\nYour *Sagar Garments* order *" + o.id + "* is shipped with *" + (o.delivery_name || "courier") + "*. Tracking number: *" + (o.tracking_id || "") + "*\nThank you!";
+        const m = "Hello *" + o.customer_name + "*,\nYour *Sagar Garments* order *" + o.id + "* is shipped with *" + (o.delivery_name || "courier") + "*. Tracking number: *" + (o.tracking_id || "") + "*" + (o.tracking_link ? "\nTrack here: " + o.tracking_link : "") + "\nThank you!";
         return window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(m), "_blank");
       }
       if (o.delivery_mode === "self") {
