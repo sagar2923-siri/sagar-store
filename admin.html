@@ -3486,6 +3486,17 @@ var qrcode = function() {
         <button type="button" onclick="document.getElementById('selfShipSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
       </div>
     </div>
+    <div id="cameBackSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <p class="text-base font-extrabold text-[#1b1f4b]">📦 Parcel came back <span id="cbId" class="font-mono text-sm"></span></p>
+        <p class="text-[11px] text-slate-600">Press only when the parcel is in your hand. Open it and check the item.</p>
+        <p id="cbItems" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm"></p>
+        <p id="cbMoney" class="text-[11px] font-bold text-amber-900"></p>
+        <button type="button" onclick="doCameBack(true)" class="w-full bg-emerald-600 text-white font-extrabold py-3 rounded-xl text-sm">✅ Item is good • Add to stock</button>
+        <button type="button" onclick="doCameBack(false)" class="w-full bg-white border-2 border-rose-300 text-rose-700 font-extrabold py-3 rounded-xl text-sm">✕ Item is damaged • Do not add</button>
+        <button type="button" onclick="document.getElementById('cameBackSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
+      </div>
+    </div>
     <div id="courierSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
       <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
         <p class="text-base font-extrabold text-[#1b1f4b]">🚚 Other courier <span id="crId" class="font-mono text-sm"></span></p>
@@ -4091,14 +4102,16 @@ var qrcode = function() {
       L: { label: "Big", sub: "Shoes / many items • up to 2 kg", w: 1800, l: 33, b: 22, h: 12 }
     };
 
-    function ipToShip(o) { return !isClosed(o) && !isWaitingPay(o) && !o.ip_booked_at && matchesFilter(o, "Confirmed") && (o.payment_method === "COD" || o.payment_verified); }
-    function ipNotPost(o) { return o.delivery_mode === "self" || o.delivery_mode === "courier"; }
+    function ipToShip(o) { return !o.ip_booked_at && matchesFilter(o, "ToShip") && (o.payment_method === "COD" || o.payment_verified); }
+    function ipNotPost(o) { return o.delivery_mode === "self" || o.delivery_mode === "courier" || (!o.tracking_id && !o.ip_booked_at); }
     // API booking is not the same as physical handover to India Post.
     // A parcel is on the way once it has an India Post barcode (API booking or typed by hand).
     function ipOnWay(o) { return !!(o.ip_booked_at || o.tracking_id) && o.status !== "Delivered" && !isClosed(o) && !ipNotPost(o); }
     // COD money: India Post collects it on delivery and pays the shop later.
     function ipHasCodCol() { return orders.some(function(o) { return Object.prototype.hasOwnProperty.call(o, "cod_received_at"); }); }
     function ipCodPending(o) { return o.payment_method === "COD" && o.status === "Delivered" && !ipNotPost(o) && !o.cod_received_at; }
+    // COD cash that the delivery boy / other courier still has to give to the shop.
+    function codCashDue(o) { return ipHasCodCol() && o.payment_method === "COD" && o.status === "Delivered" && ipNotPost(o) && !o.cod_received_at; }
     function ipIstDay(d) { return d ? new Date(new Date(d).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10) : ""; }
     function ipDone(o) { return o.status === "Delivered" && !ipNotPost(o); }
 
@@ -4133,7 +4146,7 @@ var qrcode = function() {
       const list = ipView === "toship" ? a : (ipView === "onway" ? b : (ipView === "cod" ? codP : c.slice(0, 50)));
       const box = document.getElementById("ipList");
       if (!list.length) {
-        box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-100 p-6 text-center text-sm text-slate-500 font-bold">${ipView === "toship" ? "🎉 Nothing to ship right now" : (ipView === "onway" ? "No parcels on the way" : (ipView === "cod" ? "🎉 All COD money received" : "No delivered parcels yet"))}</div>`;
+        box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-100 p-6 text-center text-sm text-slate-500 font-bold">${ipView === "toship" ? (orders.some(function(o) { return matchesFilter(o, "New"); }) ? "Nothing to ship yet. First accept the new orders in the Orders page." : "🎉 Nothing to ship right now") : (ipView === "onway" ? "No parcels on the way" : (ipView === "cod" ? "🎉 All COD money received" : "No delivered parcels yet"))}</div>`;
         return;
       }
       box.innerHTML = list.map(function(o) {
@@ -4148,7 +4161,7 @@ var qrcode = function() {
         if (ipView === "cod") {
           return `<div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm space-y-2.5 text-xs">${head}
             <p class="text-[11px] text-slate-500">Barcode <b class="font-mono text-slate-700">${escHtml(o.tracking_id || "-")}</b>${o.delivered_at ? " • Delivered " + fmtDate(o.delivered_at) : ""}</p>
-            ${canShip() ? `<button type="button" onclick="ipCodReceived('${id}')" class="w-full bg-emerald-600 text-white font-extrabold py-3 rounded-xl text-sm">✅ Money received from India Post</button>` : ""}</div>`;
+            ${isOwner() ? `<button type="button" onclick="ipCodReceived('${id}')" class="w-full bg-emerald-600 text-white font-extrabold py-3 rounded-xl text-sm">✅ Money received from India Post</button>` : ""}</div>`;
         }
         if (ipView === "toship") {
           return `<div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm space-y-3 text-xs">${head}
@@ -4163,7 +4176,7 @@ var qrcode = function() {
             <button type="button" onclick="ipLabel('${id}')" class="${btn}"><span class="text-base">🏷️</span>Label</button>
             <button type="button" onclick="ipTrackOne('${id}')" class="${btn}"><span class="text-base">🔍</span>Track</button>
             <button type="button" onclick="sendWaTracking('${id}')" class="${btn}"><span class="text-base">💬</span>WhatsApp</button>
-            ${ipView === "onway" && canShip() ? `<button type="button" onclick="chgStatus('${id}', 'Delivered')" class="${btn}"><span class="text-base">✅</span>Delivered</button>` : ""}
+            ${ipView === "onway" && canShip() ? `<button type="button" onclick="markDelivered('${id}')" class="${btn}"><span class="text-base">✅</span>Delivered</button>` : ""}
           </div></div>`;
       }).join("");
     }
@@ -4171,7 +4184,7 @@ var qrcode = function() {
     async function ipCodReceived(id) {
       const o = ipFind(id);
       if (!o) return;
-      if (!(await askSheet("COD ₹" + o.total_amount + " for " + (o.customer_name || id) + "\nMark as received from India Post?", { ok: "Yes, received" }))) return;
+      if (!(await askSheet("COD ₹" + o.total_amount + " for " + (o.customer_name || id) + "\nDid you get this money" + (ipNotPost(o) ? "" : " from India Post") + "?", { ok: "Yes, received" }))) return;
       const { error } = await sb.from("sg_orders").update({ cod_received_at: new Date().toISOString() }).eq("id", id);
       if (error) return alert("Error: " + error.message);
       await refreshAll();
@@ -6486,6 +6499,7 @@ var qrcode = function() {
       const todo = [
         { n: needPayCheck.length, icon: "💰", title: "Check UPI payments", hint: "Check your bank app, then tap \"Payment received\"", filter: "Pending Payment", color: "amber" },
         { n: refundTodo.length, icon: "↩", title: "Money to return", hint: "Refund failed or paid by UPI. Open and finish it", filter: "Closed", color: "rose" },
+        { n: orders.filter(codCashDue).length, icon: "💵", title: "COD cash to collect", hint: "Delivery boy or courier must give you ₹" + orders.filter(codCashDue).reduce(function(a, o) { return a + Number(o.total_amount || 0); }, 0), filter: "Cash", color: "amber" },
         { n: returnsList.filter(retIsTodo).length, icon: "🔁", title: "Returns & Exchanges", hint: "Approve, check the parcel or send money", tab: "returns", color: "rose" }
       ];
       const COLORS = { amber: "bg-amber-50 border-amber-200 text-amber-900", rose: "bg-rose-50 border-rose-200 text-rose-900" };
@@ -6591,12 +6605,13 @@ var qrcode = function() {
       if (matchesFilter(o, "Confirmed")) info = o.accepted_at ? { kn: "📦 Accepted • Pack it", cls: "bg-emerald-100 text-emerald-800" } : { kn: "🆕 New • Accept it", cls: "bg-sky-100 text-sky-800" };
       if (o.status === "Shipped" && o.delivery_mode === "self") info = { kn: "🛵 Out for delivery", cls: "bg-indigo-100 text-indigo-800" };
       if (o.status === "Shipped" && o.delivery_mode === "courier") info = { kn: "🚚 Shipped • " + (o.delivery_name || "Courier"), cls: "bg-indigo-100 text-indigo-800" };
+      if (o.cancelled_by === "came_back") info = { kn: "📦 Parcel came back", cls: "bg-amber-100 text-amber-800" };
       return `<span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full ${info.cls}">${escHtml(info.kn)}</span>`;
     }
     function isClosed(o) { return o.status === "Cancelled" || o.status === "Expired"; }
     // Progress line like big shops: Placed → Accepted → Shipped → Delivered
     function orderStepsHtml(o) {
-      if (isClosed(o)) return `<div class="flex items-center gap-2 text-[10px] font-bold text-rose-700 bg-rose-50 rounded-lg px-2.5 py-1.5">✕ ${o.status === "Expired" ? "Not paid • Expired" : "Cancelled"}${o.cancel_reason ? " • " + escHtml(o.cancel_reason) : ""}</div>`;
+      if (isClosed(o)) return `<div class="flex items-center gap-2 text-[10px] font-bold text-rose-700 bg-rose-50 rounded-lg px-2.5 py-1.5">✕ ${o.status === "Expired" ? "Not paid • Expired" : (o.cancelled_by === "came_back" ? "Closed" : "Cancelled")}${o.cancel_reason ? " • " + escHtml(o.cancel_reason) : ""}</div>`;
       const shipped = o.status === "Shipped" || o.status === "Delivered";
       const steps = [
         { t: "Placed", on: true, at: o.created_at },
@@ -6659,8 +6674,7 @@ var qrcode = function() {
       if (trk.length < 4) return alert("Enter the tracking number.");
       if (o.payment_method !== "COD" && !o.payment_verified && !(await askSheet("Payment is not verified yet\nShip anyway?", { ok: "Ship anyway", danger: true }))) return;
       if (!o.stock_deducted) await deductOrderStock(o);
-      const { error } = await sb.from("sg_orders").update({ status: "Shipped", stock_deducted: true, tracking_id: trk, delivery_mode: "courier", delivery_name: name, delivery_phone: null }).eq("id", o.id);
-      if (error) return alert("Error: " + error.message);
+      if (!(await shipOrder(o.id, { stock_deducted: true, tracking_id: trk, delivery_mode: "courier", delivery_name: name, delivery_phone: null }))) return;
       localStorage.setItem("sg_last_courier", name);
       document.getElementById("courierSheet").classList.add("hidden");
       const msg = "Hello " + o.customer_name + ",\nYour *Sagar Garments* order *" + o.id + "* is shipped. 🚚\nCourier: *" + name + "*\nTracking number: *" + trk + "*" + (o.payment_method === "COD" ? "\nPlease keep ₹" + o.total_amount + " ready (Cash on Delivery)." : "") + "\nThank you!";
@@ -6684,8 +6698,7 @@ var qrcode = function() {
       if (phone.length !== 10) return alert("Enter a 10-digit phone number.");
       if (o.payment_method !== "COD" && !o.payment_verified && !(await askSheet("Payment is not verified yet\nSend anyway?", { ok: "Send anyway", danger: true }))) return;
       if (!o.stock_deducted) await deductOrderStock(o);
-      const { error } = await sb.from("sg_orders").update({ status: "Shipped", stock_deducted: true, delivery_mode: "self", delivery_name: name, delivery_phone: phone }).eq("id", o.id);
-      if (error) return alert("Error: " + error.message);
+      if (!(await shipOrder(o.id, { stock_deducted: true, tracking_id: null, delivery_mode: "self", delivery_name: name, delivery_phone: phone }))) return;
       localStorage.setItem("sg_last_rider", JSON.stringify({ name: name, phone: phone }));
       document.getElementById("selfShipSheet").classList.add("hidden");
       const msg = "Hello " + o.customer_name + ",\nYour *Sagar Garments* order *" + o.id + "* is out for delivery today. 🛵\nDelivery by: *" + name + "* (" + phone + ")" + (o.payment_method === "COD" ? "\nPlease keep ₹" + o.total_amount + " ready (Cash on Delivery)." : "") + "\nThank you!";
@@ -6936,17 +6949,20 @@ var qrcode = function() {
     async function doAcceptOrder() {
       const id = acceptId; if (!id) return;
       const btn = document.getElementById("accBtn"); btn.disabled = true; btn.textContent = "⏳ Accepting…";
-      const { data, error } = await sb.from("sg_orders").update({ accepted_at: new Date().toISOString() }).eq("id", id).is("accepted_at", null).select("id,accepted_at");
+      const { data, error } = await sb.from("sg_orders").update({ accepted_at: new Date().toISOString() }).eq("id", id).is("accepted_at", null).in("status", READY_TO_SHIP).select("id,accepted_at");
       btn.disabled = false; btn.textContent = "✅ Yes, accept order";
       document.getElementById("acceptSheet").classList.add("hidden");
       if (error) { alert("❌ Could not accept: " + error.message); return; }
       await refreshAll();
       const o = orders.find(function(x) { return x.id === id; });
-      if ((data && data.length) || (o && o.accepted_at)) toastMsg("✅ Order " + id + " accepted. Now pack it.");
+      if ((data && data.length) || (o && o.accepted_at && !isClosed(o))) toastMsg("✅ Order " + id + " accepted. Now pack it.");
       else alert("❌ Could not accept " + id + ". It may be cancelled by the customer. Please refresh and check.");
     }
+    // Paid parcel came back: the money was not sent yet (same server button as a failed refund)
+    function isBackPay(o) { return o.cancelled_by === "came_back" && o.refund_status === "failed" && o.refund_note === "Parcel came back"; }
     async function retryRefund(id) {
-      if (!(await askSheet("Try the refund again?\nRazorpay will try to send the money back to the customer.", { ok: "Try again" }))) return;
+      const o = orders.find(function(x) { return x.id === id; }) || {};
+      if (!(await askSheet(isBackPay(o) ? "Send ₹" + o.total_amount + " back?\nRazorpay sends the full amount to the customer." : "Try the refund again?\nRazorpay will try to send the money back to the customer.", { ok: isBackPay(o) ? "Yes, send refund" : "Try again" }))) return;
       const res = await payFnAdmin({ action: "refund_retry", order_id: id });
       alert(res.ok ? (res.refund === "failed" ? "Refund still failed: " + (res.message || "") : "✅ Refund started.") : ("Error: " + (res.message || "")));
       await refreshAll();
@@ -6954,14 +6970,16 @@ var qrcode = function() {
     function refundLine(o) {
       if (o.status !== "Cancelled") return "";
       const amt = "₹" + (o.refund_amount || o.total_amount);
-      const who = o.cancelled_by === "customer" ? "Cancelled by customer" : (o.cancelled_by === "owner" ? "Cancelled by shop" : (o.cancelled_by === "sold_out" ? "Paid late, item sold out • auto refund" : "Cancelled"));
+      const who = o.cancelled_by === "customer" ? "Cancelled by customer" : (o.cancelled_by === "owner" ? "Cancelled by shop" : (o.cancelled_by === "sold_out" ? "Paid late, item sold out • auto refund" : (o.cancelled_by === "came_back" ? "Parcel came back to the shop" + (o.stock_restored ? " • Stock added" : " • Item damaged, stock not added") : "Cancelled")));
+      const backPay = isBackPay(o);
       let r = "";
-      if (o.refund_status === "processed" || o.refund_status === "pending") r = `💸 Refund ${amt} ${o.refund_status === "processed" ? "sent" : "started"} by Razorpay${o.refund_id ? ` • <span class="font-mono">${escHtml(o.refund_id)}</span>` : ""}`;
+      if (backPay) r = `💸 Customer paid ${amt}. Send it back now.`;
+      else if (o.refund_status === "processed" || o.refund_status === "pending") r = `💸 Refund ${amt} ${o.refund_status === "processed" ? "sent" : "started"} by Razorpay${o.refund_id ? ` • <span class="font-mono">${escHtml(o.refund_id)}</span>` : ""}`;
       else if (o.refund_status === "failed") r = `⚠️ Refund ${amt} FAILED${o.refund_note ? ": " + escHtml(o.refund_note) : ""}`;
       else if (o.refund_status === "manual") r = `↩ Send ${amt} back to the customer by UPI yourself (paid by UPI, no auto refund)`;
       return `<div class="${o.refund_status === "failed" || o.refund_status === "manual" ? "bg-red-50 border-red-200 text-red-800" : "bg-slate-50 border-slate-200 text-slate-700"} border rounded-xl p-3 space-y-2">
         <p class="text-[11px] font-bold">${who}${o.cancelled_at ? " • " + fmtDate(o.cancelled_at) : ""}</p>${r ? `<p class="text-[11px] font-bold">${r}</p>` : ""}
-        ${o.refund_status === "failed" && isOwner() ? `<button type="button" onclick="retryRefund('${o.id}')" class="w-full bg-red-600 text-white font-extrabold py-2 rounded-xl text-xs">↻ Retry refund</button>` : ""}
+        ${o.refund_status === "failed" && isOwner() ? `<button type="button" onclick="retryRefund('${o.id}')" class="w-full bg-red-600 text-white font-extrabold py-2 rounded-xl text-xs">${backPay ? "💸 Send refund " + amt : "↻ Retry refund"}</button>` : ""}
       </div>`;
     }
     function isWaitingPay(o) { return o.status === "Pending Payment" || o.status === "Awaiting Payment"; }
@@ -6969,6 +6987,7 @@ var qrcode = function() {
     function matchesFilter(o, f) {
       if (f === "All") return true;
       if (f === "Closed") return isClosed(o);
+      if (f === "Cash") return codCashDue(o);
       if (f === "Pending Payment") return isWaitingPay(o) || (o.payment_method !== "COD" && !o.payment_verified && !isClosed(o) && o.status !== "Delivered");
       if (f === "Confirmed") return o.status === "Confirmed" || o.status === "Accepted" || o.status === "New Order";
       if (f === "New") return matchesFilter(o, "Confirmed") && !o.accepted_at && (o.payment_method === "COD" || o.payment_verified);
@@ -6976,41 +6995,60 @@ var qrcode = function() {
       return o.status === f;
     }
 
-    async function chgStatus(id, newStatus) {
-      if (!sb) return;
-      const order = orders.find(function(o) { return o.id === id; });
-      if (!order || newStatus === order.status) return;
-
-      if (newStatus === "Cancelled") {
-        const shipped = order.status === "Shipped" || order.status === "Delivered" || !!order.tracking_id || !!order.ip_booked_at;
-        const paidOnline = order.payment_method === "ONLINE" && order.payment_verified && order.rzp_payment_id;
-        let q = "Cancel this order? Stock will be added back.";
-        if (paidOnline && !shipped) q = "Cancel this order?\n\n₹" + order.total_amount + " will be REFUNDED to the customer automatically by Razorpay. Stock will be added back.";
-        else if (paidOnline && shipped) q = "Cancel this order?\n\nIt is already shipped, so NO automatic refund. Stock will be added back.";
-        if (!(await askSheet(q, { ok: "Yes, cancel order", no: "No, keep it", danger: true }))) { renderOrders(); return; }
-        const res = await payFnAdmin({ action: "cancel", order_id: id, by: "owner" });
-        if (!res.ok) alert("Cancel failed: " + (res.message || ""));
-        else if (res.refund === "failed") alert("Order cancelled, but the refund did not start: " + (res.message || "") + "\nOpen the order and tap Retry refund.");
-        else if (res.refund === "pending" || res.refund === "processed") alert("✅ Cancelled. Refund of ₹" + res.amount + " started.");
-        await refreshAll();
-        return;
-      }
-      if (isClosed(order)) {
-        alert("This order is already cancelled.");
-        renderOrders();
-        return;
-      }
-
-      let result;
-      // New checkout already removes stock when the order is placed (stock_deducted = true).
-      // Only very old orders without stock removal get it removed here.
-      if (!order.stock_deducted && ["Confirmed", "Accepted", "Shipped", "Delivered"].indexOf(newStatus) !== -1) {
-        await deductOrderStock(order);
-        result = await sb.from("sg_orders").update({ status: newStatus, stock_deducted: true }).eq("id", id);
-      } else {
-        result = await sb.from("sg_orders").update({ status: newStatus }).eq("id", id);
-      }
-      if (result.error) alert("Error: " + result.error.message);
+    // Orders only move forward: New → Accepted → Shipped → Delivered.
+    // Every step checks the order again in the database, so an old screen cannot change a cancelled order.
+    const READY_TO_SHIP = ["Confirmed", "Accepted", "New Order"];
+    async function shipOrder(id, fields) {
+      const { data, error } = await sb.from("sg_orders").update(Object.assign({ status: "Shipped" }, fields))
+        .eq("id", id).in("status", READY_TO_SHIP).not("accepted_at", "is", null).select("id");
+      if (error) { alert("Error: " + error.message); return false; }
+      if (!data || !data.length) { alert("❌ Could not ship " + id + ". It is not accepted yet, or it is already shipped or cancelled."); await refreshAll(); return false; }
+      return true;
+    }
+    async function handedOver(id) {
+      if (!(await askSheet("Parcel given to India Post?\n" + id + " becomes Shipped.", { ok: "Yes, given" }))) return;
+      if (await shipOrder(id, { delivery_mode: "indiapost" })) await refreshAll();
+    }
+    async function markDelivered(id) {
+      const o = orders.find(function(x) { return x.id === id; });
+      if (!sb || !o) return;
+      if (!(await askSheet("Did the customer get the parcel?\n" + id + " • " + (o.customer_name || "") + (o.payment_method === "COD" ? "\nCash on Delivery ₹" + o.total_amount : "") + "\n\nReturn days start counting from now.", { ok: "✅ Yes, delivered", no: "No, not yet" }))) return;
+      const { data, error } = await sb.from("sg_orders").update({ status: "Delivered" }).eq("id", id).in("status", o.ip_booked_at ? READY_TO_SHIP.concat("Shipped") : ["Shipped"]).select("id");
+      if (error) return alert("Error: " + error.message);
+      if (!data || !data.length) alert("❌ This order is not in Shipped now. Please check it again.");
+      await refreshAll();
+    }
+    // Pressed by mistake: one step back only
+    async function undoStep(id) {
+      const o = orders.find(function(x) { return x.id === id; });
+      if (!sb || !o) return;
+      const q = o.status === "Delivered"
+        ? "Not delivered yet?\n" + id + " goes back to Shipped."
+        : "Not sent yet?\n" + id + " goes back to \"Pack it\"." + (o.tracking_id ? "\nTracking " + o.tracking_id + " will be removed." : "") + "\n\nUse this only if the parcel is still in your shop.";
+      if (!(await askSheet(q, { ok: "↩ Yes, go back one step", no: "No, keep it" }))) return;
+      const { data, error } = await sb.rpc("sg_order_undo", { p_order_id: id, p_from: o.status });
+      if (error || !data || !data.ok) alert("❌ " + ((data && data.message) || (error && error.message) || "Could not go back."));
+      else toastMsg("↩ " + id + " is now " + (data.status === "Shipped" ? "Shipped" : "Pack it"));
+      await refreshAll();
+    }
+    // Customer did not take the parcel and it came back to the shop
+    let backId = "";
+    function openCameBack(id) {
+      const o = orders.find(function(x) { return x.id === id; }); if (!o) return;
+      backId = id;
+      document.getElementById("cbId").textContent = id;
+      document.getElementById("cbItems").innerHTML = orderItems(o).map(function(it) { return "• " + escHtml(it.name) + " (" + escHtml(it.variant || "-") + ") x" + (Number(it.qty) || 1); }).join("<br/>") || escHtml(o.items || "");
+      document.getElementById("cbMoney").textContent = o.payment_method === "COD" ? "Cash on Delivery: no money to return." : (o.payment_verified ? "Customer paid ₹" + o.total_amount + ". After this, you get a button to send the money back." : "");
+      document.getElementById("cameBackSheet").classList.remove("hidden");
+    }
+    async function doCameBack(good) {
+      const btns = document.querySelectorAll("#cameBackSheet button");
+      btns.forEach(function(b) { b.disabled = true; });
+      const { data, error } = await sb.rpc("sg_order_came_back", { p_order_id: backId, p_good: good });
+      btns.forEach(function(b) { b.disabled = false; });
+      document.getElementById("cameBackSheet").classList.add("hidden");
+      if (error || !data || !data.ok) alert("❌ " + ((data && data.message) || (error && error.message) || "Could not save."));
+      else toastMsg(good ? "✅ Stock added back" : "✅ Saved. Stock not added");
       await refreshAll();
     }
 
@@ -7089,6 +7127,7 @@ var qrcode = function() {
       { f: "ToShip", t: "📦 To ship" },
       { f: "Shipped", t: "🚚 Shipped" },
       { f: "Delivered", t: "✅ Delivered" },
+      { f: "Cash", t: "💵 Cash to collect" },
       { f: "Closed", t: "✕ Cancelled" }
     ];
     function setOrderFilter(f) { orderFilter = f; renderOrders(); }
@@ -7148,6 +7187,7 @@ var qrcode = function() {
             <p class="text-[11px] font-bold text-amber-900">${o.payment_method === "ONLINE" ? `Waiting for customer to pay ₹${o.total_amount} online. It confirms automatically when paid.` : `Step 1: Check ₹${o.total_amount} arrived in your UPI / bank app`}${o.utr_ref ? ` • UTR <span class="font-mono">${escHtml(o.utr_ref)}</span>` : ""}</p>
             ${isWaitingPay(o) && o.reservation_expires_at ? `<p class="text-[10px] text-amber-700">Auto-cancels at ${new Date(o.reservation_expires_at).toLocaleTimeString("en-IN", { timeStyle: "short" })} if not paid</p>` : ""}
             ${isOwner() && o.payment_method !== "ONLINE" ? `<button type="button" onclick="toggleUpiVerified('${id}', true)" class="w-full bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">✓ Payment received</button>` : `<p class="text-[10px] text-amber-700">Only the owner can confirm payment.</p>`}
+            ${isOwner() ? `<button type="button" onclick="openReject('${id}')" class="text-[11px] font-bold text-rose-600 underline">✕ Cancel this order</button>` : ""}
           </div>`;
         } else if (o.status === "Expired" && !isCod) {
           next = `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
@@ -7164,8 +7204,8 @@ var qrcode = function() {
             </div>
             <p class="text-[10px] text-sky-800">Until you accept, the customer can cancel on the website${o.payment_method === "ONLINE" ? " (money goes back automatically)" : ""}.</p>` : `<p class="text-[10px] text-sky-800">Waiting for the owner to accept.</p>`}
           </div>` : `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
-            <p class="text-[11px] font-bold text-emerald-900">📦 Pack it, then choose how to send</p>
-            ${canShip() ? `<div class="grid grid-cols-2 gap-2">
+            <p class="text-[11px] font-bold text-emerald-900">${o.ip_booked_at ? `📮 Booked with India Post • <span class="font-mono">${escHtml(o.tracking_id || "")}</span>` : "📦 Pack it, then choose how to send"}</p>
+            ${o.ip_booked_at ? (canShip() ? `<button type="button" onclick="handedOver('${id}')" class="w-full bg-[#ff5722] text-white font-extrabold py-2.5 rounded-xl text-sm">📮 Parcel given to India Post</button>` : "") : canShip() ? `<div class="grid grid-cols-2 gap-2">
               ${isOwner() ? `<button type="button" onclick="goTab('indiapost'); ipOpenShip('${id}')" class="bg-[#ff5722] text-white font-extrabold py-2.5 rounded-xl text-xs">📮 India Post</button>` : `<span></span>`}
               <button type="button" onclick="openSelfShip('${id}')" class="bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-xs">🛵 Own delivery</button>
             </div>
@@ -7179,12 +7219,18 @@ var qrcode = function() {
         } else if (o.status === "Shipped") {
           next = `<div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-2">
             ${o.delivery_mode === "courier" ? `<p class="text-[11px] font-bold text-indigo-900">🚚 ${escHtml(o.delivery_name || "Courier")} • Tracking <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>` : o.delivery_mode === "self" ? `<p class="text-[11px] font-bold text-indigo-900">🛵 Out for delivery with ${escHtml(o.delivery_name || "")} • <a href="tel:${escHtml(o.delivery_phone || "")}" class="underline">${escHtml(o.delivery_phone || "")}</a></p>` : `<p class="text-[11px] font-bold text-indigo-900">On the way • Barcode <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>`}
-            ${canShip() ? `<button type="button" onclick="chgStatus('${id}', 'Delivered')" class="w-full bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Mark delivered</button>` : ""}
+            ${canShip() ? `<button type="button" onclick="markDelivered('${id}')" class="w-full bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Mark delivered</button>` : ""}
+            ${isOwner() ? `<button type="button" onclick="openCameBack('${id}')" class="w-full bg-white border border-amber-400 text-amber-900 font-extrabold py-2 rounded-xl text-xs">📦 Parcel came back to shop</button>` : ""}
+            ${isOwner() ? `<button type="button" onclick="undoStep('${id}')" class="text-[11px] font-bold text-slate-500 underline">↩ Pressed by mistake? Not sent yet</button>` : ""}
           </div>`;
         } else if (o.status === "Delivered") {
-          next = `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
+          next = (codCashDue(o) && isOwner() ? `<div class="bg-orange-50 border border-orange-200 rounded-xl p-3 space-y-2">
+            <p class="text-[11px] font-bold text-orange-900">💵 COD ₹${o.total_amount} • Did ${escHtml(o.delivery_name || "the delivery person")} give you the money?</p>
+            <button type="button" onclick="ipCodReceived('${id}')" class="w-full bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Yes, money received</button>
+          </div>` : (o.cod_received_at ? `<p class="text-[11px] font-bold text-emerald-800">💵 COD money received • ${fmtDate(o.cod_received_at)}</p>` : "")) + `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
             <p class="text-[11px] font-bold text-amber-900">Delivered • Ask the customer for a Google review</p>
             <button type="button" onclick="askReviewOrder('${id}')" class="w-full bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">⭐ Ask for review on WhatsApp</button>
+            ${isOwner() ? `<button type="button" onclick="undoStep('${id}')" class="text-[11px] font-bold text-slate-500 underline">↩ Pressed by mistake? Not delivered yet</button>` : ""}
           </div>`;
         }
 
@@ -7209,17 +7255,9 @@ var qrcode = function() {
             <button type="button" onclick="printInvoice('${id}')" class="${btn}"><span class="text-base">🧾</span>Bill</button>`}
           </div>
           <details class="text-[11px]">
-            <summary class="text-slate-500 font-bold cursor-pointer">Address & more options</summary>
+            <summary class="text-slate-500 font-bold cursor-pointer">Address & phone</summary>
             <div class="mt-2 space-y-2">
               <p class="text-slate-700">${escHtml(o.address)} - <b>${escHtml(o.pincode)}</b><br/>📞 ${escHtml(o.phone)}</p>
-              ${isClosed(o) || !isOwner() ? "" : `<div class="flex items-center gap-2"><span class="font-bold text-slate-500">Change status:</span>
-              <select onchange="chgStatus('${id}', this.value)" class="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold">
-                <option value="" selected disabled>Choose…</option>
-                <option value="Confirmed">Confirmed (to ship)</option>
-                <option value="Shipped">Shipped</option>
-                <option value="Delivered">Delivered</option>
-                <option value="Cancelled">✕ Cancel order</option>
-              </select></div>`}
               ${isOwner() && o.payment_method !== "COD" && o.payment_verified && !isClosed(o) ? `<button type="button" onclick="toggleUpiVerified('${id}', false)" class="text-amber-700 underline">Undo "Payment received"</button>` : ""}
             </div>
           </details>
@@ -7253,9 +7291,10 @@ var qrcode = function() {
     function sendWaOrder(id) {
       const o = orders.find(function(x) { return x.id === id; });
       if (!o) return;
-      if (o.status === "Shipped" || o.tracking_id) return sendWaTracking(id);
-      if (o.payment_method === "COD" && matchesFilter(o, "Confirmed")) return sendWaCodConfirm(id);
-      const msg = "Hello " + o.customer_name + ",\nThis is Sagar Garments & Footwear about your order *" + o.id + "* (₹" + o.total_amount + ").";
+      if (o.status === "Shipped") return sendWaTracking(id);
+      if (o.payment_method === "COD" && matchesFilter(o, "New")) return sendWaCodConfirm(id);
+      const now = o.status === "Delivered" ? "\nYour order is delivered. Thank you for shopping with us! 🙏" : (matchesFilter(o, "ToShip") ? "\nYour order is accepted. We are packing it now. 📦" : "");
+      const msg = "Hello " + o.customer_name + ",\nThis is Sagar Garments & Footwear about your order *" + o.id + "* (₹" + o.total_amount + ")." + now;
       window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg), "_blank");
     }
 
@@ -7597,12 +7636,7 @@ var qrcode = function() {
       if (order && order.payment_method !== "COD" && !order.payment_verified &&
           !(await askSheet("Payment is not verified yet\nShip anyway?", { ok: "Ship anyway", danger: true }))) return;
       // Manual India Post tracking entry only marks dispatch; it must not change stock.
-      const { error: trkErr } = await sb.from("sg_orders").update({
-        tracking_id: trk,
-        status: "Shipped",
-        shipped_at: (order && order.shipped_at) || new Date().toISOString()
-      }).eq("id", id);
-      if (trkErr) return alert("Error: " + trkErr.message);
+      if (!(await shipOrder(id, { tracking_id: trk, delivery_mode: "indiapost", delivery_name: null, delivery_phone: null }))) return;
       await refreshAll();
       alert("✅ Tracking ID saved. Order marked as Shipped.");
     }
