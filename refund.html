@@ -4,12 +4,28 @@ header{background:#0b0b0c;padding:16px 18px;text-align:center;border-bottom:3px 
 main{max-width:760px;margin:0 auto;padding:22px 18px 40px;background:#fff}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:22px 0 6px}
 p,li{font-size:15px}.muted{color:#737373;font-size:13px}nav.pol{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 0;padding-top:16px;border-top:1px solid #e5e5e5}
 nav.pol a{color:#0a0a0a;font-size:13px}.btn{display:inline-block;background:linear-gradient(180deg,#f3d68b,#d9a640);color:#111;border-radius:999px;padding:10px 18px;text-decoration:none;font-weight:700;margin-top:8px}</style></head><body>
-<header><a href="index.html">SAGAR GARMENTS &amp; FOOTWEAR</a></header><main><h1>Return, Exchange &amp; Refund Policy</h1><p class="muted">Last updated: 22 December 2026</p>
-<h2>How to ask</h2><ul><li>Open <b>My Orders</b> on our website and tap <b>Exchange size</b> or <b>Return</b> on the delivered item.</li><li>After we approve, our shipping label appears in My Orders. Stick it on the parcel and hand it in at your nearest <b>India Post</b> office yourself. We do not have home pickup.</li><li>Please do not post the parcel before we approve.</li></ul>
-<h2>Exchange (other size)</h2><ul><li>Ask within <b>7 days of delivery</b>.</li><li>Exchange is free. You pay the postage at the post office, and we pay it back to your UPI against the receipt.</li><li>You can choose any size that is in stock. We send it after your parcel reaches us and we check it.</li></ul>
-<h2>Return (money back)</h2><ul><li>Ask within <b>7 days of delivery</b>.</li><li>We send the money after the parcel reaches us and we check it. This takes <b>7 to 10 days</b> after the parcel reaches us.</li><li>If you simply do not want the item, you pay the return postage.</li><li>Offer, clearance and "exchange only" products can be exchanged, but the money is not refunded.</li></ul>
+<header><a href="index.html">SAGAR GARMENTS &amp; FOOTWEAR</a></header><main><h1>Return, Exchange &amp; Refund Policy</h1><p class="muted">Last updated: 23 December 2026</p>
+<h2>How to ask</h2><ul><li>Open <b>My Orders</b> on our website and tap <b>Exchange size</b><span class="ret" hidden> or <b>Return</b></span> on the delivered item.</li><li>After we approve, our shipping label appears in My Orders. Stick it on the parcel and hand it in at your nearest <b>India Post</b> office yourself. We do not have home pickup.</li><li>Please do not post the parcel before we approve.</li></ul>
+<h2>Exchange (other size)</h2><p class="noexc" hidden>Size exchange is not available now.</p><ul class="exc"><li>Ask within <b><span id="excDays">3 days</span> of delivery</b>.</li><li>Exchange is free. You pay the postage at the post office, and we pay it back to your UPI against the receipt.</li><li>You can choose any size that is in stock. We send it after your parcel reaches us and we check it.</li></ul>
+<h2>Return (money back)</h2><p class="noret">We do not take back items for a refund now. If the item is damaged or wrong, see the next section.</p><ul class="ret" hidden><li>Ask within <b><span id="retDays">7 days</span> of delivery</b>.</li><li>We send the money after the parcel reaches us and we check it. This takes <b>7 to 10 days</b> after the parcel reaches us.</li><li>If you simply do not want the item, you pay the return postage.</li><li>Offer, clearance and "exchange only" products can be exchanged, but the money is not refunded.</li></ul>
 <h2>Damaged or wrong item</h2><ul><li>This is our responsibility. Tell us within <b>48 hours of delivery</b> with a photo, also for offer products.</li><li>We send the correct item. If it is out of stock, we refund the full amount. We pay the return postage.</li></ul>
 <h2>Condition of the item</h2><ul><li>The item must be unused, unwashed, with original tags and packing. We cannot accept items that were used, washed or damaged after delivery.</li></ul>
 <h2>Cancellation</h2><ul><li>You can cancel an order in My Orders before we confirm it. After that, please call or WhatsApp us.</li><li>Once shipped, the order cannot be cancelled, but you can use the exchange and return rules above.</li></ul>
 <h2>Refunds</h2><ul><li>Online payments go back to the account you paid from. After we send it, it usually reaches you within 48 hours (some banks take up to 5–7 working days).</li><li>For Cash on Delivery orders, we send the refund to your UPI.</li><li>We refund the amount you paid for the item, after coupon and offer discounts. Shipping and Cash on Delivery fees are not refundable, except when the item was damaged or wrong.</li></ul>
-<h2>Contact</h2><p>WhatsApp / Phone: 9740403332 • Goaves Circle, Shahapur, Belagavi, Karnataka - 590003</p><nav class="pol"><a href="terms.html">Terms & Conditions</a><a href="privacy.html">Privacy Policy</a><a href="refund.html">Return, Exchange & Refund Policy</a><a href="shipping.html">Shipping Policy</a><a href="contact.html">Contact Us</a><a href="index.html">Shop</a></nav></main></body></html>
+<h2>Contact</h2><p>WhatsApp / Phone: 9740403332 • Goaves Circle, Shahapur, Belagavi, Karnataka - 590003</p><nav class="pol"><a href="terms.html">Terms & Conditions</a><a href="privacy.html">Privacy Policy</a><a href="refund.html">Return, Exchange & Refund Policy</a><a href="shipping.html">Shipping Policy</a><a href="contact.html">Contact Us</a><a href="index.html">Shop</a></nav></main>
+<script>
+// Days and On/Off follow the shop settings (admin > Store Settings > Return & Exchange).
+// If they cannot be loaded, the text above stays as written.
+fetch("https://gfvyasgyceysfprvxysj.supabase.co/rest/v1/sg_settings?id=eq.1&select=returns:design_json->returns", { headers: { apikey: "sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU" } })
+  .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(function (rows) {
+    var c = rows[0] && rows[0].returns;
+    if (!c) return;
+    function show(sel, on) { document.querySelectorAll(sel).forEach(function (e) { e.hidden = !on; }); }
+    function days(n) { n = Math.min(30, Math.max(1, Number(n) || 7)); return n + (n === 1 ? " day" : " days"); }
+    document.getElementById("excDays").textContent = days(c.exc_days);
+    document.getElementById("retDays").textContent = days(c.ret_days);
+    show(".exc", !!c.exc_on); show(".noexc", !c.exc_on);
+    show(".ret", !!c.ret_on); show(".noret", !c.ret_on);
+  }).catch(function () {});
+</script></body></html>
