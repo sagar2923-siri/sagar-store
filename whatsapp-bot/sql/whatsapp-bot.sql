@@ -257,9 +257,9 @@ begin
   if v is not null and jsonb_typeof(v) = 'array' and jsonb_array_length(v) > 0 then
     select jsonb_agg(e) into v_rows from jsonb_array_elements(v) e
      where (v_col is null or coalesce(e->>'color','') = '' or lower(e->>'color') like '%' || v_col || '%');
-    select array_agg(distinct upper(e->>'size') order by upper(e->>'size'))
-      into v_avail from jsonb_array_elements(coalesce(v_rows,'[]'::jsonb)) e
-     where coalesce((e->>'stock')::int,0) > 0;
+    select array_agg(z order by private.wa_size_rank(z), z) into v_avail
+      from (select distinct upper(trim(e->>'size')) z from jsonb_array_elements(coalesce(v_rows,'[]'::jsonb)) e
+             where coalesce((e->>'stock')::int,0) > 0 and coalesce(trim(e->>'size'),'') <> '') q;
     -- colours that have stock (all colours of the product, not only the asked one)
     select array_agg(distinct initcap(trim(e->>'color')) order by initcap(trim(e->>'color')))
       into v_cols from jsonb_array_elements(v) e
@@ -295,8 +295,18 @@ begin
     'colours_in_stock', to_jsonb(coalesce(v_cols,'{}'::text[])),
     'colour_found', (v_col is null or jsonb_array_length(coalesce(v_rows,'[]'::jsonb)) > 0),
     'img', coalesce(v_img, case when coalesce(r.img,'') ~* '^https://.*\.(jpe?g|png)(\?.*)?$' then r.img end),
-    'link', 'https://sagargarments.in/?p=' || r.id);
+    'link', 'https://sagargarments.in/p/' || r.id);   -- share page: WhatsApp shows the product photo + name
 end $$;
+
+-- Size order for lists: XS S M L XL XXL 3XL 4XL 5XL, then numbers (28 30 32 / 6 7 8), then the rest
+create or replace function private.wa_size_rank(p text)
+returns int language sql immutable set search_path = '' as $$
+  select case upper(trim(coalesce(p,'')))
+    when 'XS' then 1 when 'S' then 2 when 'M' then 3 when 'L' then 4 when 'XL' then 5
+    when 'XXL' then 6 when '2XL' then 6 when 'XXXL' then 7 when '3XL' then 7 when '4XL' then 8 when '5XL' then 9
+    when 'FREE' then 10 when 'FREE SIZE' then 10
+    else case when trim(coalesce(p,'')) ~ '^[0-9]+(\.[0-9]+)?$' then 100 + (trim(p))::numeric::int else 1000 end end
+$$;
 
 -- Compact website catalogue for the AI (only facts from the database)
 create or replace function private.wa_catalog()
