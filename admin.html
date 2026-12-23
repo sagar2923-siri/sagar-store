@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=23" />
+  <link rel="stylesheet" href="admin.css?v=24" />
   <script src="vendor/supabase-2.120.0.js"></script>
   <script src="nav.js?v=1"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -4420,7 +4420,9 @@ var qrcode = function() {
             <p class="text-[10px] text-slate-500">Open India Post opens the portal in your browser. Come back here after booking.</p>
             <div class="rounded-xl bg-indigo-50 border border-indigo-100 p-2.5 space-y-1 text-[12px] text-indigo-950">
               <p class="font-extrabold text-[11px] text-indigo-800">Fill these in the India Post app</p>
-              ${ipFillRows(o).map(function(r) { return `<div class="flex justify-between gap-2"><span class="text-indigo-700">${r[0]}</span><b class="text-right">${escHtml(r[1])}</b></div>`; }).join("")}
+              ${ipFillRows(o).map(function(r) { return r[0].indexOf("⚠️") === 0
+                ? `<p class="rounded-lg bg-amber-100 text-amber-900 font-bold px-2 py-1 text-[11px]">⚠️ ${escHtml(r[1])}</p>`
+                : `<div class="flex justify-between gap-2"><span class="text-indigo-700">${r[0]}</span><b class="text-right">${escHtml(r[1])}</b></div>`; }).join("")}
             </div>
           </div>
           <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
@@ -4566,20 +4568,47 @@ var qrcode = function() {
     }
 
     // What to type in the India Post portal for this order (Sagar books there until the API connects).
+    // Parcel estimate from the products in the order: item weights + packing, box from the product parcel sizes.
+    const IP_PACK_G = 30; // poly cover / tape
+    function ipEstimate(o) {
+      const items = orderItems(o), warn = [];
+      let w = 0, l = 0, b = 0, h = 0, known = true;
+      items.forEach(function(i) {
+        const q = Math.max(1, Number(i.qty) || 1);
+        const p = products.find(function(x) { return String(x.id) === String(i.id); }) || products.find(function(x) { return String(x.name).trim() === String(i.name || "").trim(); });
+        const nm = (i.name || "Item").trim();
+        const pw = p ? Number(p.weight_g) || 0 : 0;
+        if (!p) warn.push(nm + ": product not found, weight guessed 300 g");
+        else if (!pw) warn.push(nm + ": no weight set in Products, guessed 300 g");
+        w += (pw || 300) * q;
+        const pl = p ? Number(p.dim_l) || 0 : 0, pb = p ? Number(p.dim_b) || 0 : 0, ph = p ? Number(p.dim_h) || 0 : 0;
+        if (!pl || !pb || !ph) { known = false; return; }
+        if (pl < 14 || pb < 9) warn.push(nm + ": parcel size " + pl + "×" + pb + " cm is below India Post minimum 14×9 cm; fix it in Products");
+        l = Math.max(l, pl); b = Math.max(b, pb); h += ph * q;
+      });
+      if (!items.length) w = Number(o.total_weight_g || 0) || 300;
+      w += IP_PACK_G;
+      if (!known || !l) { const pre = IP_SIZES[w > 1000 ? "L" : (w > 500 ? "M" : "S")]; l = pre.l; b = pre.b; h = pre.h; }
+      l = Math.max(l, 14); b = Math.max(b, 9); h = Math.max(1, h);
+      const vol = Math.round(l * b * h / 5);
+      return { w: w, l: l, b: b, h: h, vol: vol, charged: Math.max(w, vol), count: items.reduce(function(t, i) { return t + (Number(i.qty) || 1); }, 0), warn: warn };
+    }
     function ipFillRows(o) {
       const items = orderItems(o);
-      const itemTxt = items.length ? items.map(function(i) { return (i.name || "Item") + (i.size ? " (" + i.size + ")" : "") + " x" + (i.qty || 1); }).join(", ") : (o.items || "-");
-      const pre = IP_SIZES[ipSizeFor(o)];
-      const w = Number(o.total_weight_g || 0) || pre.w;
-      return [
+      const itemTxt = items.length ? items.map(function(i) { return (i.name || "Item").trim() + (i.variant || i.size ? " (" + (i.variant || i.size) + ")" : "") + " x" + (i.qty || 1); }).join(", ") : (o.items || "-");
+      const e = ipEstimate(o);
+      const rows = [
         ["Service", "Parcel Contractual (Business Parcel)"],
-        ["Items", itemTxt],
-        ["Weight (approx.)", w + " g • weigh the packed parcel"],
-        ["Box size (approx.)", pre.l + " × " + pre.b + " × " + pre.h + " cm"],
+        ["Items", itemTxt + (e.count > 1 ? " • pack all in one parcel" : "")],
+        ["Weight (approx.)", e.w + " g (items + " + IP_PACK_G + " g packing) • weigh the packed parcel"],
+        ["Box size (approx.)", e.l + " × " + e.b + " × " + e.h + " cm"],
+        ["India Post charges for", e.charged + " g" + (e.vol > e.w ? " (box size is bigger than weight; a smaller cover costs less)" : "")],
         ["Payment", o.payment_method === "COD" ? "Tick COD • ₹" + o.total_amount : "Prepaid (no COD)"],
         ["Customer mobile", o.phone || "-"],
         ["Drop-off office", (ipCfg.office_name || "Belagavi H.O") + " " + (ipCfg.office_pin || "590001")]
       ];
+      e.warn.forEach(function(t) { rows.push(["⚠️ Check", t]); });
+      return rows;
     }
     function ipCopyAddr(id) {
       const o = ipFind(id);
