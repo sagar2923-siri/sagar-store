@@ -3,11 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Sagar Garments & Footwear Belagavi | Men's Shirts, T-Shirts, Jeans & Footwear</title>
-  <meta name="description" content="Shop premium men's shirts, T-shirts, jeans and footwear online from Sagar Garments & Footwear, Shahapur, Belagavi. Best prices, delivery across India, Cash on Delivery available." />
-  <meta name="keywords" content="Sagar Garments, Sagar Garments Belagavi, men's clothing Belagavi, menswear shop Belgaum, shirts, t-shirts, jeans, footwear, Shahapur Belagavi, buy men's clothes online, COD" />
+  <title>Sagar Garments Belagavi | Men's Jeans, T-Shirts, Jackets, TechnoSport</title>
+  <meta name="title" content="Sagar Garments Belagavi | Men's Jeans, T-Shirts, Jackets, TechnoSport" />
+  <meta name="description" content="Sagar Garments, Shahapur, Belagavi (Belgaum): men's jeans, T-shirts, shirts, jackets, track pants and TechnoSport sportswear. All-India delivery, UPI and COD." />
+  <meta name="keywords" content="Sagar Garments, Sagar Garments Belagavi, Sagar Garments Belgaum, TechnoSport Belagavi, TechnoSport store near me, mens jeans Belgaum, mens jackets Belagavi, track pants and sportswear Belgaum, mens wear Shahapur Belagavi, mens wear Belgaum, T-shirts, shirts, hoodies, rainwear" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
-  <link rel="canonical" href="https://sagargarments.in/" />
+  <script>
+    // Canonical URL for Google: the home page, or the product's own page when the link is a product (?p=...).
+    // Set only here: Google asks not to write one value in the HTML and change it later.
+    function setCanonical(id) {
+      let l = document.querySelector('link[rel="canonical"]');
+      if (!l) { l = document.createElement("link"); l.rel = "canonical"; document.head.appendChild(l); }
+      l.href = "https://sagargarments.in/" + (id ? "?p=" + encodeURIComponent(id) : "");
+    }
+    setCanonical(new URLSearchParams(location.search).get("p"));
+  </script>
   <meta name="geo.region" content="IN-KA" />
   <meta name="geo.placename" content="Belagavi" />
   <meta name="theme-color" content="#f7f4ef" />
@@ -18,35 +28,128 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Sagar Garments" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Sagar Garments & Footwear" />
+  <meta property="og:site_name" content="Sagar Garments" />
   <meta property="og:url" content="https://sagargarments.in/" />
   <meta property="og:locale" content="en_IN" />
-  <meta property="og:title" content="Sagar Garments & Footwear Belagavi | Premium Men's Wear" />
-  <meta property="og:description" content="Shop T-shirts, shirts, jeans and footwear online. Delivery across India • Cash on Delivery available • Belagavi store." />
+  <meta property="og:title" content="Sagar Garments Belagavi | Men's Jeans, T-Shirts, Jackets, TechnoSport" />
+  <meta property="og:description" content="Men's jeans, T-shirts, shirts, jackets, track pants and TechnoSport sportswear. Shop at Goaves Circle, Shahapur, Belagavi (Belgaum). Delivery across India, UPI and Cash on Delivery." />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Sagar Garments Belagavi | Men's Jeans, T-Shirts, Jackets, TechnoSport" />
+  <meta name="twitter:description" content="Men's jeans, T-shirts, shirts, jackets, track pants and TechnoSport sportswear. Shop at Goaves Circle, Shahapur, Belagavi (Belgaum). Delivery across India, UPI and Cash on Delivery." />
+  <meta name="twitter:image" content="https://gfvyasgyceysfprvxysj.supabase.co/storage/v1/object/public/sg-media/logo/1796780544552_vhu9sm.jpg" />
   <script type="application/ld+json" id="ldStore">{
     "@context": "https://schema.org",
-    "@type": "ClothingStore",
-    "@id": "https://sagargarments.in/#store",
-    "name": "Sagar Garments & Footwear",
-    "description": "Premium men's wear and footwear store in Shahapur, Belagavi. Shirts, T-shirts, jeans and footwear with delivery across India.",
-    "url": "https://sagargarments.in/",
-    "logo": "https://gfvyasgyceysfprvxysj.supabase.co/storage/v1/object/public/sg-media/logo/1796780544552_vhu9sm.jpg",
-    "image": "https://gfvyasgyceysfprvxysj.supabase.co/storage/v1/object/public/sg-media/logo/1796780544552_vhu9sm.jpg",
-    "telephone": "+91-9740403332",
-    "priceRange": "₹₹",
-    "currenciesAccepted": "INR",
-    "paymentAccepted": "Cash, UPI, Credit Card, Debit Card, Net Banking",
-    "address": {
-      "@type": "PostalAddress",
-      "streetAddress": "Goaves Circle, Shahapur",
-      "addressLocality": "Belagavi",
-      "addressRegion": "Karnataka",
-      "postalCode": "590003",
-      "addressCountry": "IN"
-    },
-    "areaServed": "IN",
-    "contactPoint": { "@type": "ContactPoint", "telephone": "+91-9740403332", "contactType": "customer service", "availableLanguage": ["English", "Kannada", "Hindi"] }
+    "@graph": [
+      {
+        "@type": "ClothingStore",
+        "@id": "https://sagargarments.in/#store",
+        "name": "Sagar Garments",
+        "alternateName": [
+          "Sagar Garment",
+          "Sagar Garments Belagavi",
+          "Sagar Garments Belgaum",
+          "Sagar Garments & Footwear"
+        ],
+        "description": "Men's wear store in Shahapur, Belagavi (Belgaum): jeans, T-shirts, shirts, jackets, hoodies, track pants, rainwear, footwear and TechnoSport sportswear, with delivery across India.",
+        "url": "https://sagargarments.in/",
+        "logo": "https://gfvyasgyceysfprvxysj.supabase.co/storage/v1/object/public/sg-media/logo/1796780544552_vhu9sm.jpg",
+        "image": "https://gfvyasgyceysfprvxysj.supabase.co/storage/v1/object/public/sg-media/logo/1796780544552_vhu9sm.jpg",
+        "telephone": "+91-9740403332",
+        "priceRange": "₹₹",
+        "currenciesAccepted": "INR",
+        "paymentAccepted": "UPI, Cash on Delivery, Cash, Credit Card, Debit Card, Net Banking",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Krishi Bhavan, Goaves Circle, near Dak Bangla and Priyanka Hotel, Shahapur",
+          "addressLocality": "Belagavi",
+          "addressRegion": "Karnataka",
+          "postalCode": "590003",
+          "addressCountry": "IN"
+        },
+        "areaServed": [
+          {
+            "@type": "City",
+            "name": "Belagavi"
+          },
+          {
+            "@type": "City",
+            "name": "Belgaum"
+          },
+          {
+            "@type": "Country",
+            "name": "India"
+          }
+        ],
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "telephone": "+91-9740403332",
+          "contactType": "customer service",
+          "availableLanguage": [
+            "English",
+            "Kannada",
+            "Hindi"
+          ]
+        },
+        "hasOfferCatalog": {
+          "@type": "OfferCatalog",
+          "name": "Men's wear at Sagar Garments Belagavi",
+          "itemListElement": [
+            {
+              "@type": "OfferCatalog",
+              "name": "Men's Jeans",
+              "description": "Denim, baggy, slim fit and regular fit jeans"
+            },
+            {
+              "@type": "OfferCatalog",
+              "name": "Men's T-Shirts & Shirts",
+              "description": "Cotton, polo, dry-fit and sports T-shirts, and shirts"
+            },
+            {
+              "@type": "OfferCatalog",
+              "name": "Men's Jackets & Hoodies",
+              "description": "Casual jackets, sports jackets, winterwear and hoodies"
+            },
+            {
+              "@type": "OfferCatalog",
+              "name": "Track Pants & Joggers",
+              "description": "Men's track pants, joggers and lowers"
+            },
+            {
+              "@type": "OfferCatalog",
+              "name": "Complete TechnoSport Activewear & Sportswear Collection",
+              "description": "TechnoSport T-shirts, track pants, jackets, shorts and boxers"
+            },
+            {
+              "@type": "OfferCatalog",
+              "name": "Branded Rainwear",
+              "description": "Monsoon rainwear from Zeel, Duckback, Boss and REAL"
+            }
+          ]
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://sagargarments.in/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Where can I buy men's jeans, jackets, track pants, and original TechnoSport sportswear in Belagavi (Belgaum)?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Visit Sagar Garments at Krishi Bhavan, Goaves Circle, near Dak Bangla and Priyanka Hotel, Shahapur, Belagavi (Belgaum) – 590003. We sell men's jeans, T-shirts, shirts, jackets, hoodies, track pants, rainwear and the TechnoSport sportswear range. Call or WhatsApp 9740403332."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Sagar Garments deliver jeans, T-shirts, jackets, and sportswear online across India?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Order on sagargarments.in and we send your parcel anywhere in India by India Post. You can pay online by UPI or choose Cash on Delivery (COD)."
+            }
+          }
+        ]
+      }
+    ]
   }</script>
   <meta property="og:image" content="https://gfvyasgyceysfprvxysj.supabase.co/storage/v1/object/public/sg-media/logo/1796780544552_vhu9sm.jpg" />
   <link rel="dns-prefetch" href="//gfvyasgyceysfprvxysj.supabase.co">
@@ -2436,7 +2539,7 @@ var qrcode = function() {
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
       <div onclick="resetHomeFilters();showView('home')" class="cursor-pointer min-w-0 flex-1 flex items-center justify-center gap-2">
-        <img id="storeLogo" src="" alt="Logo" class="hidden h-12 sm:h-16 w-auto max-w-[64px] sm:max-w-[84px] object-contain flex-shrink-0 rounded-md" />
+        <img id="storeLogo" src="" alt="Sagar Garments Belagavi logo" class="hidden h-12 sm:h-16 w-auto max-w-[64px] sm:max-w-[84px] object-contain flex-shrink-0 rounded-md" />
         <div class="min-w-0 text-center">
           <div id="storeBrandTitle" class="serif-brand gold-text font-bold text-[15px] sm:text-2xl leading-[1.15]" style="text-wrap:balance">SAGAR GARMENTS & FOOTWEAR</div>
           <div class="flex items-center justify-center gap-1 mt-1 whitespace-nowrap text-[8px] sm:text-[10px] tracking-[0.22em] text-neutral-500 font-semibold"><span class="h-px w-3 bg-[#a8782c]"></span><span id="storeTagline">PREMIUM MEN'S WEAR</span><span class="h-px w-3 bg-[#a8782c]"></span></div>
@@ -2526,6 +2629,13 @@ var qrcode = function() {
           </select>
         </div>
         <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-2.5 gap-y-4"></div>
+      </section>
+
+      <!-- 5. ABOUT THE SHOP (heading and questions for Google and customers; keep the same words in ldStore above) -->
+      <section id="aboutShop" class="lux-card rounded-2xl p-4 space-y-3 text-sm text-neutral-700">
+        <h1 class="text-xl font-extrabold leading-snug text-neutral-900">Sagar Garments Belagavi — Men's Jeans, T-Shirts, Jackets, Track Pants &amp; TechnoSport Sportswear</h1>
+        <details class="border-t border-neutral-200 pt-3"><summary class="cursor-pointer font-bold text-neutral-900">Where can I buy men's jeans, jackets, track pants, and original TechnoSport sportswear in Belagavi (Belgaum)?</summary><p class="pt-2 leading-relaxed">Visit Sagar Garments at Krishi Bhavan, Goaves Circle, near Dak Bangla and Priyanka Hotel, Shahapur, Belagavi (Belgaum) – 590003. We sell men's jeans, T-shirts, shirts, jackets, hoodies, track pants, rainwear and the TechnoSport sportswear range. Call or WhatsApp 9740403332.</p></details>
+        <details class="border-t border-neutral-200 pt-3"><summary class="cursor-pointer font-bold text-neutral-900">Does Sagar Garments deliver jeans, T-shirts, jackets, and sportswear online across India?</summary><p class="pt-2 leading-relaxed">Yes. Order on sagargarments.in and we send your parcel anywhere in India by India Post. You can pay online by UPI or choose Cash on Delivery (COD).</p></details>
       </section>
     </div>
 
@@ -2670,7 +2780,7 @@ var qrcode = function() {
           <a href="privacy.html">Privacy Policy</a>
           <a href="contact.html">Contact Us</a>
         </nav>
-        <div class="label text-neutral-500">SAGAR GARMENTS & FOOTWEAR • Goaves Circle, Shahapur, Belagavi • 590003</div>
+        <p class="text-neutral-400 leading-relaxed">Sagar Garments | Men's Jeans, T-Shirts, Jackets, Track Pants &amp; TechnoSport Sportswear | Krishi Bhavan, Goaves Circle, near Dak Bangla &amp; Priyanka Hotel, Shahapur, Belagavi (Belgaum) – 590003, Karnataka, India.</p>
       </div>
     </footer>
   </main>
@@ -2681,7 +2791,7 @@ var qrcode = function() {
     <div class="relative bg-white w-full max-w-md rounded-t-2xl p-4 pb-5 space-y-4 max-h-[88vh] overflow-y-auto">
       <button type="button" onclick="closeLayers()" class="absolute top-2 right-2 w-9 h-9 rounded-full bg-neutral-100 text-xl leading-none" aria-label="Close">×</button>
       <div class="flex gap-3">
-        <img id="qaImg" src="" alt="" class="w-[72px] h-24 object-cover bg-neutral-100 flex-shrink-0" />
+        <img id="qaImg" src="" alt="Product photo, Sagar Garments Belagavi" class="w-[72px] h-24 object-cover bg-neutral-100 flex-shrink-0" />
         <div class="min-w-0">
           <div id="qaName" class="text-sm font-semibold leading-snug line-clamp-2 pr-8"></div>
           <div class="flex items-baseline gap-1.5 mt-1.5"><span id="qaPrice" class="text-lg font-bold"></span><span id="qaMrp" class="text-xs line-through text-neutral-400"></span><span id="qaOff" class="text-xs font-bold text-orange-600"></span></div>
@@ -2715,7 +2825,7 @@ var qrcode = function() {
       </div>
 
       <div id="mGalleryBox" class="space-y-2">
-        <img id="mMainImg" src="" class="block mx-auto w-full max-w-[calc(70vh*0.75)] aspect-[3/4] object-cover bg-neutral-100 border" />
+        <img id="mMainImg" src="" alt="Product photo, Sagar Garments Belagavi" class="block mx-auto w-full max-w-[calc(70vh*0.75)] aspect-[3/4] object-cover bg-neutral-100 border" />
         <div id="mThumbList" class="flex gap-2 overflow-x-auto pb-1"></div>
       </div>
 
@@ -2953,7 +3063,7 @@ var qrcode = function() {
   <!-- INSTALL APP BANNER -->
   <div id="installBar" class="hidden fixed inset-x-0 z-40 px-3" style="bottom:calc(64px + env(safe-area-inset-bottom))">
     <div class="max-w-xl mx-auto rounded-2xl bg-[#1c1f24] shadow-2xl shadow-black/30 p-3 flex items-center gap-3 text-white">
-      <img src="icons/store-192.png" alt="" class="w-11 h-11 rounded-xl flex-shrink-0" />
+      <img src="icons/store-192.png" alt="Sagar Garments Belagavi app icon" class="w-11 h-11 rounded-xl flex-shrink-0" />
       <div class="flex-1 min-w-0"><b class="block text-sm">Get the Sagar Garments app</b>
         <span id="installHint" class="block text-[11px] text-neutral-300">Faster shopping • Order updates • Free</span></div>
       <button type="button" id="installBtn" onclick="installApp()" class="bg-white text-neutral-900 rounded-full px-4 py-2 text-xs font-extrabold flex-shrink-0">INSTALL</button>
@@ -3198,7 +3308,7 @@ var qrcode = function() {
       const all = [{ name: t("all"), linkType: "category", linkValue: "All" }].concat(homeCategories);
       document.getElementById("allCatsGrid").innerHTML = all.map(function(c) {
         return `<button type="button" onclick="showView('home');handleCmsAction('${escHtml(c.linkType || 'category')}', '${escHtml(c.linkValue || c.name)}')" class="lux-tile rounded-2xl overflow-hidden text-left">
-          ${c.img ? `<img src="${c.img}" alt="" class="w-full aspect-square object-cover bg-[#efe7da]" />` : `<div class="w-full aspect-square serif-brand gold-text text-3xl font-bold flex items-center justify-center">All</div>`}
+          ${c.img ? `<img src="${c.img}" alt="Men's ${escHtml(c.name)} – Sagar Garments Belagavi" class="w-full aspect-square object-cover bg-[#efe7da]" />` : `<div class="w-full aspect-square serif-brand gold-text text-3xl font-bold flex items-center justify-center">All</div>`}
           <div class="text-sm font-bold p-2 text-neutral-900">${escHtml(c.name)}</div>
         </button>`;
       }).join("");
@@ -4214,10 +4324,10 @@ var qrcode = function() {
       box.innerHTML = `
         <div class="relative ${b.img ? "aspect-[4/5]" : "h-[300px]"} sm:aspect-auto sm:h-[480px] flex items-center overflow-hidden bg-gradient-to-br from-[#2b3238] via-[#22282d] to-[#1c1f24]" ontouchstart="heroTouchX=event.touches[0].clientX" ontouchend="heroSwipe(event.changedTouches[0].clientX)">
           ${b.img ? `<img src="${b.img}" alt="" aria-hidden="true" class="hidden sm:block absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-35 pointer-events-none" />
-            <img src="${b.img}" alt="" onclick="${act}" class="absolute inset-0 w-full h-full object-cover cursor-pointer sm:inset-auto sm:top-0 sm:h-full sm:w-auto sm:aspect-[4/5] ${showTxt ? "sm:right-[6%]" : "sm:left-1/2 sm:-translate-x-1/2"} sm:shadow-2xl sm:shadow-black/40" />${showTxt ? `<div class="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-transparent sm:via-black/30 pointer-events-none"></div>` : ""}` : ""}
+            <img src="${b.img}" alt="${escHtml(b.title_en || b.title_kn || "Men's Jeans, T-Shirts, Jackets, Track Pants and TechnoSport")} – Sagar Garments Belagavi" onclick="${act}" class="absolute inset-0 w-full h-full object-cover cursor-pointer sm:inset-auto sm:top-0 sm:h-full sm:w-auto sm:aspect-[4/5] ${showTxt ? "sm:right-[6%]" : "sm:left-1/2 sm:-translate-x-1/2"} sm:shadow-2xl sm:shadow-black/40" />${showTxt ? `<div class="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-transparent sm:via-black/30 pointer-events-none"></div>` : ""}` : ""}
           <div class="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-10 space-y-3 ${showTxt ? "" : "pointer-events-none"}">
             ${showTxt && b.tag ? `<div class="inline-block border border-white/50 text-white text-[11px] sm:text-xs font-bold tracking-[0.2em] uppercase px-3 py-1 rounded-full">${escHtml(b.tag)}</div>` : ""}
-            ${showTxt && (b.title_en || b.title_kn) ? `<h1 class="serif-hero text-[34px] sm:text-6xl leading-[1.02] max-w-[75%] sm:max-w-xl">${escHtml(b.title_en || b.title_kn)}</h1>` : ""}
+            ${showTxt && (b.title_en || b.title_kn) ? `<h2 class="serif-hero text-[34px] sm:text-6xl leading-[1.02] max-w-[75%] sm:max-w-xl">${escHtml(b.title_en || b.title_kn)}</h2>` : ""}
             ${showTxt && b.sub ? `<p class="text-sm sm:text-base text-white/80 max-w-[75%] sm:max-w-md">${escHtml(b.sub)}</p>` : ""}
             ${showTxt && b.btn ? `<button type="button" onclick="${act}" class="pointer-events-auto mt-2 inline-flex items-center gap-2 rounded-full bg-white text-neutral-900 px-6 py-3 text-sm font-bold">${escHtml(String(b.btn).replace(/\s*→\s*$/, ""))} <span>→</span></button>` : ""}
           </div>
@@ -4282,20 +4392,28 @@ var qrcode = function() {
       if (storeSettings.logo_url) setMeta('meta[property="og:image"]', "content", storeSettings.logo_url);
       seoBase = { title: document.title, desc: (document.querySelector('meta[name="description"]') || {}).content || "" };
       const base = location.origin + location.pathname;
-      const items = allProducts.filter(function(p) { return p.img && Number(p.price) > 0; }).slice(0, 40).map(function(p, i) {
-        return { "@type": "ListItem", position: i + 1, item: { "@type": "Product", name: p.name, image: p.img, sku: String(p.id),
+      const prod = function(p) {
+        return { "@type": "Product", name: p.name, image: p.img, sku: String(p.id),
           brand: { "@type": "Brand", name: p.brand || "Sagar Garments" }, category: p.category || "Menswear",
           description: String(p.description || p.name).split("\n").join(" ").slice(0, 300),
           url: base + "?p=" + encodeURIComponent(p.id),
           offers: { "@type": "Offer", priceCurrency: "INR", price: Number(p.price), url: base + "?p=" + encodeURIComponent(p.id),
             availability: Number(p.stock ?? 0) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-            itemCondition: "https://schema.org/NewCondition", seller: { "@id": "https://sagargarments.in/#store" } } } };
-      });
+            itemCondition: "https://schema.org/NewCondition", seller: { "@id": "https://sagargarments.in/#store" },
+            shippingDetails: { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "INR" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "IN" },
+              deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 5, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: 3, maxValue: 10, unitCode: "DAY" } } }, // same days as shipping.html
+            hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", merchantReturnLink: "https://sagargarments.in/refund.html" } } };
+      };
+      const list = allProducts.filter(function(p) { return p.img && Number(p.price) > 0; }).slice(0, 40);
+      // A product link tells Google about that one product; the home page lists them all.
+      const one = list.find(function(p) { return String(p.id) === new URLSearchParams(location.search).get("p"); });
       let ld = document.getElementById("ldProducts");
       if (!ld) { ld = document.createElement("script"); ld.type = "application/ld+json"; ld.id = "ldProducts"; document.head.appendChild(ld); }
-      ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "ItemList", name: "Sagar Garments products", itemListElement: items });
+      ld.textContent = JSON.stringify(Object.assign({ "@context": "https://schema.org" }, one ? prod(one) : { "@type": "ItemList", name: "Sagar Garments products",
+        itemListElement: list.map(function(p, i) { return { "@type": "ListItem", position: i + 1, item: prod(p) }; }) }));
     }
     function seoProduct(p) {
+      setCanonical(p ? p.id : "");
       if (!p) { if (seoBase) { document.title = seoBase.title; setMeta('meta[name="description"]', "content", seoBase.desc); } return; }
       document.title = p.name + " – ₹" + p.price + " | Sagar Garments";
       setMeta('meta[name="description"]', "content", (p.name + " by " + (p.brand || "Sagar Garments") + ". " + String(p.description || "").split("\n").join(". ")).slice(0, 160));
@@ -4451,7 +4569,7 @@ var qrcode = function() {
         const isSel = !activeBrandFilter && activeCategoryFilter.toLowerCase() === String(c.linkValue || c.name || "").toLowerCase();
         return `
           <button type="button" onclick="handleCmsAction('${escHtml(c.linkType || 'category')}', '${escHtml(c.linkValue || c.name)}')" class="w-[84px] sm:w-auto flex-shrink-0 text-center group">
-            <div class="mx-auto w-[76px] h-[76px] sm:w-28 sm:h-28 rounded-full overflow-hidden bg-[#efe7da] ${isSel ? 'ring-2 ring-offset-2 ring-offset-[#f7f4ef] ring-[#1c1f24]' : 'ring-1 ring-[#e8e1d5]'}"><img src="${c.img || 'https://placehold.co/300x300/efe7da/1c1f24?text=SG'}" alt="${escHtml(c.name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" /></div>
+            <div class="mx-auto w-[76px] h-[76px] sm:w-28 sm:h-28 rounded-full overflow-hidden bg-[#efe7da] ${isSel ? 'ring-2 ring-offset-2 ring-offset-[#f7f4ef] ring-[#1c1f24]' : 'ring-1 ring-[#e8e1d5]'}"><img src="${c.img || 'https://placehold.co/300x300/efe7da/1c1f24?text=SG'}" alt="Men's ${escHtml(c.name)} – Sagar Garments Belagavi" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" /></div>
             <div class="text-[13px] font-semibold px-1 pt-1.5 truncate ${isSel ? 'text-neutral-900' : 'text-neutral-700'}">${escHtml(c.name)}</div>
           </button>
         `;
@@ -4468,7 +4586,7 @@ var qrcode = function() {
         const isSel = activeBrandFilter.toLowerCase() === String(b.name || "").toLowerCase();
         return `
           <button type="button" onclick="handleCmsAction('brand', '${escHtml(b.name)}')" class="lux-tile w-40 sm:w-auto min-w-0 flex-shrink-0 rounded-2xl px-2 py-4 flex flex-col items-center justify-center text-center ${isSel ? 'ring-2 ring-[#1c1f24]' : ''}">
-            ${b.img ? `<img src="${b.img}" alt="" class="h-10 w-full object-contain mb-2 bg-white rounded-md" />` : ""}
+            ${b.img ? `<img src="${b.img}" alt="${escHtml(b.name)} – Sagar Garments Belagavi" class="h-10 w-full object-contain mb-2 bg-white rounded-md" />` : ""}
             <div class="serif-brand gold-text font-bold text-sm w-full truncate">${escHtml(b.name)}</div>
             <div class="text-[11px] text-neutral-500 w-full truncate">${escHtml(b.tagline || "Menswear & Footwear")}</div>
           </button>
@@ -4928,6 +5046,7 @@ var qrcode = function() {
       if (!imgs.length) imgs.push("https://placehold.co/500x600?text=Image+not+available+for+" + encodeURIComponent(selectedColor || "this+colour"));
 
       document.getElementById("mMainImg").src = imgs[0];
+      document.getElementById("mMainImg").alt = document.getElementById("mTitle").textContent + " – Sagar Garments Belagavi";
       document.getElementById("mThumbList").innerHTML = imgs.map(function(u, i) {
         return `<button type="button" data-thumb-index="${i}" class="w-12 h-16 border cursor-pointer flex-shrink-0"><img ${thumbAttrs(u)} alt="Product image ${i+1}" class="w-full h-full object-cover" /></button>`;
       }).join("");
