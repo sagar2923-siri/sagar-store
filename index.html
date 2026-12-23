@@ -3467,10 +3467,10 @@ var qrcode = function() {
       const { data: sessionData } = await sb.auth.getSession();
       const phone = sessionData?.session?.user?.phone;
       if (!phone) return;
-      let { data, error } = await sb.from("sg_orders").select("id,total_amount,payment_method,payment_verified,status,items,created_at,tracking_id,accepted_at,refund_status,refund_amount,cancel_reason,delivery_mode,delivery_name,delivery_phone,shipped_at,delivered_at,items_json").eq("phone", phone.replace(/\D/g, "").slice(-10)).order("created_at", { ascending: false }).limit(30);
+      let { data, error } = await sb.from("sg_orders").select("id,total_amount,payment_method,payment_verified,status,items,created_at,tracking_id,accepted_at,refund_status,refund_amount,cancel_reason,tracking_link,delivery_mode,delivery_name,delivery_phone,shipped_at,delivered_at,items_json").eq("phone", phone.replace(/\D/g, "").slice(-10)).order("created_at", { ascending: false }).limit(30);
       if (error) { document.getElementById("myOrdersList").innerHTML = '<p class="text-sm text-red-600">Unable to load orders. Please try again.</p>'; return; }
       data = (data || []).filter(function(o) { return !(o.payment_method === "ONLINE" && !o.payment_verified); });
-      store("sg_my_orders", (data || []).map(o => ({ id:o.id,total:o.total_amount,pay:o.payment_method,paid:!!o.payment_verified,status:o.status,items:o.items,tracking:o.tracking_id||"",accepted:!!o.accepted_at,refund:o.refund_status||"",refundAmt:o.refund_amount,reason:o.cancel_reason||"",dMode:o.delivery_mode||"",dName:o.delivery_name||"",dPhone:o.delivery_phone||"",createdAt:o.created_at,acceptedAt:o.accepted_at,shippedAt:o.shipped_at,deliveredAt:o.delivered_at,lines:o.status === "Delivered" && Array.isArray(o.items_json) ? o.items_json : [],date:o.created_at ? new Date(o.created_at).toLocaleDateString("en-IN") : "" })));
+      store("sg_my_orders", (data || []).map(o => ({ id:o.id,total:o.total_amount,pay:o.payment_method,paid:!!o.payment_verified,status:o.status,items:o.items,tracking:o.tracking_id||"",link:o.tracking_link||"",accepted:!!o.accepted_at,refund:o.refund_status||"",refundAmt:o.refund_amount,reason:o.cancel_reason||"",dMode:o.delivery_mode||"",dName:o.delivery_name||"",dPhone:o.delivery_phone||"",createdAt:o.created_at,acceptedAt:o.accepted_at,shippedAt:o.shipped_at,deliveredAt:o.delivered_at,lines:o.status === "Delivered" && Array.isArray(o.items_json) ? o.items_json : [],date:o.created_at ? new Date(o.created_at).toLocaleDateString("en-IN") : "" })));
       await loadMyReturns();
       renderMyPage();
     }
@@ -3838,7 +3838,7 @@ var qrcode = function() {
       if (o.status === "Expired" || o.status === "Delivered") return "";
       if ((o.status === "Shipped" || o.status === "Delivered") && o.dMode === "courier") return `<div class="bg-neutral-50 border border-neutral-200 p-2 space-y-1"><p class="font-bold">🚚 Shipped by ${escHtml(o.dName || "courier")}</p>
         <p>Tracking number: <b class="font-mono">${escHtml(o.tracking)}</b> <button type="button" onclick="copyText('${escHtml(o.tracking)}', this)" class="underline font-bold ml-1">Copy</button></p>
-        <p class="text-neutral-500">Track it on the ${escHtml(o.dName || "courier")} website or app with this number.</p></div>`;
+        ${/^https?:\/\//i.test(o.link || "") ? `<a href="${escHtml(o.link)}" target="_blank" rel="noopener" class="block border border-neutral-900 py-2 text-center font-bold">📍 Track my parcel</a>` : `<p class="text-neutral-500">Track it on the ${escHtml(o.dName || "courier")} website or app with this number.</p>`}</div>`;
       if (o.status === "Shipped" && o.dMode === "self") return `<div class="bg-emerald-50 border border-emerald-200 p-2 space-y-1.5"><p class="font-bold text-emerald-900">🛵 Out for delivery with ${escHtml(o.dName)}</p>
         <a href="tel:+91${escHtml(o.dPhone)}" class="block border border-neutral-900 py-2 text-center font-bold">📞 Call ${escHtml(o.dName)} (${escHtml(o.dPhone)})</a></div>`;
       if (myCanCancel(o)) return `<button type="button" onclick="cancelMyOrder('${escHtml(o.id)}', this)" class="w-full border border-red-600 text-red-700 font-bold py-2">✕ Cancel order</button>`;
