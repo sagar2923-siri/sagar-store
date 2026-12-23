@@ -3689,7 +3689,7 @@ var qrcode = function() {
       const amt = "₹" + Number(o.refundAmt || o.total);
       if (o.status === "Cancelled") {
         if (o.refund === "pending" || o.refund === "processed") return `<p class="bg-emerald-50 border border-emerald-200 text-emerald-900 p-2"><b>💸 Refund of ${amt} ${o.refund === "processed" ? "sent" : "started"}.</b> ${REFUND_MSG}</p>`;
-        if (o.refund === "failed") return contactSellerHtml(o, "Order cancelled. Your refund of " + amt + " is being sent again by the shop.");
+        if (o.refund === "failed") return contactSellerHtml(o, "Order cancelled. Your refund of " + amt + " will be sent by the shop.");
         if (o.refund === "manual") return `<p class="bg-amber-50 border border-amber-200 text-amber-900 p-2">Order cancelled. The shop will send ${amt} back to your UPI.</p>`;
         return "";
       }
