@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=23" />
+  <link rel="stylesheet" href="admin.css?v=24" />
   <script src="vendor/supabase-2.120.0.js"></script>
   <script src="nav.js?v=1"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -4355,6 +4355,20 @@ var qrcode = function() {
       }
       return { ok: false, error: "Demo" };
     }
+    // Sagar books in India Post's Dak Sewa app (Android). On Android open the app; elsewhere its Play Store page.
+    function ipDakSewaUrl() {
+      const play = "https://play.google.com/store/apps/details?id=info.indiapost.daksewa";
+      return /Android/i.test(navigator.userAgent) ? "intent://#Intent;package=info.indiapost.daksewa;S.browser_fallback_url=" + encodeURIComponent(play) + ";end" : play;
+    }
+    function ipPickBox(k) {
+      const p = IP_SIZES[k]; ipSh.size = k; ipSh.l = p.l; ipSh.b = p.b; ipSh.h = p.h;
+      ["l", "b", "h"].forEach(function(f) { const el = document.getElementById("ipDim_" + f); if (el) el.value = ipSh[f]; });
+      document.querySelectorAll("[onclick^=\"ipPickBox(\"]").forEach(function(b) {
+        const on = b.getAttribute("onclick") === "ipPickBox('" + k + "')";
+        b.classList.toggle("border-[#ff5722]", on); b.classList.toggle("bg-orange-50", on); b.classList.toggle("border-slate-200", !on); b.classList.toggle("bg-white", !on);
+      });
+      ipDimHint(); ipPrice();
+    }
     function ipPickSize(s) { const p = IP_SIZES[s]; ipSh.size = s; ipSh.weight = p.w; ipSh.l = p.l; ipSh.b = p.b; ipSh.h = p.h; ipRenderSheet(); ipPrice(); }
     // Handover: drop at post office, or India Post picks up from the shop
     function ipIstDate(addDays) { return new Date(Date.now() + 5.5 * 3600 * 1000 + (addDays || 0) * 86400000).toISOString().slice(0, 10); }
@@ -4383,12 +4397,24 @@ var qrcode = function() {
       const el = document.getElementById("ipDimHint");
       if (!el) return;
       const err = ipDimError();
-      if (err) { el.className = "text-[11px] font-extrabold text-rose-600"; el.textContent = "⚠️ " + err; return; }
+      if (err) { el.className = "text-[11px] font-extrabold text-rose-600"; el.textContent = "⚠️ " + err; ipShowFill(); return; }
       const v = ipVolW(), c = Math.max(ipSh.weight, v);
       el.className = "text-[11px] font-bold text-slate-500";
       el.textContent = v > ipSh.weight ? `Box size weight ${v} g is more than real weight, so India Post charges for ${c} g. A smaller box costs less.` : `India Post charges for ${c} g.`;
       const box = document.getElementById("ipPriceBox");
-      if (box && ipConn.state === "ok") box.textContent = "India Post charge: checking…";
+      if (box && (ipDemo || ipConn.state === "ok")) box.textContent = "India Post charge: checking…";
+      ipShowFill();
+    }
+    function ipShowFill() {
+      const fb = document.getElementById("ipFillBox"), o = ipFind(ipSh.id);
+      if (fb && o) fb.innerHTML = ipFillHtml(o);
+      const box = document.getElementById("ipPriceBox");
+      if (box && !ipDemo && ipConn.state !== "ok") {
+        const o2 = ipFind(ipSh.id);
+        box.textContent = ipDimError()
+          ? "India Post charge to PIN " + ((o2 && o2.pincode) || "-") + ": enter weight and size first"
+          : "India Post charge to PIN " + ((o2 && o2.pincode) || "-") + " for " + Math.max(ipSh.weight, ipVolW()) + " g: shows here automatically once India Post connects. Until then the India Post app shows it before you Pay.";
+      }
     }
 
     function ipRenderSheet(extra) {
@@ -4412,19 +4438,32 @@ var qrcode = function() {
         const step = function(n, t) { return `<p class="font-extrabold text-slate-800 text-sm"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#ff5722] text-white text-xs mr-1">${n}</span>${t}</p>`; };
         document.getElementById("ipShBody").innerHTML = custBox + `
           <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
-            ${step(1, "Book in the India Post app")}
-            <div class="flex gap-2">
-              <button type="button" onclick="ipCopyAddr('${escHtml(o.id)}')" class="flex-1 bg-slate-100 font-extrabold py-3 rounded-xl text-sm">📋 Copy address</button>
-              <a href="https://app.indiapost.gov.in" target="_blank" rel="noopener" class="flex-1 bg-[#d71920] text-white text-center font-extrabold py-3 rounded-xl text-sm">📮 Open India Post</a>
+            ${step(1, "Pack the parcel, then weigh and measure it")}
+            <div class="flex gap-1.5">
+              ${["S", "M", "L"].map(function(k) { const p = IP_SIZES[k];
+                return `<button type="button" onclick="ipPickBox('${k}')" class="flex-1 rounded-xl border-2 py-1.5 text-center ${ipSh.size === k ? "border-[#ff5722] bg-orange-50" : "border-slate-200 bg-white"}"><p class="font-extrabold text-xs">${p.label}</p><p class="text-[10px] text-slate-500">${p.l}×${p.b}×${p.h}</p></button>`; }).join("")}
             </div>
-            <p class="text-[10px] text-slate-500">Open India Post opens the portal in your browser. Come back here after booking.</p>
-            <div class="rounded-xl bg-indigo-50 border border-indigo-100 p-2.5 space-y-1 text-[12px] text-indigo-950">
-              <p class="font-extrabold text-[11px] text-indigo-800">Fill these in the India Post app</p>
-              ${ipFillRows(o).map(function(r) { return `<div class="flex justify-between gap-2"><span class="text-indigo-700">${r[0]}</span><b class="text-right">${escHtml(r[1])}</b></div>`; }).join("")}
+            <div class="grid grid-cols-4 gap-1.5">
+              ${[["weight", "Weight", "grams"], ["l", "Length", "cm"], ["b", "Width", "cm"], ["h", "Height", "cm"]].map(function(f) {
+                return `<label class="block text-center"><span class="block text-[11px] font-extrabold text-slate-600">${f[1]}</span>
+                  <input id="ipDim_${f[0]}" type="number" inputmode="numeric" min="1" value="${ipSh[f[0]] || ""}" oninput="ipDimChanged('${f[0]}', this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-1 py-2 text-center text-sm font-extrabold text-slate-800" />
+                  <span class="block text-[10px] text-slate-400">${f[2]}</span></label>`;
+              }).join("")}
             </div>
+            <p class="text-[10px] text-slate-500">Size buttons fill only the box size. Always type the real weight from the scale.</p>
+            <p id="ipDimHint" class="text-[11px] font-bold text-slate-500"></p>
+            <div id="ipPriceBox" class="rounded-xl bg-slate-50 p-2.5 font-extrabold text-xs text-slate-700"></div>
           </div>
           <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
-            ${step(2, "Type or scan the barcode India Post gave")}
+            ${step(2, "Book in the India Post app")}
+            <div class="flex gap-2">
+              <button type="button" onclick="ipCopyAddr('${escHtml(o.id)}')" class="flex-1 bg-slate-100 font-extrabold py-3 rounded-xl text-sm">📋 Copy address</button>
+              <a href="${ipDakSewaUrl()}" target="_blank" rel="noopener" class="flex-1 bg-[#d71920] text-white text-center font-extrabold py-3 rounded-xl text-sm">📮 Open Dak Sewa</a>
+            </div>
+            <div id="ipFillBox" class="rounded-xl bg-indigo-50 border border-indigo-100 p-2.5 space-y-1 text-[12px] text-indigo-950">${ipFillHtml(o)}</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
+            ${step(3, "Type or scan the barcode India Post gave")}
             <div class="flex gap-1.5">
               <input id="ipManBarcode" type="text" maxlength="16" autocomplete="off" placeholder="e.g. CX501386292IN" class="flex-1 min-w-0 bg-white border-2 border-slate-300 rounded-xl px-3 py-3 text-base font-extrabold uppercase tracking-wider" />
               <button type="button" id="ipScanBtn" onclick="ipScanBarcode()" class="${"BarcodeDetector" in window ? "" : "hidden "}bg-slate-100 font-extrabold px-3 rounded-xl text-sm">📷 Scan</button>
@@ -4433,11 +4472,12 @@ var qrcode = function() {
               <button type="button" onclick="ipStopScan()" class="absolute top-2 right-2 bg-white/90 font-extrabold px-3 py-1 rounded-lg text-xs">✕ Stop</button></div>
           </div>
           <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
-            ${step(3, "Save • order becomes Shipped")}
+            ${step(4, "Save • order becomes Shipped")}
             <button type="button" onclick="ipManualShip()" class="w-full bg-emerald-600 text-white font-extrabold py-4 rounded-2xl text-base">✅ Save & Mark Shipped</button>
             <p class="text-[10px] text-slate-500 text-center">Print the label from the India Post app. One-click booking here starts automatically once India Post connects.</p>
           </div>
           ${extra || ""}`;
+        ipDimHint();
         return;
       }
       document.getElementById("ipShBody").innerHTML = (ipDemo ? ipDemoBanner() : "") + `
@@ -4566,20 +4606,25 @@ var qrcode = function() {
     }
 
     // What to type in the India Post portal for this order (Sagar books there until the API connects).
+    // What to type in the India Post app, using the weight and size Sagar measured above.
     function ipFillRows(o) {
       const items = orderItems(o);
-      const itemTxt = items.length ? items.map(function(i) { return (i.name || "Item") + (i.size ? " (" + i.size + ")" : "") + " x" + (i.qty || 1); }).join(", ") : (o.items || "-");
-      const pre = IP_SIZES[ipSizeFor(o)];
-      const w = Number(o.total_weight_g || 0) || pre.w;
+      const itemTxt = items.length ? items.map(function(i) { return (i.name || "Item").trim() + (i.variant || i.size ? " (" + (i.variant || i.size) + ")" : "") + " x" + (i.qty || 1); }).join(", ") : (o.items || "-");
+      const count = items.reduce(function(t, i) { return t + (Number(i.qty) || 1); }, 0);
+      const ok = !ipDimError();
       return [
         ["Service", "Parcel Contractual (Business Parcel)"],
-        ["Items", itemTxt],
-        ["Weight (approx.)", w + " g • weigh the packed parcel"],
-        ["Box size (approx.)", pre.l + " × " + pre.b + " × " + pre.h + " cm"],
+        ["Items", itemTxt + (count > 1 ? " • pack all in one parcel" : "")],
+        ["Weight", ok ? ipSh.weight + " g" : "enter in step 1"],
+        ["Box size", ok ? ipSh.l + " × " + ipSh.b + " × " + ipSh.h + " cm" : "enter in step 1"],
         ["Payment", o.payment_method === "COD" ? "Tick COD • ₹" + o.total_amount : "Prepaid (no COD)"],
         ["Customer mobile", o.phone || "-"],
         ["Drop-off office", (ipCfg.office_name || "Belagavi H.O") + " " + (ipCfg.office_pin || "590001")]
       ];
+    }
+    function ipFillHtml(o) {
+      return `<p class="font-extrabold text-[11px] text-indigo-800">Fill these in the India Post app</p>` + ipFillRows(o).map(function(r) {
+        return `<div class="flex justify-between gap-2"><span class="text-indigo-700">${r[0]}</span><b class="text-right">${escHtml(r[1])}</b></div>`; }).join("");
     }
     function ipCopyAddr(id) {
       const o = ipFind(id);
@@ -4619,9 +4664,12 @@ var qrcode = function() {
       const v = (document.getElementById("ipManBarcode").value || "").replace(/\s/g, "").toUpperCase();
       if (!v) return alert("⚠️ First type (or scan) the barcode India Post gave, e.g. CX501386292IN");
       if (!/^[A-Z]{2}\d{9}IN$/.test(v)) return alert("⚠️ Barcode looks wrong: " + v + "\nIt has 2 letters, 9 numbers and IN. Example: CX501386292IN");
+      const dimErr = ipDimError();
+      if (dimErr) return alert("⚠️ Step 1: " + dimErr);
       const tmp = document.createElement("input"); tmp.id = "trk-" + ipSh.id; tmp.value = v; tmp.style.display = "none";
       document.body.appendChild(tmp);
       try { await saveTracking(ipSh.id); } finally { tmp.remove(); }
+      if (!ipDemo) { try { await sb.from("sg_orders").update({ total_weight_g: ipSh.weight, dim_l: ipSh.l, dim_b: ipSh.b, dim_h: ipSh.h }).eq("id", ipSh.id); } catch (e) {} }
       ipCloseSheet();
       renderIndiaPost();
     }
