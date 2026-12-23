@@ -4355,6 +4355,11 @@ var qrcode = function() {
       }
       return { ok: false, error: "Demo" };
     }
+    // Sagar books in India Post's Dak Sewa app (Android). On Android open the app; elsewhere its Play Store page.
+    function ipDakSewaUrl() {
+      const play = "https://play.google.com/store/apps/details?id=info.indiapost.daksewa";
+      return /Android/i.test(navigator.userAgent) ? "intent://#Intent;package=info.indiapost.daksewa;S.browser_fallback_url=" + encodeURIComponent(play) + ";end" : play;
+    }
     function ipPickBox(k) {
       const p = IP_SIZES[k]; ipSh.size = k; ipSh.l = p.l; ipSh.b = p.b; ipSh.h = p.h;
       ["l", "b", "h"].forEach(function(f) { const el = document.getElementById("ipDim_" + f); if (el) el.value = ipSh[f]; });
@@ -4453,7 +4458,7 @@ var qrcode = function() {
             ${step(2, "Book in the India Post app")}
             <div class="flex gap-2">
               <button type="button" onclick="ipCopyAddr('${escHtml(o.id)}')" class="flex-1 bg-slate-100 font-extrabold py-3 rounded-xl text-sm">📋 Copy address</button>
-              <a href="https://app.indiapost.gov.in" target="_blank" rel="noopener" class="flex-1 bg-[#d71920] text-white text-center font-extrabold py-3 rounded-xl text-sm">📮 Open India Post</a>
+              <a href="${ipDakSewaUrl()}" target="_blank" rel="noopener" class="flex-1 bg-[#d71920] text-white text-center font-extrabold py-3 rounded-xl text-sm">📮 Open Dak Sewa</a>
             </div>
             <div id="ipFillBox" class="rounded-xl bg-indigo-50 border border-indigo-100 p-2.5 space-y-1 text-[12px] text-indigo-950">${ipFillHtml(o)}</div>
           </div>
