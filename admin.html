@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=24" />
+  <link rel="stylesheet" href="admin.css?v=25" />
   <script src="vendor/supabase-2.120.0.js"></script>
   <script src="nav.js?v=1"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -8129,12 +8129,31 @@ var qrcode = function() {
         : `<div class="pre">PREPAID • DO NOT COLLECT CASH</div>`;
       const amount = o.ip_tariff != null && !isNaN(Number(o.ip_tariff)) ? `AmountPaid: ${Number(o.ip_tariff).toFixed(2)}<br/>` : "";
       const booked = o.ip_booked_at ? `, ${new Date(o.ip_booked_at).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}` : "";
-      const w = window.open("", "_blank", "width=420,height=640");
+      // Packing box: order id + each product with colour and size (no price: the label is seen by everyone on the way)
+      const its = orderItems(o);
+      const packLines = its.length ? its.map(function(i) {
+        const v = String(i.variant || i.size || "").split("/").map(function(x) { return x.trim(); }).filter(Boolean);
+        const colour = v.length > 1 ? v.slice(0, -1).join(" / ") : (i.colour || i.color || "");
+        const size = v.length ? v[v.length - 1] : "";
+        return `<div class="pl"><b>${escHtml(i.qty || 1)} ×</b> ${escHtml(String(i.name || "Item").replace(/\s+/g, " ").trim())}${colour ? ` • ${escHtml(colour)}` : ""}${size ? ` • <b>Size ${escHtml(size)}</b>` : ""}</div>`;
+      }).join("") : `<div class="pl">${escHtml(o.items || "")}</div>`;
+      const packBox = `<div class="pack"><div class="po">ORDER ${escHtml(o.id)}</div>${packLines}</div>`;
+      const w = window.open("", "_blank", "width=480,height=720");
       if (!w) return alert("Please allow pop-ups to print the label.");
       w.document.write(`<html><head><title>Label ${escHtml(bc || o.id)}</title><style>
-        @page { size: 74mm 105mm; margin: 2mm; }
         * { box-sizing: border-box; }
-        body { font-family: Arial, Helvetica, sans-serif; margin: 0; width: 70mm; font-size: 8px; color: #000; }
+        body { font-family: Arial, Helvetica, sans-serif; margin: 0; font-size: 8px; color: #000; }
+        #lbl { width: 70mm; transform-origin: top left; }
+        .bar { font-family: Arial, sans-serif; background: #f1f5f9; border-bottom: 1px solid #cbd5e1; padding: 8px; font-size: 13px; }
+        .bar p { margin: 0 0 6px; font-weight: bold; }
+        .bar button { font: bold 13px Arial; padding: 8px 10px; margin: 0 4px 4px 0; border: 2px solid #cbd5e1; border-radius: 10px; background: #fff; }
+        .bar button.on { border-color: #ff5722; background: #fff3ee; }
+        .bar .pr { background: #1b1f4b; color: #fff; border-color: #1b1f4b; width: 100%; padding: 11px; font-size: 15px; }
+        .wrap { padding: 8px; } 
+        @media print { .bar { display: none; } .wrap { padding: 0; } }
+        .pack { border: 2px solid #000; padding: 1mm 1.5mm; margin-top: 1.2mm; }
+        .po { font-weight: bold; font-size: 11px; letter-spacing: .3px; border-bottom: 1px solid #000; padding-bottom: .5mm; margin-bottom: .5mm; }
+        .pl { font-size: 9px; line-height: 1.35; }
         .top { display: flex; align-items: center; gap: 2mm; }
         .qr { width: 16mm; height: 16mm; flex: none; } .qr svg { width: 100%; height: 100%; }
         .mid { flex: 1; text-align: center; font-weight: bold; font-size: 7.5px; }
@@ -8147,7 +8166,11 @@ var qrcode = function() {
         th { text-align: center; font-size: 9px; }
         .foot { text-align: center; font-style: italic; font-size: 6.5px; margin-top: 1.2mm; line-height: 1.4; }
         .demo { text-align: center; font-weight: bold; font-size: 10px; border: 2px dashed #000; padding: 1mm; margin-bottom: 1mm; }
-      </style></head><body>
+      </style><style id="pg"></style></head><body>
+        <div class="bar"><p>Label size (choose your sticker / paper)</p>
+          <div id="sz"></div>
+          <button class="pr" onclick="window.print()">🖨️ Print label</button></div>
+        <div class="wrap"><div id="lbl">
         ${o.__demo ? `<div class="demo">DEMO LABEL - NOT REAL - DO NOT POST</div>` : ""}
         <div class="top">
           <div class="qr">${bc ? ipQrSvg(bc) : ""}</div>
@@ -8160,8 +8183,24 @@ var qrcode = function() {
           ${amount}ModeofPayment: Contract Customer ID: ${escHtml((ipCfg && ipCfg.env === "live") ? (ipCfg.customer_id || "") : ((ipCfg && ipCfg.customer_id_uat) || ""))}</div>
         ${payLine}
         <table><tr><th>Sender</th><th>Receiver</th></tr>${tbl}</table>
-        <div class="foot">Track on www.indiapost.gov.in OR Dial 18002666868<br/>Contents: ${escHtml(o.items || "")}</div>
-        <script>setTimeout(function(){window.print();},300);<\/script>
+        ${packBox}
+        <div class="foot">Track on www.indiapost.gov.in OR Dial 18002666868</div>
+        </div></div>
+        <script>
+          var SIZES = [["a6","A6 (105×148 mm)",105,148],["t46","4×6 in thermal (102×152 mm)",101.6,152.4],["s","Small (74×105 mm)",74,105],["a5","A5 (148×210 mm)",148,210],["a4","A4 (210×297 mm)",210,297]];
+          function setSize(k) {
+            var z = SIZES.filter(function(x){return x[0]===k;})[0] || SIZES[0];
+            try { localStorage.setItem("sg_label_size", z[0]); } catch (e) {}
+            var lbl = document.getElementById("lbl"); lbl.style.transform = "none";
+            var hmm = lbl.offsetHeight * 25.4 / 96;
+            var f = Math.min((z[2] - 4) / 70, (z[3] - 4) / hmm);
+            lbl.style.transform = "scale(" + f + ")";
+            document.getElementById("pg").textContent = "@page { size: " + z[2] + "mm " + z[3] + "mm; margin: 2mm; } @media print { body { height: " + (z[3] - 4) + "mm; overflow: hidden; } }";
+            document.getElementById("sz").innerHTML = SIZES.map(function(x){ return '<button class="' + (x[0]===z[0]?"on":"") + '" onclick="setSize(\\'' + x[0] + '\\')">' + x[1] + '</button>'; }).join("");
+          }
+          var saved = "a6"; try { saved = localStorage.getItem("sg_label_size") || "a6"; } catch (e) {}
+          setSize(saved);
+        <\/script>
       </body></html>`);
       w.document.close();
     }
