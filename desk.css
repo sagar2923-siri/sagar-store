@@ -1,0 +1,93 @@
+/* Laptop / desktop look of the admin. Loaded for every screen, used only from 1024px up:
+   the <link> in admin.html has media="(min-width: 1024px)", so phones never see these rules. */
+body { padding-bottom: 24px; }
+#adminApp { max-width: none; margin: 0; padding-left: 224px; }
+#adminApp > header { padding: 10px 24px; }
+#adminApp > header > div:first-child { display: flex; align-items: center; gap: 12px; }
+#adminApp > section { padding: 20px 24px; }
+
+/* ----- left menu ----- */
+#adminNav { top: 0; bottom: 0; left: 0; right: auto; width: 224px; max-width: none; margin: 0; flex-direction: column; justify-content: flex-start; gap: 2px; padding: 16px 12px; overflow-y: auto; border-top: 0; border-right: 1px solid #e2e8f0; box-shadow: none; }
+#adminNav::before { content: "SAGAR ADMIN"; font-weight: 800; letter-spacing: .12em; font-size: 13px; color: #1b1f4b; padding: 4px 12px 12px; }
+#adminNav > button { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; }
+#adminNav > button > span:first-child { font-size: 17px; width: 22px; text-align: center; }
+#adminNav > button > span:nth-child(2) { font-size: 14px; margin-top: 0; }
+#adminNav > button:hover { background: #f1f5f9; }
+#adminNav > button.text-\[\#ff5722\], #adminNav > button.on { background: #fff1ec; color: #ff5722; }
+#adminNav.sub > #bMore { background: none; color: #64748b; }
+#adminNav > button[data-key]::after { content: attr(data-key); margin-left: auto; min-width: 20px; padding: 1px 5px; border: 1px solid #e2e8f0; border-radius: 5px; background: #fff; color: #64748b; font-size: 11px; font-weight: 700; text-align: center; }
+#navOrdBadge, #navWaBadge { position: static !important; margin-left: auto; }
+#navOrdBadge:not(.hidden) , #navWaBadge:not(.hidden) { margin-right: -6px; }
+#adminNav > button:has(> span:nth-child(3):not(.hidden))::after { margin-left: 0; }
+#adminNav > #bNew { background: #ff5722; color: #fff; margin-bottom: 10px; }
+#adminNav > #bNew:hover { background: #e64a19; }
+/* order of the menu */
+#bNew { order: 0; } #bHome { order: 1; } #bOrders { order: 2; } #bCatalog { order: 3; } #bCustomers { order: 4; } #bReturns { order: 5; }
+#bIndiapost { order: 6; } #bWhatsApp { order: 7; } #bWebsite { order: 8; } #bReports { order: 9; } #bProfile { order: 10; } #bMore { order: 11; }
+#homeFab { display: none; } /* "New product" is in the menu */
+
+/* ----- list on the left, details on the right ----- */
+.desk-split:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 34vw, 460px); gap: 16px; align-items: start; }
+.desk-split.one { grid-template-columns: minmax(0, 1fr); }
+.desk-split > .desk-detail { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; border-radius: 16px; }
+.desk-table { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: clip; }
+.desk-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.desk-table th { position: sticky; top: 60px; z-index: 5; background: #f8fafc; color: #475569; font-size: 12px; font-weight: 700; text-align: left; padding: 9px 12px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+.desk-table td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+.desk-table tr:last-child td { border-bottom: 0; }
+.desk-table tbody tr { cursor: pointer; scroll-margin: 110px 0 24px; }
+.desk-table tbody tr:hover td { background: #f8fafc; }
+.desk-table tbody tr.sel td { background: #fff1ec; }
+.desk-table tbody tr.cur td:first-child { box-shadow: inset 4px 0 0 #ff5722; }
+.desk-table b { font-weight: 700; color: #1b1f4b; }
+.desk-table small { display: block; font-size: 12px; color: #64748b; }
+.desk-table .num { text-align: right; white-space: nowrap; }
+.desk-table .nowrap { white-space: nowrap; }
+.desk-table .cut { max-width: 0; width: 30%; }
+.desk-table .cut > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desk-table .cut > .who { display: flex; align-items: center; gap: 10px; }
+.desk-table .who > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.desk-table .who img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: #f1f5f9; flex: 0 0 40px; }
+.desk-table input[type=checkbox] { width: 18px; height: 18px; accent-color: #1b1f4b; display: block; }
+/* small laptop */
+@media (max-width: 1279px) {
+  .desk-table .wide { display: none; }
+  .desk-table th, .desk-table td { padding-left: 8px; padding-right: 8px; }
+  #ordTable td:last-child { white-space: normal; }
+  .desk-split:not(.hidden, .one) { grid-template-columns: minmax(0, 1fr) 320px; }
+  #tabHome > :nth-child(4) button { display: none; } /* Reports is in the menu */
+}
+
+/* ----- pages ----- */
+#ordSearch, #catSearch, #custSearch { max-width: 520px; }
+#catalogSearchBar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+#catalogSearchBar.hidden { display: none; }
+#catalogSearchBar > * { margin-top: 0 !important; }
+#tabCatalog > .prod-edit { max-width: 420px; }
+#createProductCard { max-width: 680px; }
+#multiSelectPanel { max-width: 860px; }
+#tabProfile, #tabDesign, #tabMore, #tabAlerts, #tabStaff { max-width: 860px; }
+#tabReports, #tabAccounts, #tabIndiapost, #tabWebsite, #tabReturns, #tabLeftpay { max-width: 1100px; }
+#customersContainer { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+#customersContainer > * { margin-top: 0 !important; }
+#customersContainer > :only-child { max-width: 520px; }
+
+#tabHome:not(.hidden) { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: start; max-width: 1500px; }
+#tabHome > * { margin: 0 !important; grid-column: span 5; }
+#tabHome > :nth-child(1) { grid-column: 1 / -1; }
+#tabHome > :nth-child(2), #tabHome > :nth-child(4) { grid-column: span 3; align-self: stretch; }
+#tabHome > :nth-child(3) { grid-column: span 6; align-self: stretch; }
+#tabHome > :nth-child(7) { grid-column: 1 / span 7; grid-row: 3 / span 2; }
+#tabHome > :nth-child(5), #tabHome > :nth-child(6) { grid-column: 8 / -1; }
+
+/* ----- boxes open in the middle of the screen, not from the bottom ----- */
+#adminApp .fixed.inset-0.items-end { align-items: center; }
+#adminApp .fixed.inset-0.items-end > .rounded-t-3xl { border-radius: 20px; max-height: 92vh; overflow-y: auto; }
+#singleEditModal > div { max-width: 820px; }
+#newOrderBanner { left: auto; right: 12px; width: 420px; }
+#adminApp button:focus-visible, #adminApp a:focus-visible, #adminNav button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+#sgToast { bottom: 28px; }
+.keys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 28px; }
+.keys-grid h3 { grid-column: 1 / -1; margin-top: 10px; font-size: 13px; font-weight: 800; color: #1b1f4b; }
+.keys-grid p { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #334155; padding: 3px 0; }
+.keys-grid kbd { border: 1px solid #cbd5e1; border-bottom-width: 2px; border-radius: 6px; background: #f8fafc; padding: 1px 8px; font: 700 12px inherit; font-family: inherit; white-space: nowrap; }
