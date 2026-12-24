@@ -32,7 +32,7 @@
     #adminNav > button:hover { background: #f1f5f9; }
     #adminNav > button.text-\[\#ff5722\] { background: #fff1ec; }
     #adminNav > button > span:nth-child(2) { font-size: 14px; margin-top: 0; }
-    #navOrdBadge { position: static !important; margin-left: auto; }
+    #navOrdBadge, #navWaBadge { position: static !important; margin-left: auto; }
     #ordersContainer, #catalogList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
     #ordersContainer > *, #catalogList > * { margin-top: 0 !important; }
     #ordersContainer > :only-child, #catalogList > :only-child { grid-column: 1 / -1; }
@@ -3539,6 +3539,9 @@ var qrcode = function() {
       <button type="button" onclick="goTab('orders')" id="bOrders" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
         <span class="text-xl leading-none">📦</span><span class="text-[11px] font-bold mt-0.5">Orders</span><span id="navOrdBadge" class="hidden absolute top-0 right-[22%] bg-[#ff5722] text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1 rounded-full leading-[18px] text-center"></span>
       </button>
+      <button type="button" onclick="location.href='whatsapp.html'" id="bWhatsApp" class="owner-only relative flex-1 flex flex-col items-center py-1 text-slate-500">
+        <span class="text-xl leading-none">💬</span><span class="text-[11px] font-bold mt-0.5">WhatsApp</span><span id="navWaBadge" class="hidden absolute top-0 right-[22%] bg-[#ff5722] text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1 rounded-full leading-[18px] text-center"></span>
+      </button>
       <button type="button" onclick="goTab('catalog')" id="bCatalog" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
         <span class="text-xl leading-none">👕</span><span class="text-[11px] font-bold mt-0.5">Products</span>
       </button>
@@ -4010,6 +4013,19 @@ var qrcode = function() {
       const box = document.getElementById("ordSearch"); if (box) { box.value = id; renderOrders(); }
     }
     setInterval(pollNewOrders, 20000);
+    // WhatsApp tab badge: customers waiting for the owner (bulk + needs you + waiting for reply)
+    async function loadWaBadge() {
+      const b = document.getElementById("navWaBadge");
+      if (!b || document.body.classList.contains("staff") || document.hidden) return;
+      try {
+        const { data, error } = await sb.rpc("wa_admin_today");
+        if (error || !data) return;
+        const ids = new Set();
+        ["bulk", "needs_you", "waiting"].forEach(function(k) { (data[k] || []).forEach(function(x) { ids.add(x.conversation_id || x.phone); }); });
+        b.textContent = ids.size > 99 ? "99+" : ids.size; b.classList.toggle("hidden", !ids.size);
+      } catch (e) {}
+    }
+    setTimeout(loadWaBadge, 3000); setInterval(loadWaBadge, 60000);
     document.addEventListener("visibilitychange", function() { if (!document.hidden) pollNewOrders(); });
 
     // owner: ntfy phone alerts (server sends them, see order-alerts.sql)
