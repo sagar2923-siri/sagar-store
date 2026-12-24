@@ -3518,8 +3518,8 @@ var qrcode = function() {
         <div class="flex items-center justify-between"><p class="text-base font-extrabold text-[#1b1f4b]">⌨️ Shortcut keys</p><button type="button" onclick="document.getElementById('keysSheet').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-xs" aria-label="Close">✕</button></div>
         <div class="keys-grid">
           <h3>Go to</h3><p>Home<kbd>H</kbd></p><p>Orders<kbd>O</kbd></p><p>Products (stock)<kbd>S</kbd></p><p>Customers<kbd>C</kbd></p><p>Returns<kbd>R</kbd></p><p>India Post<kbd>I</kbd></p><p>WhatsApp<kbd>W</kbd></p><p>New product<kbd>N</kbd></p>
-          <h3>Orders</h3><p>Next / previous order<kbd>↓ ↑</kbd></p><p>Next step of the order<kbd>Enter</kbd></p><p>Accept<kbd>A</kbd></p><p>Mark delivered<kbd>D</kbd></p><p>Print label<kbd>P</kbd></p><p>Print bill<kbd>B</kbd></p><p>WhatsApp message<kbd>M</kbd></p>
-          <h3>Products</h3><p>Next / previous product<kbd>↓ ↑</kbd></p><p>Edit<kbd>Enter</kbd></p><p>Print barcode label<kbd>P</kbd></p><p>Save product<kbd>Ctrl + S</kbd></p>
+          <h3>Orders</h3><p>Next / previous order<kbd>↓ ↑</kbd></p><p>New, To ship, Shipped…<kbd>← →</kbd></p><p>Next step of the order<kbd>Enter</kbd></p><p>Accept<kbd>A</kbd></p><p>Mark delivered<kbd>D</kbd></p><p>Print label<kbd>P</kbd></p><p>Print bill<kbd>B</kbd></p><p>WhatsApp message<kbd>M</kbd></p>
+          <h3>Products</h3><p>Next / previous product<kbd>↓ ↑</kbd></p><p>All, Low, Out of stock…<kbd>← →</kbd></p><p>Tick a product (Bulk)<kbd>Space</kbd></p><p>Edit<kbd>Enter</kbd></p><p>Print barcode label<kbd>P</kbd></p><p>Save product<kbd>Ctrl + S</kbd></p>
           <h3>Everywhere</h3><p>Search<kbd>/</kbd></p><p>Close a box<kbd>Esc</kbd></p><p>Yes, in a question box<kbd>Enter</kbd></p><p>This list<kbd>?</kbd></p>
         </div>
       </div>
@@ -4112,9 +4112,8 @@ var qrcode = function() {
       { id: "retBig", close: hideBox("retBig") }, { id: "acceptSheet", close: hideBox("acceptSheet") },
       { id: "rejectSheet", close: hideBox("rejectSheet") }, { id: "retRejSheet", close: hideBox("retRejSheet") }, { id: "rnSheet", close: function() { rnClose(); } },
       { id: "selfShipSheet", close: hideBox("selfShipSheet") }, { id: "courierSheet", close: hideBox("courierSheet") },
-      { id: "cameBackSheet", close: hideBox("cameBackSheet") }, { id: "keysSheet", close: hideBox("keysSheet") },
       { id: "createSheet", close: hideBox("createSheet") }, { id: "askSheet", close: function() { askBack(); } }
-    ];
+    ].concat(isDesk() ? [{ id: "cameBackSheet", close: hideBox("cameBackSheet") }, { id: "keysSheet", close: hideBox("keysSheet") }] : []); // laptop only
     const nav = sgNav({
       active: function() { return !document.getElementById("adminApp").classList.contains("hidden"); },
       view: function() { return { t: curTab, k: curTab === "design" ? designPart : curTab === "catalog" ? catalogMode : "" }; },

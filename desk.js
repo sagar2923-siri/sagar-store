@@ -19,7 +19,8 @@ function deskTable(id, head, rows) {
   box.classList.toggle("hidden", !rows.length);
   box.innerHTML = rows.length ? `<table><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table>` : "";
 }
-function deskRow(id, on, cells) { return `<tr data-id="${escHtml(id)}"${on ? ' class="sel"' : ""}>${cells}</tr>`; }
+// sel = coloured row, cur = the row the arrow keys are on (in Bulk many rows can be ticked)
+function deskRow(id, sel, cur, cells) { return `<tr data-id="${escHtml(id)}" class="${sel ? "sel" : ""}${cur ? " cur" : ""}">${cells}</tr>`; }
 
 function deskOrders(list) {
   if (!isDesk()) return list;
@@ -29,7 +30,7 @@ function deskOrders(list) {
     const its = orderItems(o);
     const first = its.length ? its[0].name + (its[0].variant ? " (" + its[0].variant + ")" : "") : (o.items || "");
     const pay = o.payment_method === "COD" ? "COD" : (o.payment_method === "ONLINE" ? "Online" : "UPI") + (o.payment_verified ? " • Paid" : " • Not paid");
-    return deskRow(o.id, o === cur, `<td class="nowrap"><b>${escHtml(o.id)}</b><small>${fmtDate(o.created_at)}</small></td>
+    return deskRow(o.id, o === cur, o === cur, `<td class="nowrap"><b>${escHtml(o.id)}</b><small>${fmtDate(o.created_at)}</small></td>
       <td class="cut"><b>${escHtml(o.customer_name || "")}</b><small>${escHtml(o.city || "")}</small></td>
       <td class="wide cut"><div>${escHtml(first)}</div>${its.length > 1 ? `<small>+ ${its.length - 1} more</small>` : ""}</td>
       <td class="num"><b>₹${Number(o.total_amount || 0).toLocaleString("en-IN")}</b><small>${pay}</small></td><td class="nowrap">${statusBadge(o)}</td>`);
@@ -44,7 +45,7 @@ function deskCatalog(list) {
   document.getElementById("catSplit").classList.toggle("one", bulk || !list.length);
   deskTable("catTable", (bulk ? "<th></th>" : "") + `<th>Product</th><th class="wide">Category</th><th class="num">Price</th><th class="num wide">Sizes</th><th>Stock</th>`, list.map(function(p) {
     const on = bulk ? selectedProductIds.has(String(p.id)) : p === cur, vars = productVariants(p);
-    return deskRow(p.id, on, (bulk ? `<td><input type="checkbox" tabindex="-1" aria-label="Select ${escHtml(p.name)}"${on ? " checked" : ""} /></td>` : "") +
+    return deskRow(p.id, on, p === cur, (bulk ? `<td><input type="checkbox" tabindex="-1" aria-label="Select ${escHtml(p.name)}"${on ? " checked" : ""} /></td>` : "") +
       `<td class="cut" style="width:50%"><div class="who"><img src="${escHtml(thumbUrl(p.img || ""))}" alt="" loading="lazy" /><span><b>${escHtml(p.name)}</b><small>${escHtml(p.brand || "")}</small></span></div></td>
       <td class="wide">${escHtml(p.category || "-")}</td>
       <td class="num"><b>₹${Number(p.price || 0).toLocaleString("en-IN")}</b>${Number(p.mrp) > Number(p.price) ? `<small><s>₹${Number(p.mrp).toLocaleString("en-IN")}</s></small>` : ""}</td>
@@ -54,19 +55,26 @@ function deskCatalog(list) {
 }
 
 function deskPick(kind, id) {
-  if (kind === "catalog" && catalogMode === "bulk") { toggleSelectProduct(id, !selectedProductIds.has(String(id))); renderCatalog(); return; }
+  if (kind === "catalog" && catalogMode === "bulk") { deskSel.catalog.id = String(id); toggleSelectProduct(id, !selectedProductIds.has(String(id))); renderCatalog(); return; }
   if (deskSel[kind].id !== String(id)) document.getElementById(kind === "orders" ? "ordersContainer" : "catalogList").scrollTop = 0;
   deskSel[kind].id = String(id);
   if (kind === "orders") renderOrders(); else renderCatalog();
 }
 function deskMove(step) {
   const kind = curTab, rows = Array.from(document.querySelectorAll(kind === "orders" ? "#ordTable tbody tr" : "#catTable tbody tr"));
-  const i = rows.findIndex(function(r) { return r.classList.contains("sel"); });
+  const i = rows.findIndex(function(r) { return r.classList.contains("cur"); });
   const next = rows[Math.max(0, Math.min(rows.length - 1, i + step))];
   if (!next) return;
-  deskPick(kind, next.dataset.id);
-  const now = document.querySelector((kind === "orders" ? "#ordTable" : "#catTable") + " tr.sel");
+  if (kind === "catalog" && catalogMode === "bulk") { deskSel.catalog.id = next.dataset.id; renderCatalog(); } else deskPick(kind, next.dataset.id);
+  const now = document.querySelector((kind === "orders" ? "#ordTable" : "#catTable") + " tr.cur");
   if (now) now.scrollIntoView({ block: "nearest" });
+}
+// Left / right: the filter buttons above the list
+function deskFilter(step) {
+  const list = curTab === "orders" ? ORDER_PILLS.map(function(p) { return p.f; }) : Array.from(document.querySelectorAll(".sf-pill")).map(function(b) { return b.dataset.sf; });
+  const i = list.indexOf(curTab === "orders" ? orderFilter : stockFilter) + step;
+  if (i < 0 || i >= list.length) return;
+  if (curTab === "orders") setOrderFilter(list[i]); else setStockFilter(list[i]);
 }
 document.addEventListener("click", function(e) {
   const row = e.target.closest && e.target.closest(".desk-table tbody tr");
@@ -155,6 +163,8 @@ document.addEventListener("keydown", function(e) {
   const isList = curTab === "orders" || (curTab === "catalog" && catalogMode !== "create");
   if (isList && (k === "arrowdown" || k === "arrowup")) { e.preventDefault(); deskMove(k === "arrowdown" ? 1 : -1); return; }
   if (e.repeat) return;
+  if (isList && (k === "arrowright" || k === "arrowleft")) { e.preventDefault(); deskFilter(k === "arrowright" ? 1 : -1); return; }
+  if (k === " " && curTab === "catalog" && catalogMode === "bulk" && deskSel.catalog.id && !(el && deskShown(el) && /^(BUTTON|A|SUMMARY)$/.test(el.tagName))) { e.preventDefault(); deskPick("catalog", deskSel.catalog.id); return; }
   if (k === "?") { e.preventDefault(); openKeys(); return; }
   if (k === "/") { e.preventDefault(); deskSearch(); return; }
   if (k === "n") { const b = document.getElementById("bNew"); if (deskShown(b)) { e.preventDefault(); b.click(); } return; }
