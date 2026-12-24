@@ -2908,7 +2908,7 @@ var qrcode = function() {
           <!-- Step 3: sizes & stock -->
           <div class="bg-indigo-50/70 p-3 rounded-xl border border-indigo-100 space-y-2">
             <p class="text-xs font-extrabold text-[#ff5722]">Step 3: Sizes &amp; stock</p>
-            <p class="text-[10px] text-slate-500 -mt-1">Tap the sizes you have.</p>
+            <p id="sizeHint" class="text-[10px] text-slate-500 -mt-1">Tap the sizes you have.</p>
             <div id="sizeChips" class="flex flex-wrap gap-1.5"></div>
             <input id="vSizes" type="hidden" value="" />
             <div class="flex items-center gap-2 text-xs">
@@ -5463,7 +5463,7 @@ var qrcode = function() {
     }
     function mAddSize() {
       const inp = document.getElementById("mNewSize");
-      const sz = inp.value.trim().replace(/[,']/g, "").toUpperCase();
+      const sz = sizeClean(inp.value.trim().replace(/[,']/g, ""), sizeKind(document.getElementById("mCat").value)).toUpperCase();
       if (!sz) return inp.focus();
       if (!editVariants.length) mMakeVariants();
       if (mSizesNow().some(function(x) { return x.toUpperCase() === sz; })) return alert("Size " + sz + " is already there.");
@@ -5546,7 +5546,7 @@ var qrcode = function() {
     let addMode = localStorage.getItem("sg_add_mode") || "quick";
     const SIZE_SETS = {
       clothing: ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL", "Free Size"],
-      waist: ["26", "28", "30", "32", "34", "36", "38", "40", "42"],
+      waist: ["26", "28", "30", "32", "34", "36", "38", "40", "42", "44", "46"],
       foot: ["5", "6", "7", "8", "9", "10", "11", "12"]
     };
     const BUILTIN_TEMPLATES = [
@@ -5562,11 +5562,21 @@ var qrcode = function() {
       return (d && Array.isArray(d.templates)) ? d.templates : [];
     }
     function csvList(v) { return String(v || "").split(",").map(function(x) { return x.trim(); }).filter(Boolean); }
-    function sizeSetFor(cat) {
+    // Which size buttons a category gets. Footwear sizes are saved as plain numbers ("8"); only the screen says "UK 8" (India size = UK size).
+    function sizeKind(cat) {
       cat = String(cat || "").toLowerCase();
-      if (/foot|shoe|chappal|sandal/.test(cat)) return SIZE_SETS.foot;
-      if (/jean|cargo|trouser|pant/.test(cat) && !/track/.test(cat)) return SIZE_SETS.waist;
-      return SIZE_SETS.clothing;
+      if (/jean|denim|cargo|trouser|chino|pant/.test(cat) && !/track|jogger/.test(cat)) return "waist";
+      if (/foot|shoe|chappal|sandal|slipper|sneaker|loafer|boot|clog/.test(cat)) return "foot";
+      return "clothing";
+    }
+    function sizeSetFor(cat) { return SIZE_SETS[sizeKind(cat)]; }
+    function sizeShow(s, kind) { return kind === "foot" && /^\d/.test(s) ? "UK " + s : s; }
+    // "UK 8" / "8 uk" typed by hand becomes "8"
+    function sizeClean(s, kind) { return kind === "foot" ? s.replace(/^(uk|india)[\s-]*(?=\d)/i, "").replace(/(\d)\s*(uk|india)$/i, "$1") : s; }
+    function sortSizes(list, cat) {
+      const order = sizeSetFor(cat), num = sizeKind(cat) !== "clothing";
+      const rank = function(x) { const n = Number(x); if (num) return x !== "" && !isNaN(n) ? n : 999; const i = order.indexOf(x); return i < 0 ? 999 : i; };
+      return list.sort(function(a, b) { return rank(a) - rank(b); });
     }
 
     function setAddMode(m) {
@@ -5852,28 +5862,46 @@ var qrcode = function() {
         if (c) { sel.insertAdjacentHTML("afterbegin", `<option value="${escHtml(c)}">${escHtml(c)}</option>`); sel.value = c; }
         else sel.value = localStorage.getItem("sg_last_cat") || sel.options[0].value;
       }
-      renderSizeChips();
+      sizesFollowCategory();
+    }
+    // Category changed by hand: M, L do not stay on a shoe, 32 does not stay on a shirt. Sizes typed with "+ Other" stay.
+    let sizeKindNow = "clothing";
+    function sizesFollowCategory() {
+      const was = sizeKindNow, now = sizeKind(document.getElementById("pCat").value);
+      if (was !== now) {
+        const list = csvList(document.getElementById("vSizes").value);
+        const keep = list.filter(function(s) { return SIZE_SETS[was].indexOf(s) === -1 || SIZE_SETS[now].indexOf(s) !== -1; });
+        if (keep.length !== list.length) { document.getElementById("vSizes").value = keep.join(", "); refreshDraftVariants(); toastMsg("Sizes changed for this category. Tap the sizes you have."); }
+      }
+      renderSizeChips(); renderVariantsEditor();
     }
     function renderSizeChips() {
+      const cat = document.getElementById("pCat").value, kind = sizeKind(cat);
+      sizeKindNow = kind;
+      document.getElementById("sizeHint").textContent = kind === "foot" ? "UK / India size (both are the same number). Tap the sizes you have."
+        : kind === "waist" ? "Waist size in inches. Tap the sizes you have." : "Tap the sizes you have.";
       const chosen = csvList(document.getElementById("vSizes").value);
-      const pool = sizeSetFor(document.getElementById("pCat").value).slice();
+      const pool = sizeSetFor(cat).slice();
       chosen.forEach(function(s) { if (pool.indexOf(s) === -1) pool.push(s); });
+      if (kind !== "clothing") sortSizes(pool, cat);
       document.getElementById("sizeChips").innerHTML = pool.map(function(s) {
         const on = chosen.indexOf(s) !== -1;
-        return `<button type="button" onclick="toggleSize('${escHtml(s).replace(/'/g, "")}')" class="min-w-[42px] px-2.5 py-1.5 rounded-lg text-xs font-extrabold border ${on ? "bg-[#1b1f4b] text-white border-[#1b1f4b]" : "bg-white text-slate-700 border-slate-300"}">${escHtml(s)}</button>`;
+        return `<button type="button" onclick="toggleSize('${escHtml(s).replace(/'/g, "")}')" class="min-w-[42px] px-2.5 py-1.5 rounded-lg text-xs font-extrabold border ${on ? "bg-[#1b1f4b] text-white border-[#1b1f4b]" : "bg-white text-slate-700 border-slate-300"}">${escHtml(sizeShow(s, kind))}</button>`;
       }).join("") + `<button type="button" onclick="addCustomSize()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-dashed border-slate-400 text-slate-600 bg-white">＋ Other</button>`;
     }
     function toggleSize(s) {
       let list = csvList(document.getElementById("vSizes").value);
       if (list.indexOf(s) !== -1) list = list.filter(function(x) { return x !== s; });
-      else { const order = sizeSetFor(document.getElementById("pCat").value); list.push(s); list.sort(function(a, b) { const ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); }); }
+      else { list.push(s); sortSizes(list, document.getElementById("pCat").value); }
       document.getElementById("vSizes").value = list.join(", ");
       renderSizeChips(); refreshDraftVariants();
     }
     function addCustomSize() {
-      const s = (prompt("Size name (e.g. 44 or 4XL):") || "").trim().replace(/[,']/g, "");
+      const cat = document.getElementById("pCat").value, kind = sizeKind(cat);
+      const s = sizeClean((prompt(kind === "foot" ? "UK size (e.g. 8.5 or 13):" : kind === "waist" ? "Waist size (e.g. 29 or 48):" : "Size name (e.g. 44 or 4XL):") || "").trim().replace(/[,']/g, ""), kind);
       if (!s) return;
       const list = csvList(document.getElementById("vSizes").value); if (list.indexOf(s) === -1) list.push(s);
+      if (kind !== "clothing") sortSizes(list, cat);
       document.getElementById("vSizes").value = list.join(", "); renderSizeChips(); refreshDraftVariants();
     }
 
@@ -5916,7 +5944,7 @@ var qrcode = function() {
       box.innerHTML = `<div class="grid ${full ? "grid-cols-[1fr_64px_64px_56px]" : "grid-cols-[1fr_72px]"} gap-1.5 text-[9px] font-bold text-slate-500 px-1"><span>Size</span>${full ? "<span>Price ₹</span><span>MRP ₹</span>" : ""}<span>Stock</span></div>` +
         draftVariants.map(function(v, i) {
           return `<div class="grid ${full ? "grid-cols-[1fr_64px_64px_56px]" : "grid-cols-[1fr_72px]"} gap-1.5 items-center bg-white rounded-lg border border-slate-200 px-2 py-1 text-xs">
-            <span class="font-extrabold text-[#1b1f4b] truncate">${v.color ? escHtml(v.color) + " / " : ""}${escHtml(v.size)}</span>
+            <span class="font-extrabold text-[#1b1f4b] truncate">${v.color ? escHtml(v.color) + " / " : ""}${escHtml(sizeShow(v.size, sizeKindNow))}</span>
             ${full ? `<input type="number" value="${v.price || ""}" oninput="setDraft(${i},'price',this.value)" class="w-full border rounded px-1 py-1 font-bold text-emerald-700" />
             <input type="number" value="${v.mrp || ""}" oninput="setDraft(${i},'mrp',this.value)" class="w-full border rounded px-1 py-1" />` : ""}
             <input type="number" min="0" inputmode="numeric" value="${v.stock}" oninput="setDraft(${i},'stock',this.value)" class="w-full border rounded px-1 py-1 font-bold text-center" />
@@ -6027,7 +6055,7 @@ var qrcode = function() {
         const r = await callAi({ action: "product", image_url: url, categories: cats, hint: document.getElementById("pName").value.trim() });
         if (r.name) document.getElementById("pName").value = r.name;
         if (r.brand) { document.getElementById("pBrand").value = r.brand; bmRender(); }
-        if (r.category && cats.indexOf(r.category) !== -1) { document.getElementById("pCat").value = r.category; renderSizeChips(); }
+        if (r.category && cats.indexOf(r.category) !== -1) { document.getElementById("pCat").value = r.category; sizesFollowCategory(); }
         if (r.weight_g > 0) document.getElementById("pWeight").value = Math.round(r.weight_g);
         msg.textContent = "✅ Filled by AI. Please check, then add price & sizes." + (r.note ? " " + r.note : "");
       } catch (err) {

@@ -2799,7 +2799,7 @@ var qrcode = function() {
         </div>
       </div>
       <div id="qaSizeBlock" class="space-y-2">
-        <div class="flex items-center justify-between"><div class="text-sm font-bold">Size: <span id="qaSizeLbl" class="font-normal"></span></div><button type="button" id="qaChartLink" onclick="openSizeChart()" class="hidden text-xs font-bold text-neutral-900 underline underline-offset-2">Size Chart</button></div>
+        <div class="flex items-center justify-between"><div class="text-sm font-bold">Size<span id="qaSizeSys" class="font-normal"></span>: <span id="qaSizeLbl" class="font-normal"></span></div><button type="button" id="qaChartLink" onclick="openSizeChart()" class="hidden text-xs font-bold text-neutral-900 underline underline-offset-2">Size Chart</button></div>
         <div id="qaSizes" class="flex flex-wrap gap-2"></div>
         <div id="qaSizeMeas" class="hidden text-[11px] text-neutral-600"></div>
       </div>
@@ -2843,7 +2843,7 @@ var qrcode = function() {
       </div>
 
       <div id="mSizesBlock" class="space-y-1.5">
-        <div class="flex items-center justify-between"><div class="text-xs font-bold text-neutral-700">Select Size:</div><button type="button" id="mChartLink" onclick="openSizeChart()" class="hidden text-xs font-bold text-neutral-900 underline underline-offset-2">Size Chart</button></div>
+        <div class="flex items-center justify-between"><div class="text-xs font-bold text-neutral-700">Select Size<span id="mSizeSys" class="font-normal"></span>:</div><button type="button" id="mChartLink" onclick="openSizeChart()" class="hidden text-xs font-bold text-neutral-900 underline underline-offset-2">Size Chart</button></div>
         <div id="mSizesList" class="flex flex-wrap gap-1.5"></div>
         <div id="mSizeMeas" class="hidden text-[11px] text-neutral-600"></div>
       </div>
@@ -4834,6 +4834,8 @@ var qrcode = function() {
       if (!row) return "";
       return ch.cols.map(function(c, i) { const v = String(row.vals[i] ?? "").trim(); return v ? c + " " + v + " in" : ""; }).filter(Boolean).join(" • ");
     }
+    // Shoes: tell the customer that the number is the UK / India size
+    function sizeSystem(p) { const c = String((p && p.category) || "").toLowerCase(); return /foot|shoe|chappal|sandal|slipper|sneaker|loafer|boot|clog/.test(c) && !/jean|denim|pant/.test(c) ? " (UK / India)" : ""; }
     function syncSizeMeas(boxId, linkId) {
       const p = modalProduct;
       const has = !!getSizeChart(p);
@@ -4899,6 +4901,7 @@ var qrcode = function() {
       else if (modalVariants.length) { const withStock = colors.find(function(c) { return sizes.some(function(sz) { return variantStockFor(c, sz) > 0; }); }); if (withStock) selectedColor = withStock; }
       selectedSize = (modalVariants.length ? sizes.find(function(sz) { return variantStockFor(selectedColor, sz) > 0; }) : "") || sizes[0] || "";
 
+      document.getElementById("mSizeSys").textContent = sizeSystem(p);
       renderModalColors(colors);
       renderModalSizes(sizes);
       syncModalVariantDetails();
@@ -5165,6 +5168,7 @@ var qrcode = function() {
       selectedSize = qaSizes.find(function(sz) { return variantStockFor(selectedColor, sz) > 0; }) || "";
       qaAdded = false;
       document.getElementById("qaName").textContent = p.name;
+      document.getElementById("qaSizeSys").textContent = sizeSystem(p);
       renderQuickAdd();
       openLayer("quickAddSheet");
     }
