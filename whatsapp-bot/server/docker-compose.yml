@@ -1,7 +1,7 @@
 # Sagar Garments - n8n for the WhatsApp bot (+ Caddy for automatic HTTPS)
 services:
   n8n:
-    image: n8nio/n8n:3.5.8
+    image: n8nio/n8n:3.7.5   # 3.7.5 = security fixes (n8n advisory, Dec 2026)
     restart: unless-stopped
     environment:
       - N8N_HOST=${N8N_DOMAIN}
