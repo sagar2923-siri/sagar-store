@@ -2837,7 +2837,7 @@ var qrcode = function() {
             <p class="text-xs font-extrabold text-[#ff5722]">Step 1: Photos</p>
             <div class="full-only">
               <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Colours (optional, comma separated)</label>
-              <input id="vColors" type="text" value="" oninput="onColorsChanged()" placeholder="e.g. Black, Navy (leave empty if one colour)" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-sm" />
+              <input id="vColors" type="text" value="" onfocus="colorSnap()" oninput="onColorsChanged()" placeholder="e.g. Black, Navy (leave empty if one colour)" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-sm" />
             </div>
             <div id="colorMediaContainer" class="space-y-2"></div>
             <p class="text-[10px] text-sky-800 bg-sky-50 border border-sky-100 rounded-lg px-2 py-1">📐 Best: <b>1200 × 1600 px</b> (3:4 portrait), product in the centre, plain light background. Photos are made small automatically.</p>
@@ -5602,10 +5602,12 @@ var qrcode = function() {
       sel.value = value || "";
     }
 
+    let addFormOpened = false;
     function initAddForm() {
       // categories: fixed list + website categories + categories already used
       const sel = document.getElementById("pCat");
-      const cur = sel.value;
+      const cur = addFormOpened ? sel.value : ""; // first time: the category used last
+      addFormOpened = true;
       const cats = categoryNames();
       sel.innerHTML = cats.map(function(c) { return `<option value="${escHtml(c)}">${escHtml(c)}</option>`; }).join("") + `<option value="__new">＋ New category…</option>`;
       sel.value = cats.indexOf(cur) !== -1 ? cur : (localStorage.getItem("sg_last_cat") || cats[0]);
@@ -5677,6 +5679,25 @@ var qrcode = function() {
     // ----- Brand -> Model lists (kept in sg_settings.design_json.catalog; no typing when adding a product) -----
     // catalog = { brands: [ { name, models: [ { name, cat, d: {last price, mrp, sizes, desc, parcel, chart} } ] } ] }
     let bmModel = "", bmEdit = false, bmAutoName = "";
+    // What the last model filled in (field id -> value). Another model may replace these, never what was typed.
+    // bmKeep: after "Add next (same details)" values stay unless the new model has its own.
+    let bmAuto = {}, bmKeep = false;
+    const BM_FIELDS = ["pPrice", "pMrp", "pDesc", "vSizes"], BM_PARCEL = { pWeight: 300, pDimL: 25, pDimB: 20, pDimH: 4 };
+    function bmChartNow() { return JSON.stringify(chartState.p || null); }
+    function bmMark() {
+      bmAuto = { chart: bmChartNow() };
+      BM_FIELDS.concat(Object.keys(BM_PARCEL)).forEach(function(id) { bmAuto[id] = document.getElementById(id).value; });
+    }
+    // Another brand or model: take out what the earlier model filled in
+    function bmDropAuto() {
+      if (bmKeep) return;
+      BM_FIELDS.forEach(function(id) { const el = document.getElementById(id); if (id in bmAuto && el.value === bmAuto[id]) el.value = ""; });
+      Object.keys(BM_PARCEL).forEach(function(id) { const el = document.getElementById(id); if (id in bmAuto && el.value === bmAuto[id]) el.value = BM_PARCEL[id]; });
+      if (bmAuto.chart && bmAuto.chart === bmChartNow()) chartClear("p");
+      if (bmAutoName && document.getElementById("pName").value.trim() === bmAutoName) document.getElementById("pName").value = "";
+      bmAuto = {};
+      renderSizeChips(); refreshDraftVariants();
+    }
     function bmKey(x) { return String(x || "").trim().toLowerCase().replace(/[^a-z0-9]/g, ""); }
     function bmCatalog() {
       const c = designNow().catalog;
@@ -5715,6 +5736,7 @@ var qrcode = function() {
     function bmToggleEdit() { bmEdit = !bmEdit; bmRender(); }
     function bmPickBrand(i) {
       const b = bmCatalog().brands[i]; if (!b) return;
+      if (bmKey(b.name) !== bmKey(document.getElementById("pBrand").value)) bmDropAuto();
       document.getElementById("pBrand").value = b.name; bmModel = ""; bmRender();
     }
     function bmNewModel() {
@@ -5737,6 +5759,7 @@ var qrcode = function() {
       if (!name) return document.getElementById("bmBrandName").focus();
       const cat = JSON.parse(JSON.stringify(bmCatalog()));
       const have = bmFindBrand(cat, name);
+      if (bmKey(name) !== bmKey(document.getElementById("pBrand").value)) bmDropAuto();
       document.getElementById("pBrand").value = have ? have.name : name; bmModel = "";
       bmShow("bmNewBrand", false);
       if (!have) { cat.brands.push({ name: name, models: [] }); if (await bmWrite(cat)) toastMsg("✓ Brand " + name + " saved"); }
@@ -5763,9 +5786,15 @@ var qrcode = function() {
     }
     // Fill the form from the model: category, sizes, parcel, size chart, last price. Never overwrites what was typed.
     function bmApplyModel(m) {
+      if (bmKey(m.name) !== bmKey(bmModel)) bmDropAuto();
       bmModel = m.name;
       const val = function(id) { return document.getElementById(id).value.trim(); };
-      const setIfEmpty = function(id, v) { if (v != null && v !== "" && !val(id)) document.getElementById(id).value = v; };
+      const filled = {};
+      const setAuto = function(id, v) {
+        const el = document.getElementById(id);
+        if (v != null && v !== "" && (!val(id) || el.value === bmAuto[id])) { el.value = v; filled[id] = el.value; }
+        else if (id in bmAuto && el.value === bmAuto[id]) filled[id] = el.value;
+      };
       const sel = document.getElementById("pCat");
       if (m.cat) { if (!Array.from(sel.options).some(function(o) { return o.value === m.cat; })) sel.insertAdjacentHTML("afterbegin", `<option value="${escHtml(m.cat)}">${escHtml(m.cat)}</option>`); sel.value = m.cat; }
       const d = m.d || {};
@@ -5773,12 +5802,15 @@ var qrcode = function() {
       const brand = val("pBrand");
       const auto = (brand + " " + m.name).trim();
       if (!val("pName") || val("pName") === bmAutoName) { document.getElementById("pName").value = auto; bmAutoName = auto; }
-      setIfEmpty("pPrice", d.price); setIfEmpty("pMrp", d.mrp); setIfEmpty("pDesc", d.desc);
-      if (!val("vSizes")) document.getElementById("vSizes").value = d.sizes || tpl.sizes || "";
+      setAuto("pPrice", d.price); setAuto("pMrp", d.mrp); setAuto("pDesc", d.desc);
+      setAuto("vSizes", d.sizes || tpl.sizes);
       const parcel = d.weight ? d : tpl;
-      if (parcel.weight) { document.getElementById("pWeight").value = parcel.weight; document.getElementById("pDimL").value = parcel.l || 25; document.getElementById("pDimB").value = parcel.b || 20; document.getElementById("pDimH").value = parcel.h || 4; }
-      if (d.chart) chartLoad("p", d.chart);
-      else if (tpl.cols && tpl.cols.length && !(chartState.p && chartState.p.rows && chartState.p.rows.length)) { chartState.p = { cols: tpl.cols.slice(), rows: [] }; chartFillSizesQuiet(); }
+      if (parcel.weight) { document.getElementById("pWeight").value = parcel.weight; document.getElementById("pDimL").value = parcel.l || 25; document.getElementById("pDimB").value = parcel.b || 20; document.getElementById("pDimH").value = parcel.h || 4; Object.keys(BM_PARCEL).forEach(function(id) { filled[id] = document.getElementById(id).value; }); }
+      const chartAuto = bmAuto.chart && bmAuto.chart === bmChartNow();
+      if (d.chart) { chartLoad("p", d.chart); filled.chart = bmChartNow(); }
+      else if (tpl.cols && tpl.cols.length && !(chartState.p && chartState.p.rows && chartState.p.rows.length)) { chartState.p = { cols: tpl.cols.slice(), rows: [] }; chartFillSizesQuiet(); filled.chart = bmChartNow(); }
+      else if (chartAuto) filled.chart = bmAuto.chart;
+      bmAuto = filled;
       renderSizeChips(); refreshDraftVariants(); bmRender();
       toastMsg("✓ " + auto + (d.price ? " • last price ₹" + d.price : ""));
     }
@@ -5894,8 +5926,31 @@ var qrcode = function() {
 
     // ----- Photos: one "Select photos" button per colour, up to 4 photos, first = main -----
     function photoGroups() { const c = csvList(document.getElementById("vColors").value); return c.length ? c : [""]; }
-    function onColorsChanged() { renderPhotoGroups(); refreshDraftVariants(); }
-    function renderPhotoGroups() {
+    // Photos, stock and prices follow a colour when its name is typed or changed.
+    // colorBase = how things were before this typing; every letter is worked out from it, not from the letter before.
+    let colorBase = null;
+    const photoJobs = []; // uploads still running: { c: colour now, from: colour in colorBase }
+    function colorSnap() {
+      photoJobs.forEach(function(j) { j.from = j.c; });
+      colorBase = { groups: photoGroups(), photos: Object.assign({}, colorPhotosMap), busy: Object.assign({}, photoBusy), stat: Object.assign({}, photoStatText), rows: draftVariants.slice() };
+    }
+    function onColorsChanged() {
+      if (colorBase) {
+        const b = colorBase, was = b.groups, now = photoGroups();
+        const to = function(c) { const n = now[was.indexOf(c)]; return was.indexOf(c) !== -1 && now.indexOf(c) === -1 && n !== undefined && was.indexOf(n) === -1 ? n : c; };
+        const move = function(from, into) {
+          Object.keys(into).forEach(function(k) { delete into[k]; });
+          // colours in the form go last, so they win over leftovers of a colour removed earlier
+          Object.keys(from).sort(function(x, y) { return was.indexOf(x) - was.indexOf(y); }).forEach(function(k) { into[to(k)] = from[k]; });
+        };
+        colorPhotosMap = {}; move(b.photos, colorPhotosMap); move(b.busy, photoBusy); move(b.stat, photoStatText);
+        photoJobs.forEach(function(j) { j.c = to(j.from); });
+        draftVariants = b.rows.map(function(v) { return Object.assign({}, v, { color: to(v.color) }); });
+      }
+      renderPhotoGroups(true); refreshDraftVariants();
+    }
+    function renderPhotoGroups(typing) {
+      if (!typing) colorSnap();
       const groups = photoGroups();
       document.getElementById("colorMediaContainer").innerHTML = groups.map(function(c, gi) {
         const list = (colorPhotosMap[c] || []).filter(Boolean);
@@ -5924,10 +5979,12 @@ var qrcode = function() {
     async function selectGroupPhotos(e, gi) {
       const c = photoGroups()[gi]; if (c === undefined) return;
       const have = (colorPhotosMap[c] || []).filter(Boolean);
-      const files = Array.from(e.target.files || []).slice(0, Math.max(0, 4 - have.length - (photoBusy[c] || 0)));
+      const picked = Array.from(e.target.files || []);
+      const files = picked.slice(0, Math.max(0, 4 - have.length - (photoBusy[c] || 0)));
       e.target.value = "";
       if (!files.length) return;
-      const tooMany = (e.target.files || []).length > files.length;
+      const tooMany = picked.length > files.length;
+      const job = { c: c, from: c }; photoJobs.push(job);
       photoBusy[c] = (photoBusy[c] || 0) + files.length; renderPhotoGroups();
       let before = 0, after = 0, fails = 0;
       const results = await Promise.all(files.map(async function(f) {
@@ -5937,9 +5994,11 @@ var qrcode = function() {
           return url;
         } catch (err) { fails++; console.error(err); return ""; }
       }));
-      photoBusy[c] -= files.length;
-      colorPhotosMap[c] = (colorPhotosMap[c] || []).filter(Boolean).concat(results.filter(Boolean)).slice(0, 4);
-      photoStatText[c] = after ? "✓ " + fmtSize(before) + " → " + fmtSize(after) : "";
+      photoJobs.splice(photoJobs.indexOf(job), 1);
+      const at = job.c; // the colour may have been typed or changed during the upload
+      photoBusy[at] -= files.length;
+      colorPhotosMap[at] = (colorPhotosMap[at] || []).filter(Boolean).concat(results.filter(Boolean)).slice(0, 4);
+      photoStatText[at] = after ? "✓ " + fmtSize(before) + " → " + fmtSize(after) : "";
       renderPhotoGroups();
       if (fails) alert("⚠️ " + fails + " photo(s) could not upload. Check the internet and try again.");
       else if (tooMany) toastMsg("Only 4 photos per colour. Extra photos were skipped.");
@@ -6041,7 +6100,7 @@ var qrcode = function() {
       document.getElementById("pStockEach").value = "";
       document.getElementById("pWeight").value = 300; document.getElementById("pDimL").value = 25; document.getElementById("pDimB").value = 20; document.getElementById("pDimH").value = 4;
       document.getElementById("pBrand").value = localStorage.getItem("sg_last_brand") || "";
-      bmModel = ""; bmRender();
+      bmModel = ""; bmAuto = {}; bmAutoName = ""; bmKeep = false; bmRender();
       const sel = document.getElementById("pCat"); const lc = localStorage.getItem("sg_last_cat");
       if (lc && Array.from(sel.options).some(function(o) { return o.value === lc; })) sel.value = lc;
       chartClear("p");
@@ -6057,7 +6116,9 @@ var qrcode = function() {
       closeSavedSheet();
       document.getElementById("pName").value = "";
       document.getElementById("pImg").value = "";
+      document.getElementById("pVideo").value = ""; // the video is of the earlier product
       document.getElementById("aiProductMsg").textContent = "";
+      bmMark(); bmKeep = true;
       colorPhotosMap = {};
       Object.keys(photoStatText).forEach(function(k) { delete photoStatText[k]; });
       draftVariants.forEach(function(v) { v.sku = ""; });
@@ -6084,6 +6145,9 @@ var qrcode = function() {
       const basePrice = Number(document.getElementById("pPrice").value) || (draftVariants[0] && Number(draftVariants[0].price)) || 0;
       if (!basePrice) { document.getElementById("pPrice").focus(); return alert("Please enter the sale price."); }
       if (!draftVariants.length) return alert("Please tap at least one size in Step 3.");
+      const mrpTyped = Number(document.getElementById("pMrp").value) > 0;
+      const lowMrp = draftVariants.find(function(v) { return (mrpTyped || v._m) && Number(v.mrp) > 0 && Number(v.mrp) < (Number(v.price) || basePrice); });
+      if (lowMrp && !await askSheet("MRP ₹" + lowMrp.mrp + " is lower than the sale price ₹" + (Number(lowMrp.price) || basePrice) + " (" + (lowMrp.color ? lowMrp.color + " / " : "") + lowMrp.size + ").\n\nSave anyway?", { title: "Check the MRP", ok: "Save anyway", no: "Back" })) return;
       const firstImg = document.getElementById("pImg").value.trim();
       if (!firstImg && !await askSheet("No photo added. Save without a photo?")) return;
       const cat = document.getElementById("pCat").value === "__new" ? "" : document.getElementById("pCat").value;
