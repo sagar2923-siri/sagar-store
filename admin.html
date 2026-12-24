@@ -14,30 +14,16 @@
   <link rel="stylesheet" href="admin.css?v=25" />
   <script src="vendor/supabase-2.120.0.js"></script>
   <script src="nav.js?v=1"></script>
+  <script src="desk.js?v=1"></script>
+  <link rel="stylesheet" href="desk.css?v=1" media="(min-width: 1024px)" />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body.staff .owner-only { display: none !important; }
     body.staff.prod-view .prod-edit { display: none !important; }
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
     .hidden { display: none; }
+    @media (max-width: 1023.98px) { .desk-only { display: none !important; } } /* laptop parts: desk.css, desk.js */
   </style>
-<style>
-  /* Laptop / desktop: left side menu, wider page, 2 columns of cards */
-  @media (min-width: 1024px) {
-    body { padding-bottom: 24px; }
-    #adminApp { max-width: 1240px; padding-left: 232px; }
-    #adminNav { top: 0; bottom: 0; left: max(0px, calc(50% - 620px)); right: auto; width: 220px; max-width: none; margin: 0; flex-direction: column; justify-content: flex-start; gap: 4px; padding: 20px 12px; border-top: 0; border-right: 1px solid #e2e8f0; box-shadow: none; }
-    #adminNav::before { content: "SAGAR ADMIN"; font-weight: 800; letter-spacing: .12em; font-size: 13px; color: #1b1f4b; padding: 6px 12px 18px; border-bottom: 1px solid #e2e8f0; margin-bottom: 10px; }
-    #adminNav > button { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 12px; }
-    #adminNav > button:hover { background: #f1f5f9; }
-    #adminNav > button.text-\[\#ff5722\] { background: #fff1ec; }
-    #adminNav > button > span:nth-child(2) { font-size: 14px; margin-top: 0; }
-    #navOrdBadge, #navWaBadge { position: static !important; margin-left: auto; }
-    #ordersContainer, #catalogList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
-    #ordersContainer > *, #catalogList > * { margin-top: 0 !important; }
-    #ordersContainer > :only-child, #catalogList > :only-child { grid-column: 1 / -1; }
-  }
-</style>
 <script>
 //---------------------------------------------------------------------
 //
@@ -2341,6 +2327,7 @@ var qrcode = function() {
         <span id="connStatusBadge" class="text-[10px] bg-emerald-500/20 text-emerald-300 font-bold px-2 py-0.5 rounded-full">🟢 LIVE</span>
       </div>
       <div class="flex items-center gap-2">
+        <button type="button" onclick="openKeys()" class="desk-only bg-white/10 text-xs font-bold px-3 py-2 rounded-xl">⌨️ Shortcuts ( ? )</button>
         <button type="button" id="bellBtn" onclick="goTab('alerts')" class="bg-white/10 active:bg-white/20 text-xs font-bold px-3 py-2 rounded-xl">🔔</button>
         <button type="button" onclick="refreshAll()" class="bg-white/10 active:bg-white/20 text-xs font-bold px-3 py-2 rounded-xl">↻ Refresh</button>
       </div>
@@ -2514,7 +2501,10 @@ var qrcode = function() {
       </div>
       <input id="ordSearch" type="search" oninput="renderOrders()" placeholder="🔍 Search order ID, name or phone" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-base" />
       <div id="ordPills" class="flex gap-2 overflow-x-auto text-xs font-bold pb-1 -mx-1 px-1"></div>
-      <div id="ordersContainer" class="space-y-3"></div>
+      <div id="ordSplit" class="desk-split">
+        <div id="ordTable" class="desk-only desk-table hidden"></div>
+        <div id="ordersContainer" class="desk-detail space-y-3"></div>
+      </div>
     </section>
 
     <!-- TAB: CUSTOMERS -->
@@ -3024,7 +3014,10 @@ var qrcode = function() {
       </div>
 
       <!-- PRODUCT LIST (Each item has Single Edit button + Checkbox for Multi-Select) -->
-      <div id="catalogList" class="space-y-2.5"></div>
+      <div id="catSplit" class="desk-split">
+        <div id="catTable" class="desk-only desk-table hidden"></div>
+        <div id="catalogList" class="desk-detail space-y-2.5"></div>
+      </div>
     </section>
 
     <!-- SINGLE PRODUCT EDIT MODAL (Separate from Create Form) -->
@@ -3520,6 +3513,17 @@ var qrcode = function() {
         <button type="button" onclick="document.getElementById('courierSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
       </div>
     </div>
+    <div id="keysSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
+      <div class="bg-white w-full rounded-t-3xl p-5" style="max-width:640px">
+        <div class="flex items-center justify-between"><p class="text-base font-extrabold text-[#1b1f4b]">⌨️ Shortcut keys</p><button type="button" onclick="document.getElementById('keysSheet').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-xs" aria-label="Close">✕</button></div>
+        <div class="keys-grid">
+          <h3>Go to</h3><p>Home<kbd>H</kbd></p><p>Orders<kbd>O</kbd></p><p>Products (stock)<kbd>S</kbd></p><p>Customers<kbd>C</kbd></p><p>Returns<kbd>R</kbd></p><p>India Post<kbd>I</kbd></p><p>WhatsApp<kbd>W</kbd></p><p>New product<kbd>N</kbd></p>
+          <h3>Orders</h3><p>Next / previous order<kbd>↓ ↑</kbd></p><p>Next step of the order<kbd>Enter</kbd></p><p>Accept<kbd>A</kbd></p><p>Mark delivered<kbd>D</kbd></p><p>Print label<kbd>P</kbd></p><p>Print bill<kbd>B</kbd></p><p>WhatsApp message<kbd>M</kbd></p>
+          <h3>Products</h3><p>Next / previous product<kbd>↓ ↑</kbd></p><p>Edit<kbd>Enter</kbd></p><p>Print barcode label<kbd>P</kbd></p><p>Save product<kbd>Ctrl + S</kbd></p>
+          <h3>Everywhere</h3><p>Search<kbd>/</kbd></p><p>Close a box<kbd>Esc</kbd></p><p>Yes, in a question box<kbd>Enter</kbd></p><p>This list<kbd>?</kbd></p>
+        </div>
+      </div>
+    </div>
     <div id="createSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
       <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
         <p class="text-base font-extrabold text-[#1b1f4b]">What do you want to create?</p>
@@ -3533,16 +3537,16 @@ var qrcode = function() {
       </div>
     </div>
     <nav id="adminNav" class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex max-w-3xl mx-auto z-40 shadow-[0_-2px_8px_rgba(0,0,0,0.04)]">
-      <button type="button" onclick="goTab('home')" id="bHome" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
+      <button type="button" onclick="goTab('home')" id="bHome" data-key="H" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
         <span class="text-xl leading-none">🏠</span><span class="text-[11px] font-bold mt-0.5">Home</span>
       </button>
-      <button type="button" onclick="goTab('orders')" id="bOrders" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
+      <button type="button" onclick="goTab('orders')" id="bOrders" data-key="O" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
         <span class="text-xl leading-none">📦</span><span class="text-[11px] font-bold mt-0.5">Orders</span><span id="navOrdBadge" class="hidden absolute top-0 right-[22%] bg-[#ff5722] text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1 rounded-full leading-[18px] text-center"></span>
       </button>
-      <button type="button" onclick="location.href='whatsapp.html'" id="bWhatsApp" class="owner-only relative flex-1 flex flex-col items-center py-1 text-slate-500">
+      <button type="button" onclick="location.href='whatsapp.html'" id="bWhatsApp" data-key="W" class="owner-only relative flex-1 flex flex-col items-center py-1 text-slate-500">
         <span class="text-xl leading-none">💬</span><span class="text-[11px] font-bold mt-0.5">WhatsApp</span><span id="navWaBadge" class="hidden absolute top-0 right-[22%] bg-[#ff5722] text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1 rounded-full leading-[18px] text-center"></span>
       </button>
-      <button type="button" onclick="goTab('catalog')" id="bCatalog" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
+      <button type="button" onclick="goTab('catalog')" id="bCatalog" data-key="S" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
         <span class="text-xl leading-none">👕</span><span class="text-[11px] font-bold mt-0.5">Products</span>
       </button>
       <button type="button" onclick="goTab('website')" id="bWebsite" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
@@ -3551,6 +3555,12 @@ var qrcode = function() {
       <button type="button" onclick="goTab('more')" id="bMore" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
         <span class="text-xl leading-none">☰</span><span class="text-[11px] font-bold mt-0.5">More</span>
       </button>
+      <button type="button" onclick="createGo('product')" id="bNew" data-key="N" class="desk-only flex"><span>＋</span><span class="font-bold">New product</span></button>
+      <button type="button" onclick="goTab('customers')" id="bCustomers" data-key="C" class="desk-only owner-only flex text-slate-500"><span>👥</span><span class="font-bold">Customers</span></button>
+      <button type="button" onclick="goTab('returns')" id="bReturns" data-key="R" class="desk-only owner-only flex text-slate-500"><span>🔁</span><span class="font-bold">Returns</span></button>
+      <button type="button" onclick="goTab('indiapost')" id="bIndiapost" data-key="I" class="desk-only owner-only flex text-slate-500"><span>📮</span><span class="font-bold">India Post</span></button>
+      <button type="button" onclick="goTab('reports')" id="bReports" class="desk-only owner-only flex text-slate-500"><span>📊</span><span class="font-bold">Reports</span></button>
+      <button type="button" onclick="goTab('profile')" id="bProfile" class="desk-only owner-only flex text-slate-500"><span>⚙️</span><span class="font-bold">Store Settings</span></button>
     </nav>
   </div>
 
@@ -4095,6 +4105,16 @@ var qrcode = function() {
     // ----- Phone Back button (nav.js): every page and open box is one step -----
     let curTab = "home";
     const hideBox = function(id) { return function() { document.getElementById(id).classList.add("hidden"); }; };
+    const navLayers = [
+      { id: "ipSheet", close: function() { ipCloseSheet(); } },
+      { id: "savedSheet", close: function() { closeSavedSheet(); setCatalogMode("list"); } },
+      { id: "singleEditModal", close: function() { closeSingleEditModal(); } },
+      { id: "retBig", close: hideBox("retBig") }, { id: "acceptSheet", close: hideBox("acceptSheet") },
+      { id: "rejectSheet", close: hideBox("rejectSheet") }, { id: "retRejSheet", close: hideBox("retRejSheet") }, { id: "rnSheet", close: function() { rnClose(); } },
+      { id: "selfShipSheet", close: hideBox("selfShipSheet") }, { id: "courierSheet", close: hideBox("courierSheet") },
+      { id: "cameBackSheet", close: hideBox("cameBackSheet") }, { id: "keysSheet", close: hideBox("keysSheet") },
+      { id: "createSheet", close: hideBox("createSheet") }, { id: "askSheet", close: function() { askBack(); } }
+    ];
     const nav = sgNav({
       active: function() { return !document.getElementById("adminApp").classList.contains("hidden"); },
       view: function() { return { t: curTab, k: curTab === "design" ? designPart : curTab === "catalog" ? catalogMode : "" }; },
@@ -4103,15 +4123,7 @@ var qrcode = function() {
         goTab(v.t);
         if (v.t === "catalog" && catalogMode !== v.k) setCatalogMode(v.k);
       },
-      layers: [
-        { id: "ipSheet", close: function() { ipCloseSheet(); } },
-        { id: "savedSheet", close: function() { closeSavedSheet(); setCatalogMode("list"); } },
-        { id: "singleEditModal", close: function() { closeSingleEditModal(); } },
-        { id: "retBig", close: hideBox("retBig") }, { id: "acceptSheet", close: hideBox("acceptSheet") },
-        { id: "rejectSheet", close: hideBox("rejectSheet") }, { id: "retRejSheet", close: hideBox("retRejSheet") }, { id: "rnSheet", close: function() { rnClose(); } },
-        { id: "selfShipSheet", close: hideBox("selfShipSheet") }, { id: "courierSheet", close: hideBox("courierSheet") },
-        { id: "createSheet", close: hideBox("createSheet") }, { id: "askSheet", close: function() { askBack(); } }
-      ]
+      layers: navLayers
     });
     function goBack(fallback) { nav.back(function() { goTab(fallback); }); }
 
@@ -4133,6 +4145,7 @@ var qrcode = function() {
         if (btn) btn.className = "relative flex-1 flex flex-col items-center py-1 " + (x === navKey ? "text-[#ff5722]" : "text-slate-500");
       });
       if (isStaff()) applyRoleUi();
+      deskNav(t);
       if (t === "customers") renderCustomers();
       if (t === "website") renderWebsiteTiles();
       if (t !== "design") showDesignPart("all");
@@ -5015,7 +5028,7 @@ var qrcode = function() {
       document.getElementById("createProductCard").classList.toggle("hidden", !isCreate);
       document.getElementById("multiSelectPanel").classList.toggle("hidden", mode !== "bulk");
       document.getElementById("catalogSearchBar").classList.toggle("hidden", isCreate);
-      document.getElementById("catalogList").classList.toggle("hidden", isCreate);
+      document.getElementById("catSplit").classList.toggle("hidden", isCreate);
       [["list", "modeListBtn"], ["create", "modeCreateBtn"], ["bulk", "modeBulkBtn"]].forEach(function(x) {
         document.getElementById(x[1]).className = "py-2.5 rounded-xl " + (x[0] === mode ? "bg-[#1b1f4b] text-white" : "bg-slate-100 text-slate-700");
       });
@@ -6155,17 +6168,18 @@ var qrcode = function() {
       });
 
       const list = catalogVisible();
+      const show = deskCatalog(list); // laptop: table on the left, only the picked product here
 
       if (!list.length) {
         box.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-xs text-slate-400">No products found.</div>`;
         return;
       }
 
-      box.innerHTML = list.map(function(p) {
+      box.innerHTML = show.map(function(p) {
         const pid = escHtml(p.id);
         const vars = productVariants(p);
         const isChecked = selectedProductIds.has(String(p.id));
-        const open = expandedProducts.has(String(p.id));
+        const open = isDesk() || expandedProducts.has(String(p.id));
         const stepper = function(idx, val) {
           return `<div class="flex items-center gap-1">
             <button type="button" onclick="setStockQuick('${pid}', ${idx}, ${Number(val) - 1})" class="w-9 h-9 rounded-lg bg-slate-100 font-extrabold text-base">−</button>
@@ -6207,7 +6221,7 @@ var qrcode = function() {
                   <span class="block text-[11px] text-slate-500">₹${Number(p.price || 0)} • ${vars.length ? vars.length + " sizes" : escHtml(p.category || "")}</span>
                   <span class="block mt-1">${stockPill(p.stock)}${isClearanceId(p.id) ? ` <span class="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">🔥 CLEARANCE</span>` : ""}${vars.some(isColourOffer) ? ` <span class="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">🔥 COLOUR OFFER</span>` : ""}</span>
                 </span>
-                ${showCheckboxes ? "" : `<span class="text-slate-400 text-lg">${open ? "▲" : "▼"}</span>`}
+                ${showCheckboxes || isDesk() ? "" : `<span class="text-slate-400 text-lg">${open ? "▲" : "▼"}</span>`}
               </button>
             </div>
             ${showCheckboxes ? "" : sizesHtml}
@@ -7291,6 +7305,7 @@ var qrcode = function() {
       no.textContent = opts.no || "Back";
       no.classList.toggle("hidden", !!opts.noCancel);
       box.classList.remove("hidden");
+      deskFocus(opts.danger && !opts.noCancel ? "askNo" : "askOk");
       return new Promise(function(res) {
         askBack = function() { box.classList.add("hidden"); res(opts.noCancel ? true : null); };
         ok.onclick = function() { box.classList.add("hidden"); res(true); };
@@ -7314,6 +7329,7 @@ var qrcode = function() {
         `<p class="font-extrabold pt-1">₹${o.total_amount} • ${pay}</p>`;
       document.getElementById("accCodTip").classList.toggle("hidden", o.payment_method !== "COD");
       document.getElementById("acceptSheet").classList.remove("hidden");
+      deskFocus("accBtn");
     }
     async function doAcceptOrder() {
       const id = acceptId; if (!id) return;
@@ -7525,11 +7541,12 @@ var qrcode = function() {
       });
       document.getElementById("ordCountNote").textContent = list.length + " order" + (list.length === 1 ? "" : "s");
       const box = document.getElementById("ordersContainer");
+      const show = deskOrders(list); // laptop: table on the left, only the picked order here
       if (!list.length) {
         box.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-xs text-slate-400">No orders here.</div>`;
         return;
       }
-      const html = list.map(function(o) {
+      const html = show.map(function(o) {
         const id = escHtml(o.id);
         const its = orderItems(o);
         const itemsHtml = its.length ? its.map(function(it) {
@@ -7618,7 +7635,7 @@ var qrcode = function() {
             ${isClosed(o) ? "" : `<button type="button" onclick="printIndiaPostA6('${id}')" class="${btn}"><span class="text-base">🏷️</span>Label</button>
             <button type="button" onclick="printInvoice('${id}')" class="${btn}"><span class="text-base">🧾</span>Bill</button>`}
           </div>
-          <details class="text-[11px]">
+          <details class="text-[11px]"${isDesk() ? " open" : ""}>
             <summary class="text-slate-500 font-bold cursor-pointer">Address & phone</summary>
             <div class="mt-2 space-y-2">
               <p class="text-slate-700">${escHtml(o.address)} - <b>${escHtml(o.pincode)}</b><br/>📞 ${escHtml(o.phone)}</p>
