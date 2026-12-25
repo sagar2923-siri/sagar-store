@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=25" />
+  <link rel="stylesheet" href="admin.css?v=26" />
   <script src="vendor/supabase-2.120.0.js"></script>
   <script src="nav.js?v=1"></script>
   <script src="desk.js?v=1"></script>
@@ -2786,6 +2786,8 @@ var qrcode = function() {
           </div>
           <button type="button" onclick="ipSaveSetup()" class="w-full bg-[#ff5722] text-white font-extrabold py-3 rounded-xl text-sm">💾 Save & Test Connection</button>
           <div id="ipTestOut" class="hidden rounded-xl p-3 text-xs font-bold"></div>
+          <button type="button" id="ipSelfBtn" onclick="ipSelfTest()" class="w-full bg-indigo-50 border border-indigo-200 text-indigo-900 font-extrabold py-3 rounded-xl text-sm">🧪 Run India Post test (Test mode only, no real order)</button>
+          <div id="ipSelfOut" class="hidden rounded-xl p-3 text-xs bg-slate-50 space-y-1"></div>
           <div class="flex gap-2">
             <button type="button" onclick="downloadCeptCsv()" class="flex-1 bg-slate-100 font-bold py-2 rounded-xl">⬇️ Bulk file (CSV)</button>
             <button type="button" onclick="downloadCeptJson()" class="flex-1 bg-slate-100 font-bold py-2 rounded-xl">⬇️ Bulk file (JSON)</button>
@@ -4370,7 +4372,7 @@ var qrcode = function() {
       ipConn = { state: "checking" };
       ipShowConn();
       const r = await ipCall({ action: "status" });
-      ipConn = r && r.login_ok ? { state: "ok", ip: r.server_ip } : { state: "no", msg: (r && (r.message || r.error)) || "Not connected", ip: r && r.server_ip };
+      ipConn = r && r.login_ok ? { state: r.env === "live" ? "ok" : "test", ip: r.server_ip } : { state: "no", msg: (r && (r.message || r.error)) || "Not connected", ip: r && r.server_ip };
       ipShowConn();
       renderIndiaPost();
       const sh = document.getElementById("ipSheet");
@@ -4380,6 +4382,7 @@ var qrcode = function() {
     function ipShowConn() {
       if (ipConn.state === "checking") ipPill("checking", "⏳ Checking…");
       else if (ipConn.state === "ok") ipPill("ok", (ipCfg.env === "live" ? "🟢 Connected" : "🧪 Connected (Test)"));
+      else if (ipConn.state === "test") ipPill("ok", "🧪 Test server connected");
       else ipPill("no", "⚠️ Not connected");
       const nc = document.getElementById("ipNotConn");
       if (nc) {
@@ -4943,9 +4946,27 @@ var qrcode = function() {
       out.textContent = "⏳ Saved. Testing connection…";
       const r = await ipCheckConn(true);
       out.className = "rounded-xl p-3 text-xs font-bold " + (r && r.login_ok ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900");
-      out.innerHTML = (r && r.login_ok ? "✅ Connected to India Post!" : "⚠️ " + escHtml((r && (r.message || r.error)) || "Not connected")) +
+      out.innerHTML = (r && r.login_ok ? (r.env === "live" ? "✅ Connected to India Post!" : "✅ Connected to the India Post TEST server. Next: press 🧪 Run India Post test below. Ship orders as now until India Post gives Live access.") : "⚠️ " + escHtml((r && (r.message || r.error)) || "Not connected")) +
         (r && r.server_ip ? `<br/><span class="font-normal">Your server IP: ${escHtml(r.server_ip)}</span>` : "");
       await refreshAll();
+    }
+
+    // Runs every India Post API once on the TEST server with a made-up parcel (proof for CEPT). Touches no real order.
+    async function ipSelfTest() {
+      if (ipCfg.env === "live") return alert("This test runs only in Test (Sandbox) mode.");
+      const btn = document.getElementById("ipSelfBtn"), out = document.getElementById("ipSelfOut");
+      btn.disabled = true; btn.textContent = "⏳ Testing with India Post… (up to 1 minute)";
+      out.classList.remove("hidden"); out.innerHTML = "";
+      const r = await ipCall({ action: "selftest" });
+      btn.disabled = false; btn.textContent = "🧪 Run India Post test (Test mode only, no real order)";
+      const names = { login: "Login", tariff_BP: "Price: India Post Parcel", tariff_SP: "Price: Speed Post", pincode_search: "Post office search", booking: "Booking", label: "Label", tracking: "Tracking" };
+      const rows = (r && r.steps) || [];
+      out.innerHTML = (rows.length ? rows.map(function(x) {
+        const good = x.status >= 200 && x.status < 300 && !(x.response && x.response.success === false) && !(x.name === "booking" && !(x.response && x.response.valid_articles && x.response.valid_articles.length));
+        return `<p class="font-bold">${good ? "✅" : "❌"} ${escHtml(names[x.name] || x.name)} <span class="font-normal text-slate-500">(HTTP ${escHtml(x.status)})</span></p>`;
+      }).join("") : `<p class="font-bold">⚠️ ${escHtml((r && r.error) || "No answer")}</p>`) +
+        (r && r.barcode ? `<p class="text-slate-500">Test barcode: ${escHtml(r.barcode)}</p>` : "") +
+        `<p class="text-slate-500">The full India Post replies are saved on the server for the report to India Post.</p>`;
     }
 
     // ----- Do not lose what is typed but not saved yet, when a new order refreshes the admin -----

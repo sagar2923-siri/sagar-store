@@ -13,6 +13,9 @@ const json = (d: unknown, status = 200) =>
   new Response(JSON.stringify(d), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const UAT_BASE = "https://test.cept.gov.in/beextcustomer";
+// Sandbox test data published in India Post's Customer Integrations approach document (not secret).
+const UAT_LOGIN = { user: "9999999999", pass: "Dop@1234" };
+const UAT_TEST = { customer: "3000064781", contract: "41585456", prefix: "ET", first: 21433001, last: 21434000 };
 const SHOP = {
   name: "SAGAR GARMENTS",
   line1: "CTS NO.1814, KRISHIK SAMAJ COMPLEX",
@@ -134,8 +137,9 @@ Deno.serve(async (req) => {
   const login = async () => {
     if (token) return token;
     if (!base) throw new Error("Live India Post address not set yet (Setup → Live).");
-    if (!ipUser || !ipPass) throw new Error("India Post login not saved yet. Open India Post → Setup.");
-    const r = await tryLogin(ipUser, ipPass);
+    if (cfg.env === "live" && (!ipUser || !ipPass)) throw new Error("India Post login not saved yet. Open India Post → Setup.");
+    // Sandbox: India Post's test server only accepts the sample login from their approach document.
+    const r = cfg.env === "live" ? await tryLogin(ipUser, ipPass) : await tryLogin(String(cfg.uat_user || UAT_LOGIN.user), String(cfg.uat_pass || UAT_LOGIN.pass));
     if (!r.ok) throw new Error("India Post login failed (HTTP " + r.status + "): " + r.reason);
     token = r.token;
     return token;
@@ -164,8 +168,9 @@ Deno.serve(async (req) => {
   //   Live -> ip_cfg.customer_id      (India Post Profile / Production ID)
   const isLive = cfg.env === "live";
   const prodCustomerId = digits(cfg.customer_id);
-  const customerId = isLive ? prodCustomerId : digits(cfg.customer_id_uat);
-  const contractFor = (svcKey: string) => digits(svcKey === "BP" ? (cfg.contract_bp || "") : (cfg.contract_sp || setRow?.contract_id || ""));
+  const customerId = isLive ? prodCustomerId : (digits(cfg.customer_id_uat) || UAT_TEST.customer);
+  const contractFor = (svcKey: string) => !isLive ? (digits(cfg.contract_uat) || UAT_TEST.contract)
+    : digits(svcKey === "BP" ? (cfg.contract_bp || "") : (cfg.contract_sp || setRow?.contract_id || ""));
 
   const tariff = async (destPin: string, weight: number, svcKey: string, l: number, b: number, h: number, codValue = 0) => {
     const s = SERVICES[svcKey] || SERVICES.SP;
@@ -193,7 +198,7 @@ Deno.serve(async (req) => {
       } catch (e: any) {
         return json({ ...out, step: "proxy", message: "Cannot reach your server (" + clip(e?.message, 100) + "). Is it switched on?" });
       }
-      if (!ipUser || !ipPass) return json({ ...out, step: "login", message: "India Post username/password not saved." });
+      if (isLive && (!ipUser || !ipPass)) return json({ ...out, step: "login", message: "India Post username/password not saved." });
       try {
         await login();
         out.login_ok = true;
@@ -205,18 +210,85 @@ Deno.serve(async (req) => {
           : String(e?.message || e);
         out.detail = clip(String(e?.message || e) + (e?.cause ? " | " + String(e.cause?.message || e.cause) : ""), 300);
         console.log("status login error:", out.detail);
-        // Sandbox only: also try the sample login from India Post's approach document, to tell
-        // "our saved login is not valid on the test server" apart from "the test server refuses us".
-        if (!isLive && out.message !== "India Post has not opened the door for your server IP yet (IP approval pending).") {
-          try {
-            const s2 = await tryLogin("9999999999", "Dop@1234");
-            out.sample_login_ok = s2.ok;
-            out.sample_login_detail = s2.ok ? "Sample test login works" : "HTTP " + s2.status + ": " + s2.reason;
-            console.log("status sample login:", out.sample_login_detail);
-          } catch (e2: any) { out.sample_login_detail = clip(String(e2?.message || e2), 200); }
-        }
       }
       return json(out);
+    }
+
+    // ---------- Sandbox self-test: runs every API once with a made-up parcel, touches no real order ----------
+    // Results go to the function log and back to the admin, to send to CEPT as proof of UAT testing.
+    if (action === "selftest") {
+      if (isLive) return json({ ok: false, error: "Self-test runs only in Test (Sandbox) mode." });
+      const steps: any[] = [];
+      const step = (name: string, req: unknown, status: number, res: unknown) => {
+        const row = { name, status, request: req, response: typeof res === "string" ? clip(res, 1500) : res };
+        steps.push(row);
+        console.log("selftest " + name + " HTTP " + status + ": " + JSON.stringify(row).slice(0, 3000));
+      };
+      try { await login(); step("login", { username: String(cfg.uat_user || UAT_LOGIN.user) }, 200, "token received"); }
+      catch (e: any) { step("login", { username: String(cfg.uat_user || UAT_LOGIN.user) }, 0, String(e?.message || e)); return json({ ok: false, steps }); }
+      const dest = digits(body.pincode).slice(0, 6) || "560001";
+      // 1. Tariff (Business Parcel and Speed Post), 500 g
+      for (const k of ["BP", "SP"]) {
+        const sv = SERVICES[k];
+        const q = new URLSearchParams({ "product-code": sv.tariffCode, weight: "500", "source-pincode": SHOP.pin, "destination-pincode": dest, length: "25", width: "20", height: "4" });
+        if (k === "BP") q.set("ins", "0"); else { q.set("INS", "0"); q.set("POD", "NO"); }
+        const path = sv.tariffPath + "?" + q.toString();
+        const r = await apiJson(path);
+        step("tariff_" + k, path, r.status, r.j ?? r.text);
+      }
+      // 2. Pincode search (drop-off office for Belagavi H.O 590001)
+      const pr = await apiJson("/v1/pincode-search?pincode=590001&office-type=post");
+      step("pincode_search", "/v1/pincode-search?pincode=590001&office-type=post", pr.status, pr.j ?? pr.text);
+      const offs: any[] = Array.isArray(pr.j) ? pr.j : (Array.isArray(pr.j?.data) ? pr.j.data : []);
+      const off = offs.find((x: any) => x.office_type_code === "HPO" || /\bH\.?O\b/i.test(String(x.office_name))) || offs[0];
+      const dropOffice = Number(digits(off?.office_id)) || Number(digits(cfg.office_id)) || 0;
+      // 3. Booking with India Post's test barcode series (one new barcode per run)
+      const n = Math.min(UAT_TEST.last, Math.max(UAT_TEST.first, Number(cfg.uat_next) || UAT_TEST.first));
+      await svc.from("sg_admin_settings").update({ ip_cfg: { ...cfg, uat_next: n + 1 } }).eq("id", 1);
+      const barcode = makeBarcode(UAT_TEST.prefix, n);
+      const article: any = {
+        bulk_customer_id: customerId, contract_id: contractFor("BP"), barcode_no: barcode,
+        pickup_or_dropoff: "DROPOFF", pickup_dropoff_office_id: dropOffice, article_type: "BUSINESS_PARCEL",
+        physical_weight: 500, shape_of_article: "NROL", length: 25, breadth_diameter: 20, height: 4,
+        priority_flag: "", delivery_instruction: "", delivery_slot: "", instruction_rts: "",
+        sender_name: SHOP.name, sender_company: SHOP.name, sender_add_line_1: SHOP.line1, sender_add_line_2: SHOP.line2, sender_add_line_3: "",
+        sender_city: SHOP.city, sender_state: SHOP.state, sender_pincode: SHOP.pin,
+        sender_emailid: "", sender_alt_contact: "", sender_kyc: "", sender_tax_reference: "",
+        receiver_name: "TEST CUSTOMER", receiver_company: "TEST CUSTOMER", receiver_add_line_1: "12 MG ROAD", receiver_add_line_2: "NEAR BUS STAND", receiver_add_line_3: "",
+        receiver_city: "BENGALURU", receiver_state: "KARNATAKA", receiver_pincode: dest,
+        receiver_emailid: "", receiver_alt_contact: "", receiver_kyc: "", receiver_tax_reference: "",
+        alt_address_flag: "FALSE", pickup_address_flag: "FALSE", drop_off_pincode: "590001",
+        sender_mobile_no: senderMobile, receiver_mobile_no: "9876543210",
+        prepayment_code: "", value_of_prepayment: 0, codr_cod: "", value_for_codr_cod: "",
+        insurance_type: "", value_of_insurance: 0, ack: "FALSE", reg: "FALSE", otp: "FALSE", bulk_reference: "UATTEST" + n,
+      };
+      const book = () => apiJson("/process-articles/" + customerId, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ articles: [article] }) });
+      let br = await book();
+      if (!br.j?.valid_articles?.[0] && /article type must be/i.test(JSON.stringify(br.j || br.text))) { article.article_type = "BP"; br = await book(); }
+      step("booking", { articles: [article] }, br.status, br.j ?? br.text);
+      // 4. Label
+      const now = new Date(Date.now() + 5.5 * 3600 * 1000);
+      const p2 = (x: number) => String(x).padStart(2, "0");
+      const label = [{
+        customer_id: Number(customerId), destination_pin: dest, delivery_office_name: "",
+        booking_datetime: `${p2(now.getUTCDate())}-${p2(now.getUTCMonth() + 1)}-${now.getUTCFullYear()} ${p2(now.getUTCHours())}:${p2(now.getUTCMinutes())}:${p2(now.getUTCSeconds())}`,
+        channel_type: "E", user_type: "R", user_id: Number(customerId), barcode_no: barcode, service_type: "BP", booking_type: "COMMERCIAL",
+        article_length: "25", article_breadth: "20", article_height: "4", charged_weight: 500, physical_weight: 500, volumetric_weight: 400,
+        insurance_flag: false, insurance_value: 0, recipient_name: "TEST CUSTOMER", recipient_mobile: "9876543210",
+        recipient_addressl1: "12 MG ROAD", recipient_addressl2: "NEAR BUS STAND", recipient_addressl3: "", recipient_city: "BENGALURU", recipient_pin: dest, recipient_state: "KARNATAKA",
+        sender_name: SHOP.name, sender_mobile: senderMobile, sender_addressl1: SHOP.line1, sender_addressl2: SHOP.line2, sender_addressl3: "",
+        sender_city: SHOP.city, sender_pin: SHOP.pin, sender_state: SHOP.state, transmission_mode: "S", payment_mode: "CO",
+        booking_office_name: "Belagavi H.O", booking_office_pin: "590001", size: "A6", total_amount: 0, payment_status: "PC",
+        value_added_services: "", identifier: "Domestic", bkg_ref_id: "UATTEST" + n, priority: false, registered_flag: false,
+      }];
+      const lr = await api("/v1/label/create/domestic", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(label) });
+      const lbuf = new Uint8Array(await lr.arrayBuffer());
+      const lpdf = lbuf.length > 4 && lbuf[0] === 0x25 && lbuf[1] === 0x50 && lbuf[2] === 0x44;
+      step("label", { barcode_no: barcode }, lr.status, lpdf ? "PDF received (" + lbuf.length + " bytes)" : new TextDecoder().decode(lbuf.slice(0, 1500)));
+      // 5. Tracking
+      const tr = await apiJson("/v1/tracking/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bulk: [barcode] }) });
+      step("tracking", { bulk: [barcode] }, tr.status, tr.j ?? tr.text);
+      return json({ ok: true, barcode, steps });
     }
 
     if (action === "pincode") {
