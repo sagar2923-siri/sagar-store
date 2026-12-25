@@ -6829,6 +6829,17 @@ var qrcode = function() {
     }
     let dashPeriod = 1;
     function setDashPeriod(n) { dashPeriod = n; renderDashboard(); }
+    // Photo of the colour that was ordered (the saved order keeps only the product's main photo).
+    function itemPhoto(it) {
+      const p = products.find(function(x) { return String(x.id) === String(it.id); });
+      let vs = p && p.variants_json; if (typeof vs === "string") { try { vs = JSON.parse(vs); } catch (e) { vs = []; } }
+      if (!Array.isArray(vs)) vs = [];
+      const same = function(a, b) { return !!a && !!b && String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); };
+      const v = vs.find(function(x) { return same(x.sku, it.sku); }) || vs.find(function(x) { return same(x.color ? x.color + " / " + x.size : x.size, it.variant); });
+      const c = v && v.color ? [v].concat(vs.filter(function(x) { return same(x.color, v.color); })) : v ? [v] : [];
+      const hit = c.find(function(x) { return x.img || (x.imgs && x.imgs[0]); });
+      return (hit && (hit.img || hit.imgs[0])) || it.img || "";
+    }
     function orderItems(o) {
       if (Array.isArray(o.items_json)) return o.items_json;
       if (typeof o.items_json === "string" && o.items_json.trim().startsWith("[")) { try { return JSON.parse(o.items_json); } catch (e) {} }
@@ -7412,7 +7423,7 @@ var qrcode = function() {
       const row = function(a, b) { return `<div class="flex justify-between gap-3"><span class="text-slate-500 shrink-0">${a}</span><span class="text-right font-bold">${b}</span></div>`; };
       return `<div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 space-y-3">
         <div class="flex items-center justify-between gap-2"><span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${st[1]}">${escHtml(st[0])}</span><span class="text-[11px] text-slate-500 text-right">${retWhen(r.created_at)}${retWaiting(r)}</span></div>
-        <div class="flex gap-3">${it.img ? `<img src="${escHtml(it.img)}" alt="" class="w-14 h-16 object-cover rounded-lg bg-slate-100" />` : ""}<div class="min-w-0 text-xs space-y-0.5"><p class="font-extrabold text-sm">${escHtml(it.name || "")}</p>
+        <div class="flex gap-3">${itemPhoto(it) ? `<img src="${escHtml(itemPhoto(it))}" alt="" class="w-14 h-16 object-cover rounded-lg bg-slate-100" />` : ""}<div class="min-w-0 text-xs space-y-0.5"><p class="font-extrabold text-sm">${escHtml(it.name || "")}</p>
           <p>Size: <b>${escHtml(it.variant || "-")}</b> • Qty: <b>${Number(r.qty)}</b></p>
           <p>Reason: <b>${RET_REASONS[r.reason] || ""}</b>${r.note ? " – " + escHtml(r.note) : ""}</p></div></div>
         <div class="bg-slate-50 rounded-xl p-2.5 text-xs space-y-1">
@@ -7931,7 +7942,7 @@ var qrcode = function() {
         const its = orderItems(o);
         const itemsHtml = its.length ? its.map(function(it) {
           return `<div class="flex items-center gap-2.5">
-            ${it.img ? `<img src="${escHtml(it.img)}" class="w-11 h-11 rounded-lg object-cover bg-slate-100 flex-shrink-0" loading="lazy" />` : `<span class="w-11 h-11 rounded-lg bg-slate-100 flex-shrink-0"></span>`}
+            ${itemPhoto(it) ? `<img src="${escHtml(itemPhoto(it))}" class="w-11 h-11 rounded-lg object-cover bg-slate-100 flex-shrink-0" loading="lazy" />` : `<span class="w-11 h-11 rounded-lg bg-slate-100 flex-shrink-0"></span>`}
             <div class="flex-1 min-w-0"><p class="font-bold truncate">${escHtml(it.name)}</p><p class="text-[11px] text-slate-500">Size: ${escHtml(it.variant || "-")} • Qty: ${Number(it.qty) || 1}</p></div>
             <span class="font-bold">₹${Number(it.price || 0) * (Number(it.qty) || 1)}</span>
           </div>`;

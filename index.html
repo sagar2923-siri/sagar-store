@@ -2588,7 +2588,7 @@ var qrcode = function() {
       <!-- TRUST ROW -->
       <section id="trustRow" class="lux-card rounded-2xl px-2 py-3 grid grid-cols-4 gap-1 text-[11px] sm:text-xs leading-tight">
         <div class="flex flex-col sm:flex-row items-center gap-1.5 text-center sm:text-left"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a8782c" stroke-width="1.5"><path d="M1 6h13v10H1zM14 10h4l3 3v3h-7z"/><circle cx="5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg><span><span id="trT0">Pan India</span><br/><span id="trS0">Delivery</span></span></div>
-        <div class="flex flex-col sm:flex-row items-center gap-1.5 text-center sm:text-left"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a8782c" stroke-width="1.5"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg><span><span id="trT1">Easy</span><br/><span id="trS1">Exchange</span></span></div>
+        <div class="flex flex-col sm:flex-row items-center gap-1.5 text-center sm:text-left"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a8782c" stroke-width="1.5"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg><span><span id="trT1">Size</span><br/><span id="trS1">Exchange</span></span></div>
         <div class="flex flex-col sm:flex-row items-center gap-1.5 text-center sm:text-left"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a8782c" stroke-width="1.5"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span><span id="trT2">Quality</span><br/><span id="trS2">Assured</span></span></div>
         <a id="trustWaLink" href="https://wa.me/919740403332" target="_blank" rel="noopener" class="flex flex-col sm:flex-row items-center gap-1.5 text-center sm:text-left"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a8782c" stroke-width="1.5"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19c0 1.5-2 2.5-5 2.5"/></svg><span><span id="trT3">Support</span><br/><span id="trS3" class="text-[10px] text-neutral-500">on WhatsApp</span></span></a>
       </section>
@@ -2765,12 +2765,12 @@ var qrcode = function() {
       <div class="max-w-6xl mx-auto px-4 py-10 space-y-6 text-xs">
         <div class="grid grid-cols-3 gap-3 border-b border-white/10 pb-6">
           <div><div class="label">India Post</div><div class="text-neutral-400 mt-1">Pan-India Delivery</div></div>
-          <div><div class="label">Easy Exchange</div><div class="text-neutral-400 mt-1">Size Fit Support</div></div>
+          <div><div class="label" id="ftExcT">Size Exchange</div><div class="text-neutral-400 mt-1" id="ftExcS">See our policy</div></div>
           <div><div class="label">Direct Care</div><div class="text-neutral-400 mt-1">Belagavi Store</div></div>
         </div>
         <div class="space-y-2">
           <h2 class="serif-brand text-white text-lg font-bold">Store Policies & Customer Care</h2>
-          <p id="storePoliciesText" class="text-neutral-400 leading-relaxed whitespace-pre-line">India Post Dispatch (2–5 Days) • Size Exchange Support within 7 Days (Unworn with Tags) • WhatsApp Support: 9740403332</p>
+          <p id="storePoliciesText" class="text-neutral-400 leading-relaxed whitespace-pre-line">India Post delivery across India. For exchange and return rules, see our Return, Exchange &amp; Refund policy below.</p>
         </div>
         <a id="waSupportLink" href="https://wa.me/919740403332" target="_blank" rel="noopener" class="inline-block bg-white text-neutral-900 rounded-full font-extrabold text-xs px-6 py-3">WhatsApp Store Support</a>
         <nav class="flex flex-wrap gap-x-4 gap-y-2 text-neutral-300 underline underline-offset-2">
@@ -3022,8 +3022,8 @@ var qrcode = function() {
       </div>
 
       <div class="checkout-place-order sticky bottom-0 bg-white pt-2 pb-1">
-        <button type="button" onclick="placeOrder()" class="w-full bg-neutral-950 hover:bg-neutral-800 text-white font-bold py-4 rounded-full text-base shadow-lg">
-          Place Order <span id="placeOrderAmt"></span>
+        <button id="placeOrderBtn" type="button" onclick="placeOrder()" class="w-full bg-neutral-950 hover:bg-neutral-800 text-white font-bold py-4 rounded-full text-base shadow-lg">
+          <span id="placeOrderLbl">Place Order</span> <span id="placeOrderAmt"></span>
         </button>
       </div>
       </div>
@@ -3218,7 +3218,7 @@ var qrcode = function() {
       coupon_percent: 5,
       upi_id: "paytmqr6oqoeg@ptys",
       banner_text_kn: "Free Shipping Across India • Cash on Delivery Available (+₹99)",
-      store_policies: "India Post Dispatch (2–5 Days) • Size Exchange Support within 7 Days (Unworn with Tags) • WhatsApp Support: 9740403332"
+      store_policies: ""
     };
 
     let allProducts = [];
@@ -3305,7 +3305,7 @@ var qrcode = function() {
     }
 
     function renderAllCats() {
-      const all = [{ name: t("all"), linkType: "category", linkValue: "All" }].concat(homeCategories);
+      const all = [{ name: t("all"), linkType: "category", linkValue: "All" }].concat(homeCategories.filter(function(c) { return tileHasProducts(c.linkType, c.linkValue || c.name); }));
       document.getElementById("allCatsGrid").innerHTML = all.map(function(c) {
         return `<button type="button" onclick="showView('home');handleCmsAction('${escHtml(c.linkType || 'category')}', '${escHtml(c.linkValue || c.name)}')" class="lux-tile rounded-2xl overflow-hidden text-left">
           ${c.img ? `<img src="${c.img}" alt="Men's ${escHtml(c.name)} – Sagar Garments Belagavi" class="w-full aspect-square object-cover bg-[#efe7da]" />` : `<div class="w-full aspect-square serif-brand gold-text text-3xl font-bold flex items-center justify-center">All</div>`}
@@ -3789,7 +3789,7 @@ var qrcode = function() {
 
       const b = BUSINESS_INFO;
       document.getElementById("meLegal").textContent = [
-        storeSettings.store_policies,
+        policyLine(),
         b.legal_name && "Legal name: " + b.legal_name,
         b.address && "Address: " + b.address,
         b.gstin && "GSTIN: " + b.gstin,
@@ -3876,6 +3876,23 @@ var qrcode = function() {
       myReturns = error ? [] : (data || []);
     }
     function rxCfg() { const c = designCfg().returns; return (c && typeof c === "object") ? c : null; }
+    // One place for the short policy text on the home page and in My Page. Days and On/Off come from
+    // the admin (Store Settings > Return & Exchange), the same as refund.html. Post times are the same as shipping.html.
+    function dayText(n) { n = rxDays(n); return n + (n === 1 ? " day" : " days"); }
+    function policyLine() {
+      const c = rxCfg(), out = ["We send your order by India Post within 2–5 working days. Delivery takes 3–10 days after that."];
+      if (c) {
+        out.push(c.exc_on ? "Size exchange within " + dayText(c.exc_days) + " of delivery (unused, with tags)." : "Size exchange is not available now.");
+        out.push(c.ret_on ? "Return for money back within " + dayText(c.ret_days) + " of delivery." : "No money-back return if you change your mind.");
+        out.push("Damaged or wrong item: tell us within 48 hours of delivery.");
+      }
+      return out.join("\n");
+    }
+    function exchangeBadge() { // [title, sub] for the row under the banner and the footer
+      const c = rxCfg();
+      if (!c) return ["Size", "Exchange"];
+      return c.exc_on ? [rxDays(c.exc_days) + "-Day", "Size Exchange"] : ["Wrong item?", "We replace it"];
+    }
     function rxDays(n) { return Math.min(30, Math.max(1, Number(n) || 7)); }
     function rxShop() { return rxCfg()?.address || "SAGAR GARMENTS\nCTS NO.1814, KRISHIK SAMAJ COMPLEX\nBELAGAVI, KARNATAKA - 590003\nMobile: 9740403332"; }
     function rxDate(d) { return new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); }
@@ -4288,7 +4305,7 @@ var qrcode = function() {
       document.getElementById("codFeeLabel").textContent = codFeeNow() > 0 ? "(+₹" + codFeeNow() + ")" : "(No extra fee)";
       syncOnlinePayOption();
       document.getElementById("displayUpiId").textContent = storeSettings.upi_id || "paytmqr6oqoeg@ptys";
-      document.getElementById("storePoliciesText").textContent = storeSettings.store_policies || localStorage.getItem("sg_store_policies") || "India Post Dispatch (2–5 Days) • Size Exchange Support within 7 Days • WhatsApp Support: 9740403332";
+      document.getElementById("storePoliciesText").textContent = policyLine();
 
       const cleanWa = String(storeSettings.whatsapp_no || "919740403332").replace(/\D/g, "");
       document.getElementById("waSupportLink").href = `https://wa.me/${cleanWa}`;
@@ -4424,10 +4441,12 @@ var qrcode = function() {
     }
 
     function applyDesignTexts() {
-      const d = designCfg(), DEF = [["Pan India", "Delivery"], ["Easy", "Exchange"], ["Quality", "Assured"], ["Support", "on WhatsApp"]];
+      const d = designCfg(), DEF = [["Pan India", "Delivery"], exchangeBadge(), ["Quality", "Assured"], ["Support", "on WhatsApp"]];
       document.getElementById("storeTagline").textContent = d.tagline || "PREMIUM MEN'S WEAR";
       document.getElementById("storeAddress").textContent = d.address || "Goaves Circle, Shahapur, Belagavi - 590003";
       document.getElementById("trustRow").classList.toggle("hidden", d.trust_show === false);
+      document.getElementById("ftExcT").textContent = DEF[1][0];
+      document.getElementById("ftExcS").textContent = DEF[1][1];
       for (let i = 0; i < 4; i++) {
         const t = (d.trust || [])[i] || {};
         document.getElementById("trT" + i).textContent = t.title || DEF[i][0];
@@ -4544,27 +4563,52 @@ var qrcode = function() {
           return;
         }
       }
-      if (linkType === "brand" && val) {
-        activeBrandFilter = val;
-        activeCategoryFilter = "All";
-        applyFilters();
-        document.getElementById("productsSection").scrollIntoView({ behavior: "smooth" });
-        return;
-      }
       if (linkType === "url" && val) {
         window.open(val, "_blank", "noopener");
         return;
       }
-      activeCategoryFilter = val || "All";
-      activeBrandFilter = "";
+      const all = !val || val.toLowerCase() === "all";
+      activeBrandFilter = linkType === "brand" && !all ? val : "";
+      activeCategoryFilter = linkType === "brand" || all ? "All" : val;
       applyFilters();
+      // Nothing to sell there now: show the whole collection, never an empty page.
+      if (!filteredProducts.length && allProducts.length) { resetHomeFilters(); }
       document.getElementById("productsSection").scrollIntoView({ behavior: "smooth" });
+    }
+
+    // ---- Matching words (search, categories) ----
+    // "T Shirts" = "t-shirt", "Track Pants" = "trackpant", "MP 86" = "mp86"
+    function normWords(x) {
+      return String(x || "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9\u0c80-\u0cff]+/g, " ")
+        .replace(/\bt ?shirt/g, "tshirt").replace(/\btrack ?pant/g, "trackpant").replace(/\b([a-z]{1,3}) (\d{2,})\b/g, "$1$2")
+        .split(" ").filter(Boolean).map(function(w) { return w.length > 3 ? w.replace(/s$/, "") : w; });
+    }
+    // Whole words only, so "Shirts" does not bring T-Shirts. "Jackets & Rainwear" = jackets or rainwear.
+    function inCategory(p, cat) {
+      const have = normWords(p.category).concat(normWords(p.name));
+      return String(cat).split(/[&,/]/).some(function(part) {
+        const w = normWords(part);
+        return w.length > 0 && w.every(function(x) { return have.indexOf(x) !== -1; });
+      });
+    }
+    function ofBrand(p, brand) { return String(p.brand || "").toLowerCase().includes(String(brand).toLowerCase()); }
+    function searchScore(p, words) {
+      const text = normWords([p.name, p.brand, p.category, p.id].concat(cardColours(p).map(function(c) { return c.c; })).join(" ")).join(" ");
+      return words.filter(function(w) { return text.includes(w); }).length;
+    }
+    function tileHasProducts(linkType, value) {
+      if (!allProducts.length || !value || String(value).toLowerCase() === "all") return true;
+      if (linkType === "brand") return allProducts.some(function(p) { return ofBrand(p, value); });
+      if (linkType && linkType !== "category") return true;
+      return allProducts.some(function(p) { return inCategory(p, value); });
     }
 
     function renderCategoryCards() {
       const grid = document.getElementById("categoryCardsGrid");
-      document.getElementById("catsSection").classList.toggle("hidden", !homeCategories.length);
-      grid.innerHTML = homeCategories.map(function(c) {
+      // a category with no product yet stays hidden; it comes back by itself when a product is added
+      const cats = homeCategories.filter(function(c) { return tileHasProducts(c.linkType, c.linkValue || c.name); });
+      document.getElementById("catsSection").classList.toggle("hidden", !cats.length);
+      grid.innerHTML = cats.map(function(c) {
         const isSel = !activeBrandFilter && activeCategoryFilter.toLowerCase() === String(c.linkValue || c.name || "").toLowerCase();
         return `
           <button type="button" onclick="handleCmsAction('${escHtml(c.linkType || 'category')}', '${escHtml(c.linkValue || c.name)}')" class="w-[84px] sm:w-auto flex-shrink-0 text-center group">
@@ -4574,15 +4618,16 @@ var qrcode = function() {
         `;
       }).join("");
       const dn = document.getElementById("deskNav");
-      if (dn) dn.innerHTML = `<button type="button" onclick="resetHomeFilters();showView('home');window.scrollTo(0,0)" class="hover:text-neutral-950">Home</button>` + homeCategories.slice(0, 7).map(function(c) {
+      if (dn) dn.innerHTML = `<button type="button" onclick="resetHomeFilters();showView('home');window.scrollTo(0,0)" class="hover:text-neutral-950">Home</button>` + cats.slice(0, 7).map(function(c) {
         return `<button type="button" onclick="showView('home');handleCmsAction('${escHtml(c.linkType || 'category')}', '${escHtml(c.linkValue || c.name)}')" class="hover:text-neutral-950">${escHtml(c.name)}</button>`;
       }).join("") + `<button type="button" onclick="showOffers()" class="text-[#a8782c] hover:text-neutral-950">Offers</button>`;
     }
 
     function renderTopBrands() {
       const grid = document.getElementById("topBrandsGrid");
-      document.getElementById("brandsSection").classList.toggle("hidden", !topBrands.length);
-      grid.innerHTML = topBrands.map(function(b) {
+      const brands = topBrands.filter(function(b) { return tileHasProducts("brand", b.name); });
+      document.getElementById("brandsSection").classList.toggle("hidden", !brands.length);
+      grid.innerHTML = brands.map(function(b) {
         const isSel = activeBrandFilter.toLowerCase() === String(b.name || "").toLowerCase();
         return `
           <button type="button" onclick="handleCmsAction('brand', '${escHtml(b.name)}')" class="lux-tile w-40 sm:w-auto min-w-0 flex-shrink-0 rounded-2xl px-2 py-4 flex flex-col items-center justify-center text-center ${isSel ? 'ring-2 ring-[#1c1f24]' : ''}">
@@ -4627,19 +4672,23 @@ var qrcode = function() {
       if (clearanceOnly) labelParts.push("Clearance sale");
       document.getElementById("activeFilterLabel").textContent = labelParts.length ? labelParts.join(" • ") : "";
 
+      const words = normWords(q);
+      const scores = new Map();
       filteredProducts = allProducts.filter(function(p) {
-        const pCat = String(p.category || "").toLowerCase();
-        const pBrand = String(p.brand || "").toLowerCase();
-        const pName = String(p.name || "").toLowerCase();
-        const pId = String(p.id || "").toLowerCase();
-
-        const catOk = !activeCategoryFilter || activeCategoryFilter === "All" || pCat.includes(activeCategoryFilter.toLowerCase()) || pName.includes(activeCategoryFilter.toLowerCase());
-        const brandOk = !activeBrandFilter || pBrand.includes(activeBrandFilter.toLowerCase());
-        const searchOk = !q || pName.includes(q) || pBrand.includes(q) || pId.includes(q) || pCat.includes(q);
+        const catOk = !activeCategoryFilter || activeCategoryFilter === "All" || inCategory(p, activeCategoryFilter);
+        const brandOk = !activeBrandFilter || ofBrand(p, activeBrandFilter);
         const offerOk = !offersOnly || discOf(p) > 0 || cardColours(p).some(function(c) { return c.off; });
         const clrOk = !clearanceOnly || isClearance(p);
-        return catOk && brandOk && searchOk && offerOk && clrOk;
+        if (!(catOk && brandOk && offerOk && clrOk)) return false;
+        if (!q) return true;
+        scores.set(p, searchScore(p, words));
+        return scores.get(p) > 0;
       });
+      // Search: products with every word; if there is none, the ones with the most words.
+      if (q && filteredProducts.length) {
+        const best = Math.max.apply(null, filteredProducts.map(function(p) { return scores.get(p); }));
+        filteredProducts = filteredProducts.filter(function(p) { return scores.get(p) === best; });
+      }
       const ct = document.getElementById("collectionTitle"); if (ct) ct.textContent = clearanceOnly ? "🔥 Clearance Sale" : (offersOnly ? "Offers" : "Collection");
 
       if (sort === "price_asc") filteredProducts.sort(function(a, b) { return Number(a.price || 0) - Number(b.price || 0); });
@@ -5109,7 +5158,8 @@ var qrcode = function() {
       if (!buyNowItem) return;
       const it = buyNowItem;
       const ex = cart.find(function(c) { return c.sku === it.sku && c.variant === it.variant; });
-      if (ex) ex.qty = Math.min(Number(ex.max) || 99, Number(ex.qty) + Number(it.qty)); else cart.push(it);
+      // already in the bag: keep that number (pressing Buy Now again must not add one more each time)
+      if (ex) ex.qty = Math.min(Number(ex.max) || 99, Math.max(Number(ex.qty), Number(it.qty))); else cart.push(it);
       buyNowItem = null; updateCartBadge(); renderCartDrawer();
     }
     function buyNow() {
@@ -5338,6 +5388,15 @@ var qrcode = function() {
       }
       renderCartDrawer();
     }
+
+    // The right code works as soon as it is typed; changing it takes the discount off again.
+    // So the total on the screen is always the total of the order.
+    document.getElementById("couponInput").addEventListener("input", function() {
+      const typed = this.value.trim().toUpperCase(), valid = String(storeSettings.coupon_code || "").trim().toUpperCase();
+      if (typed && typed === valid && Number(storeSettings.coupon_percent || 0) > 0) return applyCouponCode();
+      document.getElementById("couponFeedback").textContent = "";
+      if (appliedCouponPct) { appliedCouponPct = 0; renderCartDrawer(); }
+    });
 
     function getSelectedPaymentMethod() {
       const checked = document.querySelector('input[name="payMethod"]:checked');
@@ -5755,9 +5814,19 @@ var qrcode = function() {
       else prompt("UPI ID:", okUpiId);
     }
     let placing = false;
+    // One tap = one order. The lock is taken before anything that waits for the internet,
+    // and the button shows "Please wait…" until the answer comes.
     async function placeOrder() {
+      if (placing) return;
+      placing = true;
+      const btn = document.getElementById("placeOrderBtn"), lbl = document.getElementById("placeOrderLbl"), was = lbl.textContent;
+      btn.disabled = true; btn.style.opacity = "0.6"; lbl.textContent = t("wait");
+      try { await placeOrderNow(); }
+      finally { placing = false; btn.disabled = false; btn.style.opacity = ""; lbl.textContent = was; }
+    }
+    async function placeOrderNow() {
       const coItemsList = coList();
-      if (placing || !coItemsList.length) return;
+      if (!coItemsList.length) return;
       if (!sb) return alert("No connection. Please check your internet and try again.");
       // Re-check cached cart quantities before checkout; cart data can outlive stock changes.
       const invalidCartItem = coItemsList.find(function(item) {
@@ -5805,13 +5874,13 @@ var qrcode = function() {
         total_amount: totalAmount,
         payment_method: payMethod,
         utr_ref: (document.getElementById("cUtr").value || "").trim(),
-        coupon_code: (document.getElementById("couponInput").value || "").trim().toUpperCase(),
+        // only a coupon the customer sees in the total
+        coupon_code: appliedCouponPct > 0 ? (document.getElementById("couponInput").value || "").trim().toUpperCase() : "",
         total_weight_g: totalWeight || 300
       };
 
       // Checkout is routed through the authenticated server function; browser totals are not trusted.
       if (!sb) return alert("No connection. Please check your internet and try again.");
-      placing = true;
       let checkoutResult = null;
       try {
         const { data, error } = await sb.functions.invoke("secure-checkout", { body: { order: orderPayload } });
@@ -5825,8 +5894,6 @@ var qrcode = function() {
         checkoutResult = data;
       } catch (e) {
         return alert("Checkout connection failed. Please try again.");
-      } finally {
-        placing = false;
       }
       const confirmedTotal = Number(checkoutResult.total_amount ?? checkoutResult.total ?? totalAmount);
       const confirmedOrderId = checkoutResult.order_id || orderId;

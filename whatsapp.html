@@ -90,10 +90,17 @@
   <section id="vLogin" class="hidden">
     <div class="card">
       <h2>Sign in</h2>
+      <div id="lgFields">
       <p class="sub">Use the same email and password as the Admin page.</p>
       <label>Email</label><input id="lgEmail" type="email" autocomplete="username">
       <label>Password</label><input id="lgPass" type="password" autocomplete="current-password">
       <div class="btns"><button class="p-dark" style="flex:1" onclick="login()">Sign in</button></div>
+      </div>
+      <div id="lgMfa" class="hidden">
+        <p class="sub">2-step login: open Google Authenticator and type the 6-digit code for Sagar Garments.</p>
+        <label for="lgCode">6-digit code</label><input id="lgCode" inputmode="numeric" maxlength="7" autocomplete="one-time-code" onkeydown="if(event.key==='Enter')verifyCode()">
+        <div class="btns"><button class="p-light" onclick="logout()">Cancel</button><button class="p-dark" style="flex:1" id="lgCodeBtn" onclick="verifyCode()">Verify</button></div>
+      </div>
       <p id="lgErr" class="warn hidden"></p>
     </div>
   </section>
@@ -278,8 +285,11 @@ function fail(e) { console.error(e); toast("Error: " + (e && (e.message || e.err
 async function boot() {
   const { data } = await sb.auth.getSession();
   if (!data.session) return show("Login");
+  // With 2-step login on, the database shows nothing until the code is given (same as the Admin page).
+  if (await needMfa()) { askCode(); return; }
   document.getElementById("nav").classList.remove("hidden");
   const v = (location.hash || "").replace("#", "");
+  history.replaceState(null, "");
   go(["Today","Chats","Restock","Report","Settings"].includes(v) ? v : "Today");
 }
 async function login() {
@@ -288,18 +298,56 @@ async function login() {
   if (error) { e.textContent = "Sign-in failed: " + error.message; e.classList.remove("hidden"); return; }
   boot();
 }
+async function needMfa() {
+  try {
+    const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    return !!data && data.nextLevel === "aal2" && data.currentLevel !== "aal2";
+  } catch (e) { return false; }
+}
+function askCode() {
+  show("Login");
+  document.getElementById("lgFields").classList.add("hidden");
+  document.getElementById("lgMfa").classList.remove("hidden");
+  const i = document.getElementById("lgCode"); i.value = ""; i.focus();
+}
+async function verifyCode() {
+  const e = document.getElementById("lgErr"), btn = document.getElementById("lgCodeBtn");
+  const code = document.getElementById("lgCode").value.replace(/\D/g, "");
+  const say = (t) => { e.textContent = t; e.classList.remove("hidden"); };
+  e.classList.add("hidden");
+  if (code.length !== 6) return say("Type the 6-digit code.");
+  btn.disabled = true; btn.textContent = "Checking…";
+  const f = await sb.auth.mfa.listFactors();
+  const t = (f.data && f.data.totp || [])[0];
+  const r = t ? await sb.auth.mfa.challengeAndVerify({ factorId: t.id, code }) : { error: true };
+  btn.disabled = false; btn.textContent = "Verify";
+  if (r.error) return say("Wrong code. Type the newest code from the app (it changes every 30 seconds).");
+  boot();
+}
 async function logout() { await sb.auth.signOut(); location.hash = ""; location.reload(); }
 
 function show(v) {
   for (const s of document.querySelectorAll("main > section")) s.classList.add("hidden");
   document.getElementById("v" + v).classList.remove("hidden");
 }
+let VIEW = "";
 function go(v) {
-  show(v); location.hash = v;
+  show(v);
+  // the first page takes the place of the empty address; every other tab is one Back step
+  if (!VIEW) history.replaceState(null, "", "#" + v); else if (location.hash !== "#" + v) { VIEW = v; location.hash = v; }
+  VIEW = v;
   for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.v === v);
   ({ Today: loadToday, Chats: loadChats, Restock: loadRestock, Report: () => loadReport(7), Settings: loadSettings })[v]();
   window.scrollTo(0, 0);
 }
+
+// Phone Back: closes the open chat first, then goes to the tab before.
+window.addEventListener("popstate", () => {
+  if (document.body.classList.contains("chat-open")) { if (!(history.state && history.state.chat)) hideSheet(); return; }
+  if (history.state && history.state.chat) { history.back(); return; }   // step of a chat that is closed already
+  const v = location.hash.replace("#", "");
+  if (VIEW && v && v !== VIEW && document.getElementById("v" + v)) go(v);
+});
 
 // ---------- TODAY ----------
 function pills(x) {
@@ -429,7 +477,7 @@ async function openChat(id, quiet) {
   const seq = ++CHAT_SEQ;
   const sh = document.getElementById("sheetBody");
   if (!quiet) {
-    if (!document.body.classList.contains("chat-open")) CHAT_Y = window.scrollY;
+    if (!document.body.classList.contains("chat-open")) { CHAT_Y = window.scrollY; history.pushState({ chat: 1 }, ""); }
     sh.innerHTML = `<p class="empty">Loading…</p>`;
     document.body.classList.add("chat-open");
     document.getElementById("sheet").classList.add("on");
@@ -507,7 +555,8 @@ async function openChat(id, quiet) {
       <div class="m-meta">${m.sender === "bot" ? "Bot · " : m.sender === "customer" ? "" : "You · "}${when(m.created_at)}</div></div>`).join("") || `<p class="empty">No messages</p>`}
   `;
 }
-function closeSheet() {
+function closeSheet() { if (history.state && history.state.chat) history.back(); else hideSheet(); }
+function hideSheet() {
   CHAT_OPEN = null; CHAT_SEQ++;
   document.getElementById("sheet").classList.remove("on");
   document.body.classList.remove("chat-open");
