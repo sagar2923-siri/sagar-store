@@ -22,7 +22,8 @@
     "is_bulk",
     "quantity",
     "asks_if_bot",
-    "city"
+    "city",
+    "buttons"
   ],
   "properties": {
     "name": {
@@ -174,6 +175,16 @@
     "asks_if_bot": {
       "type": "boolean",
       "description": "Customer asks whether they are talking to a bot / AI / real person"
+    },
+    "buttons": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "0-3 short tap options (max 20 characters each) shown as WhatsApp buttons under reply_text, in the same language as reply_text; null when not useful"
     }
   }
 }

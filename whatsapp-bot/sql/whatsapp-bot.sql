@@ -154,6 +154,7 @@ create table if not exists public.wa_drafts (
   sent_at         timestamptz
 );
 alter table public.wa_drafts add column if not exists image_url text;   -- website product photo (jpg/png) sent with the reply
+alter table public.wa_drafts add column if not exists buttons jsonb;    -- up to 3 tap options (WhatsApp reply buttons), e.g. ["Yes","No"]
 
 -- Numbers the bot must never answer or record (family, suppliers, staff ...)
 create table if not exists public.wa_ignore (
@@ -740,8 +741,20 @@ declare
   v_budget numeric;
   v_owner_recent boolean;
   v_qty int; v_bulk boolean; v_like text;
+  v_buttons jsonb; v_b text;
 begin
   if not private.wa_bot_ok() then raise exception 'not allowed' using errcode = '42501'; end if;
+  -- tap options: 1-3 distinct short strings (WhatsApp limit 20 characters each; longer ones are dropped)
+  if jsonb_typeof(ai->'buttons') = 'array' then
+    v_buttons := '[]'::jsonb;
+    for v_b in select trim(e) from jsonb_array_elements_text(ai->'buttons') x(e) where length(trim(coalesce(e,''))) between 1 and 20 loop
+      if jsonb_array_length(v_buttons) < 3
+         and not exists (select 1 from jsonb_array_elements_text(v_buttons) b where lower(b) = lower(v_b)) then
+        v_buttons := v_buttons || to_jsonb(v_b);
+      end if;
+    end loop;
+    if jsonb_array_length(v_buttons) = 0 then v_buttons := null; end if;
+  end if;
   select * into m from public.wa_messages where id = (p->>'message_id')::uuid;
   if not found then return jsonb_build_object('action','none','reason','missing message'); end if;
   select * into cv from public.wa_conversations where id = m.conversation_id;
@@ -906,15 +919,17 @@ begin
       then 'auto'
     else 'draft' end;
 
-  insert into public.wa_drafts (conversation_id, message_id, reply_text, reply_topic, mode, status, image_url)
+  if v_reply is null then v_buttons := null; end if;
+  insert into public.wa_drafts (conversation_id, message_id, reply_text, reply_topic, mode, status, image_url, buttons)
   values (cv.id, m.id, coalesce(v_reply, '') || coalesce(v_fact, ''), v_topic, v_action,
-          case when v_action = 'auto' then 'sending' else 'pending' end, v_img)
+          case when v_action = 'auto' then 'sending' else 'pending' end, v_img, v_buttons)
   returning id into v_draft;
 
   return jsonb_build_object(
     'action', v_action, 'draft_id', v_draft,
     'reply_text', nullif(coalesce(v_reply, '') || coalesce(v_fact, ''), ''),
     'image_url', v_img,
+    'buttons', v_buttons,
     'to_phone', c.phone, 'business_phone', s.business_phone,
     'telegram_chat_id', s.telegram_chat_id,
     'status', v_status,
@@ -989,7 +1004,8 @@ begin
   end if;
   update public.wa_drafts set status = 'sending' where id = d.id;
   return jsonb_build_object('ok', true, 'do', 'send', 'to_phone', c.phone,
-                            'business_phone', s.business_phone, 'text', d.reply_text, 'image_url', d.image_url);
+                            'business_phone', s.business_phone, 'text', d.reply_text, 'image_url', d.image_url,
+                            'buttons', d.buttons);
 end $$;
 
 -- (Telegram linking moved to section 13: needs the one-time code from the owner page)
