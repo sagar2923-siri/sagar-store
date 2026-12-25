@@ -920,6 +920,13 @@ begin
     else 'draft' end;
 
   if v_reply is null then v_buttons := null; end if;
+  -- buttons must be in the same script as the reply (Kannada / Devanagari / English letters), else drop them
+  if v_buttons is not null and exists (
+       select 1 from jsonb_array_elements_text(v_buttons) b
+       where (case when b ~ '[ಀ-೿]' then 'kn' when b ~ '[ऀ-ॿ]' then 'dev' else 'lat' end)
+          <> (case when v_reply ~ '[ಀ-೿]' then 'kn' when v_reply ~ '[ऀ-ॿ]' then 'dev' else 'lat' end)) then
+    v_buttons := null;
+  end if;
   insert into public.wa_drafts (conversation_id, message_id, reply_text, reply_topic, mode, status, image_url, buttons)
   values (cv.id, m.id, coalesce(v_reply, '') || coalesce(v_fact, ''), v_topic, v_action,
           case when v_action = 'auto' then 'sending' else 'pending' end, v_img, v_buttons)
