@@ -2594,7 +2594,7 @@ var qrcode = function() {
       </section>
 
       <!-- 2. CATEGORIES -->
-      <section class="space-y-3">
+      <section id="catsSection" class="space-y-3">
         <div class="flex items-end justify-between gap-2">
           <div><h2 data-i18n="shopCat" class="text-xl sm:text-2xl font-extrabold">Shop by Category</h2>
             <div id="activeFilterLabel" class="text-[11px] font-bold text-[#a8782c]"></div></div>
@@ -4164,12 +4164,10 @@ var qrcode = function() {
           }
           storeSettings = Object.assign({}, storeSettings, settings);
           // Home page design saved from the admin panel
-          heroBanners = parseArr(settings.hero_banners_json, []).filter(Boolean);
-          if (!heroBanners.length) heroBanners = DEFAULT_BANNERS.slice();
-          homeCategories = parseArr(settings.home_categories_json, []).filter(Boolean);
-          if (!homeCategories.length) homeCategories = DEFAULT_CATEGORIES.slice();
-          topBrands = parseArr(settings.top_brands_json, []).filter(Boolean);
-          if (!topBrands.length) topBrands = DEFAULT_BRANDS.slice();
+          // An empty list saved by the shop stays empty; the samples are only for a shop that never saved one
+          heroBanners = parseArr(settings.hero_banners_json, DEFAULT_BANNERS.slice()).filter(Boolean);
+          homeCategories = parseArr(settings.home_categories_json, DEFAULT_CATEGORIES.slice()).filter(Boolean);
+          topBrands = parseArr(settings.top_brands_json, DEFAULT_BRANDS.slice()).filter(Boolean);
         }
         storeLoading = false;
         renderAllStoreSections();
@@ -4565,6 +4563,7 @@ var qrcode = function() {
 
     function renderCategoryCards() {
       const grid = document.getElementById("categoryCardsGrid");
+      document.getElementById("catsSection").classList.toggle("hidden", !homeCategories.length);
       grid.innerHTML = homeCategories.map(function(c) {
         const isSel = !activeBrandFilter && activeCategoryFilter.toLowerCase() === String(c.linkValue || c.name || "").toLowerCase();
         return `
@@ -4582,6 +4581,7 @@ var qrcode = function() {
 
     function renderTopBrands() {
       const grid = document.getElementById("topBrandsGrid");
+      document.getElementById("brandsSection").classList.toggle("hidden", !topBrands.length);
       grid.innerHTML = topBrands.map(function(b) {
         const isSel = activeBrandFilter.toLowerCase() === String(b.name || "").toLowerCase();
         return `
@@ -5327,8 +5327,8 @@ var qrcode = function() {
 
     function applyCouponCode() {
       const entered = (document.getElementById("couponInput").value || "").trim().toUpperCase();
-      const validCode = String(storeSettings.coupon_code || "WELCOME5").trim().toUpperCase();
-      const pct = Number(storeSettings.coupon_percent ?? 5);
+      const validCode = String(storeSettings.coupon_code || "").trim().toUpperCase();
+      const pct = Number(storeSettings.coupon_percent || 0);
       if (entered && entered === validCode && pct > 0) {
         appliedCouponPct = pct;
         document.getElementById("couponFeedback").textContent = `✓ Coupon ${validCode} applied (${pct}% OFF)`;
