@@ -176,7 +176,7 @@ const r = $input.first().json;
 if (!r || r.skip || !r.message_id) return [];   // owner echo, duplicate, status update, bad signature
 return [{ json: r }];
 """, [880, 300])
-w.add("Wait 20s (customer may send more)", "n8n-nodes-base.wait", 1.1, {"amount": 20}, [1100, 300], webhookId=nid())
+w.add("Wait 45s (customer may send more)", "n8n-nodes-base.wait", 1.1, {"amount": 45}, [1100, 300], webhookId=nid())
 rpc(w, "Prepare Chat", "wa_prepare", "={{ JSON.stringify({ p_message_id: $('Customer Message?').first().json.message_id }) }}", [1320, 300])
 code(w, "Latest Message?", r"""
 const r = $input.first().json;
@@ -316,8 +316,8 @@ return [{ json: { chat_id: s.telegram_chat_id, text, draft_id: s.draft_id, wa_li
 tg_send(w, "Telegram: Draft For Owner", [3740, 440], buttons=True)
 
 w.link("YCloud Webhook", "Config"); w.link("Config", "Pack Raw Body"); w.link("Pack Raw Body", "Save Message")
-w.link("Save Message", "Customer Message?"); w.link("Customer Message?", "Keys"); w.link("Keys", "Wait 20s (customer may send more)")
-w.link("Wait 20s (customer may send more)", "Prepare Chat"); w.link("Prepare Chat", "Latest Message?")
+w.link("Save Message", "Customer Message?"); w.link("Customer Message?", "Keys"); w.link("Keys", "Wait 45s (customer may send more)")
+w.link("Wait 45s (customer may send more)", "Prepare Chat"); w.link("Prepare Chat", "Latest Message?")
 w.link("Latest Message?", "Has Photos?")
 w.link("Has Photos?", "One Item Per Photo", 0); w.link("Has Photos?", "Build AI Request", 1)
 w.link("One Item Per Photo", "Download Photo"); w.link("Download Photo", "Build AI Request")
