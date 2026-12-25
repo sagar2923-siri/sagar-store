@@ -110,6 +110,8 @@
     <h2>Chats</h2>
     <input id="chatSearch" placeholder="Search name, phone or product (e.g. jacket, L)" oninput="debounceChats()" style="margin-top:8px">
     <div class="chips" id="chatChips" style="margin-top:10px"></div>
+    <div class="chips" id="dateChips" style="margin-top:6px"></div>
+    <div class="mut" id="chatCount" style="margin:4px 2px 0"></div>
     <div id="chatList"></div>
   </section>
 
@@ -360,14 +362,29 @@ async function markNotified(id) {
 
 // ---------- CHATS ----------
 let chatFilter = "open", chatTimer = null;
+// when the customer last messaged (phone's own day = IST)
+const DATES = [["any","Any time"],["today","Today"],["yday","Yesterday"],["week","Last 7 days"],["month","Last 30 days"],["older","Older"]];
+let chatDate = "any";
+function dateRange(k) {
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const day = (n) => new Date(d0.getTime() - n * 86400000).toISOString();
+  return { today: [day(0), null], yday: [day(1), day(0)], week: [day(6), null], month: [day(29), null], older: [null, day(29)] }[k] || [null, null];
+}
 const FILTERS = [["open","Open"],["bulk","Bulk"],["hot","Hot"],["warm","Warm"],["cold","Cold"],["human","Needs you"],["bought","Bought"],["lost","Lost"],["all","All"]];
 const CONV_COLS = "id,status,source,is_repeat,is_bulk,bulk_qty,needs_human,handover_reason,summary_kannada,last_message_at,last_in_at,last_out_at,wa_customers!inner(id,phone,name,wa_profile_name)";
 function debounceChats() { clearTimeout(chatTimer); chatTimer = setTimeout(loadChats, 350); }
 async function loadChats() {
   document.getElementById("chatChips").innerHTML = FILTERS.map(([k, l]) =>
     `<button class="chip ${k === chatFilter ? "on" : ""}" onclick="chatFilter='${k}';loadChats()">${l}</button>`).join("");
+  document.getElementById("dateChips").innerHTML = DATES.map(([k, l]) =>
+    `<button class="chip ${k === chatDate ? "on" : ""}" onclick="chatDate='${k}';loadChats()">${l}</button>`).join("");
   const box = document.getElementById("chatList"); box.innerHTML = `<p class="empty">Loading…</p>`;
-  let q = sb.from("wa_conversations").select(CONV_COLS).order("last_message_at", { ascending: false }).limit(100);
+  document.getElementById("chatCount").textContent = "";
+  const [dFrom, dTo] = dateRange(chatDate);
+  const inDate = (c) => (!dFrom || (c.last_in_at && c.last_in_at >= dFrom)) && (!dTo || (c.last_in_at && c.last_in_at < dTo));
+  let q = sb.from("wa_conversations").select(CONV_COLS).order("last_message_at", { ascending: false }).limit(chatDate === "any" ? 100 : 300);
+  if (dFrom) q = q.gte("last_in_at", dFrom);
+  if (dTo) q = q.lt("last_in_at", dTo);
   if (chatFilter === "open") q = q.in("status", ["hot","warm","cold"]);
   else if (chatFilter === "human") q = q.eq("needs_human", true);
   else if (chatFilter === "bulk") q = q.eq("is_bulk", true);
@@ -392,7 +409,9 @@ async function loadChats() {
     }
   } else ({ data, error } = await q);
   if (error) { box.innerHTML = `<p class="warn">${esc(error.message)}</p>`; return; }
-  if (!data.length) { box.innerHTML = `<p class="empty">No chats yet</p>`; return; }
+  data = data.filter(inDate);
+  document.getElementById("chatCount").textContent = data.length + " chat" + (data.length === 1 ? "" : "s");
+  if (!data.length) { box.innerHTML = `<p class="empty">${chatDate === "any" ? "No chats yet" : "No chats in this time"}</p>`; return; }
   box.innerHTML = data.map((c) => {
     const cu = c.wa_customers; const waiting = c.last_in_at && (!c.last_out_at || c.last_in_at > c.last_out_at);
     const name = cu.name || cu.wa_profile_name || fmtPhone(cu.phone);
