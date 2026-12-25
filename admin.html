@@ -2756,14 +2756,14 @@ var qrcode = function() {
             <p class="text-[11px] text-slate-500">Needed for one-click booking. Ask the post office for a series for India Post Parcel (CX / CL) and, if they give one, a separate COD series (EZ).</p>
             <p class="text-[11px] font-bold text-slate-600">India Post Parcel</p>
             <div class="grid grid-cols-2 gap-2">
-              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">First barcode</span><input id="ipSerFrom" placeholder="e.g. EB468827991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
-              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Last barcode</span><input id="ipSerTo" placeholder="e.g. EB468837991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">First barcode</span><input id="ipSerFrom" autocomplete="off" autocorrect="off" spellcheck="false" name="sg-ipserfrom-x" placeholder="e.g. EB468827991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Last barcode</span><input id="ipSerTo" autocomplete="off" autocorrect="off" spellcheck="false" name="sg-ipserto-x" placeholder="e.g. EB468837991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
             </div>
             <p class="text-[11px] text-slate-600" id="ipSerInfo"></p>
             <p class="text-[11px] font-bold text-slate-600">COD parcels (optional • blank = use the series above)</p>
             <div class="grid grid-cols-2 gap-2">
-              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">First COD barcode</span><input id="ipCodSerFrom" placeholder="e.g. EZ753632041IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
-              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Last COD barcode</span><input id="ipCodSerTo" placeholder="e.g. EZ753731947IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">First COD barcode</span><input id="ipCodSerFrom" autocomplete="off" autocorrect="off" spellcheck="false" name="sg-ipcodserfrom-x" placeholder="e.g. EZ753632041IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Last COD barcode</span><input id="ipCodSerTo" autocomplete="off" autocorrect="off" spellcheck="false" name="sg-ipcodserto-x" placeholder="e.g. EZ753731947IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
             </div>
             <p class="text-[11px] text-slate-600" id="ipCodSerInfo"></p>
           </div>
@@ -4910,9 +4910,10 @@ var qrcode = function() {
       if (!cfg.customer_id || cfg.customer_id.length !== 10) return alert("Production Customer ID must be 10 digits.");
       if (cfg.customer_id_uat === cfg.customer_id) return alert("Sandbox and Production Customer IDs must be different.");
       if (!/^[6-9]\d{9}$/.test(cfg.sender_mobile)) return alert("Sender mobile must be 10 digits, e.g. 9740403332.");
+      if (!v("ipCodSerFrom") && v("ipCodSerTo")) document.getElementById("ipCodSerTo").value = "";
       const cf = ipParseBarcode(v("ipCodSerFrom")), ct = ipParseBarcode(v("ipCodSerTo"));
       if (v("ipCodSerFrom") && !cf) return alert("First COD barcode looks wrong. Example: EZ753632041IN");
-      if (v("ipCodSerTo") && !ct) return alert("Last COD barcode looks wrong.");
+      if (v("ipCodSerTo") && !ct) return alert("Last COD barcode looks wrong. Example: EZ753731947IN, or leave it empty.");
       if (cf && ct && (cf.prefix !== ct.prefix || ct.serial < cf.serial)) return alert("First and last COD barcode do not match.");
       if (!v("ipCodSerFrom")) { cfg.cod_series_prefix = null; cfg.cod_series_from = null; cfg.cod_series_to = null; cfg.cod_series_next = null; }
       if (cf) {
@@ -4920,9 +4921,12 @@ var qrcode = function() {
         cfg.cod_series_prefix = cf.prefix; cfg.cod_series_from = cf.serial; cfg.cod_series_to = ct ? ct.serial : null;
         if (cch) cfg.cod_series_next = cf.serial;
       }
+      // A Last barcode with no First barcode means nothing (often the phone filled it in by itself): clear it.
+      if (!v("ipSerFrom") && v("ipSerTo")) document.getElementById("ipSerTo").value = "";
+      if (!v("ipCodSerFrom") && v("ipCodSerTo")) document.getElementById("ipCodSerTo").value = "";
       const f = ipParseBarcode(v("ipSerFrom")), t = ipParseBarcode(v("ipSerTo"));
       if (v("ipSerFrom") && !f) return alert("First barcode looks wrong. Example: EB46882799?IN");
-      if (v("ipSerTo") && !t) return alert("Last barcode looks wrong.");
+      if (v("ipSerTo") && !t) return alert("Last barcode looks wrong. Example: EB468837991IN, or leave it empty.");
       if (f && t && (f.prefix !== t.prefix || t.serial < f.serial)) return alert("First and last barcode do not match.");
       if (!v("ipSerFrom")) { cfg.series_prefix = null; cfg.series_from = null; cfg.series_to = null; cfg.series_next = null; }
       if (f) {
