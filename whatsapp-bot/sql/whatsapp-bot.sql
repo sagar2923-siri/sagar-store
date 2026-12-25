@@ -611,6 +611,10 @@ begin
   if v_mtype = 'reaction' then
     return jsonb_build_object('skip', true, 'reason', 'reaction');
   end if;
+  -- a deleted ("This message was deleted") or system message must never start or steer a reply
+  if v_mtype in ('revoke', 'revoked', 'deleted', 'system', 'ephemeral', 'unknown') then
+    return jsonb_build_object('skip', true, 'reason', 'deleted or system message');
+  end if;
   v_ref := m->'referral';
 
   return public.wa_ingest(jsonb_build_object(
@@ -640,6 +644,7 @@ declare
   s public.wa_settings%rowtype; v_hist jsonb; v_imgs jsonb; v_facts jsonb;
 begin
   if not private.wa_bot_ok() then raise exception 'not allowed' using errcode = '42501'; end if;
+  begin perform private.wa_review_check(); exception when others then null; end;
   select * into m from public.wa_messages where id = p_message_id;
   if not found then return jsonb_build_object('skip', true, 'reason', 'missing'); end if;
   if exists (select 1 from public.wa_messages
@@ -858,34 +863,36 @@ begin
 
   -- 7. website fact line + photo (built here from sg_products, never written by the AI)
   if v_stock is not null and s.catalog_replies then
+    -- written like a salesman talking, not a list (prices/stock still only from the database)
     v_cols := case when jsonb_array_length(v_stock->'colours_in_stock') > 0 then
-                E'\n🎨 Colours: ' || (select string_agg(x, ', ') from jsonb_array_elements_text(v_stock->'colours_in_stock') x)
-              else '' end;
+                (select string_agg(x, ', ') from jsonb_array_elements_text(v_stock->'colours_in_stock') x)
+              end;
     v_fact := case
       -- asked colour does not exist / has no stock
       when nullif(ai->>'colour','') is not null and (not (v_stock->>'colour_found')::boolean
              or (v_in_stock is null and jsonb_array_length(v_stock->'sizes_in_stock') = 0)) then
-        format(E'\n\n❌ %s – %s colour is not available right now.%s\n🛒 %s',
-               v_stock->>'name', ai->>'colour', v_cols, v_stock->>'link')
+        format(E'\n\nSorry sir, %s in %s is not available right now.%s\n%s',
+               v_stock->>'name', ai->>'colour',
+               coalesce(' We have it in ' || v_cols || '.', ''), v_stock->>'link')
       when v_in_stock is true then
-        format(E'\n\n✅ %s%s%s – ₹%s%s%s\n🛒 Order: %s', v_stock->>'name',
-               coalesce(' – ' || nullif(ai->>'colour',''), ''),
-               coalesce(' – Size ' || (v_stock->>'size'), ''),
+        format(E'\n\n%s%s is ₹%s%s, and %s is available.%s\nYou can order here: %s', v_stock->>'name',
+               coalesce(' in ' || nullif(ai->>'colour',''), ''),
                v_stock->>'price',
                case when (v_stock->>'mrp')::numeric > (v_stock->>'price')::numeric
                     then format(' (MRP ₹%s)', v_stock->>'mrp') else '' end,
-               v_cols, v_stock->>'link')
+               coalesce('size ' || (v_stock->>'size'), 'it'),
+               case when v_cols is not null and nullif(ai->>'colour','') is null then ' Colours: ' || v_cols || '.' else '' end,
+               v_stock->>'link')
       when v_in_stock is false then
-        format(E'\n\n❌ %s – Size %s is out of stock right now.%s%s\n🔔 We will message you as soon as it is back.',
-               v_stock->>'name', v_stock->>'size',
+        format(E'\n\nSorry sir, size %s of %s is finished right now. We will message you as soon as it is back.%s',
+               v_stock->>'size', v_stock->>'name',
                case when jsonb_array_length(v_stock->'sizes_in_stock') > 0 then
-                 E'\nAvailable sizes: ' || (select string_agg(x, ', ') from jsonb_array_elements_text(v_stock->'sizes_in_stock') x)
-                 || E'\n🛒 ' || (v_stock->>'link') else '' end,
-               v_cols)
+                 ' Sizes available now: ' || (select string_agg(x, ', ') from jsonb_array_elements_text(v_stock->'sizes_in_stock') x)
+                 || E'.\n' || (v_stock->>'link') else '' end)
       when v_in_stock is null and jsonb_array_length(v_stock->'sizes_in_stock') > 0 then
-        format(E'\n\n%s – ₹%s\n📏 Sizes available: %s%s\n🛒 %s', v_stock->>'name', v_stock->>'price',
+        format(E'\n\n%s is ₹%s. Sizes available: %s.%s\nYou can order here: %s', v_stock->>'name', v_stock->>'price',
                (select string_agg(x, ', ') from jsonb_array_elements_text(v_stock->'sizes_in_stock') x),
-               v_cols, v_stock->>'link')
+               coalesce(' Colours: ' || v_cols || '.', ''), v_stock->>'link')
       else null end;
     if v_topic = 'product_info' and v_fact is not null then v_img := v_stock->>'img'; end if;
   end if;
@@ -1444,6 +1451,7 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare v_req text; r record; j jsonb;
 begin
   if not private.wa_has_net() then return; end if;
+  perform private.wa_review_check();
   foreach v_req in array array['wa_req_tg_me','wa_req_tg_hook','wa_req_tg_info','wa_req_ycloud','wa_req_anthropic'] loop
     if private.wa_secret(v_req) is null then continue; end if;
     execute 'select status_code, content, timed_out, error_msg from net._http_response where id = $1'
@@ -1652,7 +1660,7 @@ alter table public.wa_customers add column if not exists review_note text;
 create or replace function private.wa_review_send(p_conversation uuid)
 returns text language plpgsql security definer set search_path = '' as $$
 declare s public.wa_settings%rowtype; cv public.wa_conversations%rowtype; c public.wa_customers%rowtype;
-        v_key text; v_last_in timestamptz; v_body text;
+        v_key text; v_last_in timestamptz; v_body text; v_req bigint;
 begin
   select * into s from public.wa_settings where id = 1;
   if not s.review_auto or not s.bot_enabled or coalesce(trim(s.review_url),'') !~ '^https://' then return 'off'; end if;
@@ -1670,16 +1678,62 @@ begin
   v_key := private.wa_secret('wa_ycloud_key');
   if v_key is null or not private.wa_has_net() then return 'not connected'; end if;
   v_body := s.review_text || chr(10) || trim(s.review_url);
-  perform net.http_post(url := 'https://api.ycloud.com/v2/whatsapp/messages/sendDirectly',
+  v_req := net.http_post(url := 'https://api.ycloud.com/v2/whatsapp/messages/sendDirectly',
     body := jsonb_build_object('from', '+' || s.business_phone, 'to', '+' || c.phone,
                                'type', 'text', 'text', jsonb_build_object('body', v_body)),
     headers := jsonb_build_object('Content-Type', 'application/json', 'X-API-Key', v_key),
     timeout_milliseconds := 30000);
-  update public.wa_customers set review_sent_at = now(), review_note = 'Review link sent automatically' where id = c.id;
-  insert into public.wa_messages (conversation_id, customer_id, direction, sender, text, wa_message_id)
-  values (cv.id, c.id, 'out', 'bot', v_body, 'review-' || gen_random_uuid());
-  return 'sent';
+  -- the send is asynchronous: mark it as "sending" and record it only once WhatsApp accepted it
+  -- (private.wa_review_check, run from wa_collect / wa_prepare)
+  update public.wa_customers set review_sent_at = now(), review_note = 'Sending (request ' || v_req || ')' where id = c.id;
+  return 'sending';
 end $$;
+
+create or replace function private.wa_review_check()
+returns void language plpgsql security definer set search_path = '' as $$
+declare r record; v_resp record; v_cv uuid; s public.wa_settings%rowtype;
+begin
+  select * into s from public.wa_settings where id = 1;
+  for r in select id, review_note, review_sent_at from public.wa_customers
+            where review_note like 'Sending (request %)' loop
+    select status_code, content, error_msg into v_resp from net._http_response
+     where id = substring(r.review_note from 'request ([0-9]+)')::bigint;
+    if not found then
+      if r.review_sent_at < now() - interval '2 hours' then
+        update public.wa_customers set review_sent_at = null, review_note = 'Not sent: no answer from WhatsApp' where id = r.id;
+      end if;
+      continue;
+    end if;
+    if v_resp.status_code between 200 and 299 then
+      select id into v_cv from public.wa_conversations where customer_id = r.id order by last_message_at desc nulls last limit 1;
+      update public.wa_customers set review_note = 'Review link sent automatically' where id = r.id;
+      if v_cv is not null then
+        insert into public.wa_messages (conversation_id, customer_id, direction, sender, text, wa_message_id)
+        values (v_cv, r.id, 'out', 'bot', s.review_text || chr(10) || trim(s.review_url),
+                coalesce((v_resp.content::jsonb)->>'wamid', (v_resp.content::jsonb)->>'id', 'review-' || gen_random_uuid()))
+        on conflict do nothing;
+      end if;
+    else
+      update public.wa_customers set review_sent_at = null,
+             review_note = left('Not sent: WhatsApp API error ' || coalesce(v_resp.status_code::text, '') || ' ' ||
+                                coalesce(substring(v_resp.content from '"code":"([A-Z_]+)"'), v_resp.error_msg, ''), 200)
+       where id = r.id;
+    end if;
+  end loop;
+end $$;
+revoke all on function private.wa_review_check() from public, anon, authenticated;
+
+-- one-time cleanup: a review message was recorded as sent on 25-12 although WhatsApp refused it (number not registered)
+do $fix$
+declare r record;
+begin
+  for r in select m.id, m.customer_id from public.wa_messages m
+            where m.wa_message_id like 'review-%' and m.created_at < '2026-12-26'::timestamptz loop
+    delete from public.wa_messages where id = r.id;
+    update public.wa_customers set review_sent_at = null,
+           review_note = 'Not sent: WhatsApp number not yet registered for sending (25-12)' where id = r.customer_id;
+  end loop;
+end $fix$;
 
 create or replace function private.wa_review_trigger()
 returns trigger language plpgsql security definer set search_path = '' as $$
