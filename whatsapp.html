@@ -42,6 +42,7 @@ nav i{position:absolute;top:4px;left:calc(50% + 6px);background:var(--red);color
 .note{border-radius:14px;background:var(--grnbg);color:var(--green);padding:12px 14px;font-size:15px;margin-bottom:14px}.note.o{background:var(--ambbg);color:var(--amb)}.note b{display:block}
 .m{max-width:82%;width:fit-content;padding:9px 13px;border-radius:4px 16px 16px 16px;background:var(--soft);margin-bottom:8px;white-space:pre-line;overflow-wrap:anywhere}.m.me{margin-left:auto;background:var(--mine);border-radius:16px 4px 16px 16px}.m small{display:block;font-size:13px;margin-top:2px}.m em{font-style:normal;color:var(--mut)}.day{text-align:center;color:var(--mut);font-size:14px;margin:10px 0 12px}
 .comp{border-top:1px solid var(--line);padding:12px 14px calc(14px + var(--safe))}.comp label{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:var(--green);margin-bottom:6px}.comp textarea{margin-bottom:10px;max-height:34vh}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.chips span{border:1.5px solid var(--green);color:var(--green);font-weight:600;font-size:14px;border-radius:10px;padding:4px 12px}.chips small{flex:1 1 100%;font-size:13px}
 .in,.comp textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;background:#fff;padding:11px 13px;font-size:16px;line-height:1.4;display:block}textarea{resize:vertical}select.in{min-height:48px}
 .fl{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
 .f{padding:14px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;align-items:center}.f>div:first-child{flex:1;overflow-wrap:anywhere}.f small{display:block;margin-top:2px}.f:last-child{border:0}
@@ -460,7 +461,7 @@ async function openChat(id, quiet) {
     sb.from("wa_conversations").select("*,wa_customers(*)").eq("id", id).single(),
     sb.from("wa_messages").select("direction,sender,text,media_type,created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(100),
     sb.from("wa_inquiries").select("product,category,brand,size,colour,budget,quantity,is_in_stock,price_on_site,created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(10),
-    sb.from("wa_drafts").select("id,reply_text,created_at").eq("conversation_id", id).eq("status", "pending").order("created_at", { ascending: false }).limit(1),
+    sb.from("wa_drafts").select("id,reply_text,buttons,created_at").eq("conversation_id", id).eq("status", "pending").order("created_at", { ascending: false }).limit(1),
   ]);
   if (seq !== chatLoad) return;
   const bad = cv.error || msgs.error;
@@ -473,7 +474,7 @@ async function openChat(id, quiet) {
   ]);
   if (seq !== chatLoad) return;   // a newer open or refresh is already drawing
   const d = (dr.data || [])[0], typed = quiet && CHAT && $("rep") && $("rep").value !== (CHAT.draft || "") ? $("rep").value : null;
-  CHAT = Object.assign(toChat(cv.data), { raw: cv.data, cu, msgs: (msgs.data || []).slice().reverse(), inq: inq.data || [], draft: d && d.reply_text || "", unmet: unmet.data || [], orders: orders.data || [], site: site.error ? 0 : site.data || 0 });
+  CHAT = Object.assign(toChat(cv.data), { raw: cv.data, cu, msgs: (msgs.data || []).slice().reverse(), inq: inq.data || [], draft: d && d.reply_text || "", buttons: d && Array.isArray(d.buttons) ? d.buttons : [], unmet: unmet.data || [], orders: orders.data || [], site: site.error ? 0 : site.data || 0 });
   CHAT_SIG = chatSig((msgs.data || [])[0], d);
   drawChat(typed);
 }
@@ -488,7 +489,7 @@ function drawChat(typed) {
     return h + `<div class="m ${m.direction === "in" ? "" : "me"}">${med}${med && m.text ? "\n" : ""}${esc(m.text || "")}<small>${m.sender === "bot" ? "Bot, " : m.direction === "out" ? "You, " : ""}${clock(m.created_at)}</small></div>`; }).join("");
   const replied = !wait && c.last_out_at && (!c.last_in_at || Date.parse(c.last_out_at) >= Date.parse(c.last_in_at));
   $("chat").innerHTML = head + (side === "chat" ? `<div class="body"><div class="note any ${wait && (why(c) || c.bulk) ? "o" : ""}"><b>${esc(need(c))}</b>${esc(wait ? why(c) : replied ? "You replied " + full(c.last_out_at) : "")}</div>${bubbles || '<p class="empty">No messages</p>'}</div>
-    <div class="comp">${wait && c.draft || typed != null ? `<label for="rep"><span>Suggested reply</span><small>Tap to change</small></label><textarea id="rep" rows="3">${esc(typed ?? c.draft)}</textarea>` : ""}<div class="bar"><button class="btn go grow" data-send="${c.id}">${wait && c.draft ? "Send in WhatsApp" : "Open in WhatsApp"}</button>${wait ? `<button class="btn" data-done>Replied</button>` : ""}</div></div>`
+    <div class="comp">${wait && c.draft || typed != null ? `<label for="rep"><span>Suggested reply</span><small>Tap to change</small></label><textarea id="rep" rows="3">${esc(typed ?? c.draft)}</textarea>${c.buttons.length ? `<div class="chips">${c.buttons.map((x) => `<span>${esc(x)}</span>`).join("")}<small>Tap options reach the customer only when you send from Telegram.</small></div>` : ""}` : ""}<div class="bar"><button class="btn go grow" data-send="${c.id}">${wait && c.draft ? "Send in WhatsApp" : "Open in WhatsApp"}</button>${wait ? `<button class="btn" data-done>Replied</button>` : ""}</div></div>`
   : `<div class="body"><b>Sale progress</b><div class="stage">${STAGE.map(([k, l]) => `<button class="${c.status === k ? "on" : ""}" data-stage="${k}" aria-pressed="${c.status === k}">${l}</button>`).join("")}</div>
     <small>${esc([c.raw.is_repeat || c.site ? "Returning customer" : "New customer", c.site ? plural(c.site, "website order") : "", c.raw.source === "ad" ? "Came from an ad" + (c.raw.ad_headline ? ": " + c.raw.ad_headline : "") : "", "First message " + dateOf(cu.first_seen)].filter(Boolean).join(" · "))}</small>
     <h2>Asked for</h2>${c.inq.map((i) => `<div class="f"><div><b>${esc([i.product || i.category || "Product", i.size, i.colour].filter(Boolean).join(", "))}</b><small>${esc([i.quantity ? i.quantity + " pcs" : "", i.budget ? "Budget " + money(i.budget) : "", dayName(i.created_at)].filter(Boolean).join(" · "))}</small></div>${i.is_in_stock === true ? tag(["In stock", "g"]) : i.is_in_stock === false ? tag(["Out of stock", "r"]) : ""}</div>`).join("") || "<small>Nothing yet</small>"}
