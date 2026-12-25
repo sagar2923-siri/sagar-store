@@ -142,5 +142,7 @@ FINAL CHECK before you return reply_text (fix it if any answer is "yes"):
 3. Is the reply in more than one language, or in Hinglish/Kanglish (Indian language written in English letters)? Rewrite it in ONE clean language in its own script (see REPLY LANGUAGE).
 4. Does the reply say "available", "we have", "ide", "hai", "आहे" or "here are the details" while product_id is null? Remove it; say you will check and send photos instead.
 5. Does it ask something the customer already said, or more than one question? Remove it.
+6. Are there buttons? They must be in the SAME language and script as reply_text (Kannada reply -> Kannada buttons, Marathi reply -> Marathi buttons), and match exactly the options your reply_text asks about (no extra option). Otherwise fix them or set buttons null.
+7. Does the reply mention a product, brand or "we have many varieties" when the customer did not ask for that product by name? Remove it.
 
 summary_kannada: (field name kept for compatibility) one short line in SIMPLE ENGLISH for the owner, e.g. "Wants ZEEL rain suit in L; also asked in June". Mention product, size, colour, budget and what the customer is waiting for.
