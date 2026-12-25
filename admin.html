@@ -2509,9 +2509,18 @@ var qrcode = function() {
     <section id="tabOrders" class="hidden p-4 space-y-3">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-extrabold text-[#1b1f4b]">Orders</h2>
-        <span id="ordCountNote" class="text-[11px] text-slate-500"></span>
+        <div class="flex items-center gap-2">
+          <span id="ordCountNote" class="text-[11px] text-slate-500"></span>
+          <button type="button" id="ordPdfBtn" onclick="printOrderList()" class="bg-white border border-slate-300 text-slate-800 font-extrabold px-3 py-2 rounded-xl text-xs whitespace-nowrap">🖨️ PDF / Print</button>
+        </div>
       </div>
       <input id="ordSearch" type="search" oninput="renderOrders()" placeholder="🔍 Search order ID, name or phone" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-base" />
+      <div id="ordDays" class="flex gap-2 overflow-x-auto text-xs font-bold -mx-1 px-1"></div>
+      <div id="ordDayPick" class="hidden flex items-center gap-2 text-xs font-bold text-slate-500">
+        <input id="ordFrom" type="date" aria-label="From date" onchange="renderOrders()" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-lg px-2 py-2 text-sm font-bold text-slate-800" />
+        <span>to</span>
+        <input id="ordTo" type="date" aria-label="To date" onchange="renderOrders()" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-lg px-2 py-2 text-sm font-bold text-slate-800" />
+      </div>
       <div id="ordPills" class="flex gap-2 overflow-x-auto text-xs font-bold pb-1 -mx-1 px-1"></div>
       <div id="ordSplit" class="desk-split">
         <div id="ordTable" class="desk-only desk-table hidden"></div>
@@ -3673,6 +3682,7 @@ var qrcode = function() {
     let products = [];
     let settingsData = {};
     let orderFilter = "All";
+    let orderDay = "all"; // a key of ORDER_DAYS
     let homeNewFilter = "All";
     let catalogMode = "list";
     let stockFilter = "all";
@@ -4061,7 +4071,7 @@ var qrcode = function() {
     }
     function dismissNewOrder() { clearInterval(alertRingTimer); document.getElementById("newOrderBanner").classList.add("hidden"); document.title = alertTitle; }
     function openNewOrder() {
-      const id = alertNewId; dismissNewOrder(); goTab("orders"); orderFilter = "All";
+      const id = alertNewId; dismissNewOrder(); goTab("orders"); orderFilter = "All"; orderDay = "all";
       const box = document.getElementById("ordSearch"); if (box) { box.value = id; renderOrders(); }
     }
     setInterval(pollNewOrders, 20000);
@@ -4176,8 +4186,8 @@ var qrcode = function() {
         const sec = document.getElementById("tab" + x.charAt(0).toUpperCase() + x.slice(1));
         if (sec) sec.classList.toggle("hidden", x !== t);
       });
-      // Orders opened from another page starts with an empty search box
-      if (t === "orders" && curTab !== "orders") { const q = document.getElementById("ordSearch"); if (q.value) { q.value = ""; renderOrders(); } }
+      // Orders opened from another page starts with an empty search box and all days
+      if (t === "orders" && curTab !== "orders") { const q = document.getElementById("ordSearch"); if (q.value || orderDay !== "all") { q.value = ""; orderDay = "all"; renderOrders(); } }
       if (curTab === "design" && t !== "design" && designDirty()) askSaveDesign(designPart);
       curTab = t; nav.changed();
       const navKey = (t === "design" || t === "website") ? "website" : (["profile", "accounts", "staff", "alerts", "indiapost", "reports", "customers", "leftpay", "returns"].indexOf(t) !== -1 ? "more" : t);
@@ -7793,17 +7803,75 @@ var qrcode = function() {
       { f: "Closed", t: "✕ Cancelled" }
     ];
     function setOrderFilter(f) { orderFilter = f; renderOrders(); }
+
+    // Which days to show. Days are Indian days, whatever the clock of the phone says.
+    const ORDER_DAYS = [
+      { d: "all", t: "📅 All days" },
+      { d: "today", t: "Today" },
+      { d: "yesterday", t: "Yesterday" },
+      { d: "7", t: "7 days" },
+      { d: "30", t: "30 days" },
+      { d: "pick", t: "Choose dates" }
+    ];
+    function setOrderDay(d) {
+      if (d === "pick" && orderDay !== "pick") {
+        const r = orderRange(); // start from the days on the screen now
+        document.getElementById("ordFrom").value = r.from || ipIstDate(0);
+        document.getElementById("ordTo").value = r.to || ipIstDate(0);
+      }
+      orderDay = d; renderOrders();
+    }
+    // First and last day as YYYY-MM-DD; "" = no limit on that side
+    function orderRange() {
+      const today = ipIstDate(0);
+      if (orderDay === "today") return { from: today, to: today };
+      if (orderDay === "yesterday") return { from: ipIstDate(-1), to: ipIstDate(-1) };
+      if (orderDay === "7" || orderDay === "30") return { from: ipIstDate(1 - Number(orderDay)), to: today };
+      if (orderDay === "pick") {
+        const a = document.getElementById("ordFrom").value, b = document.getElementById("ordTo").value;
+        return a && b && a > b ? { from: b, to: a } : { from: a, to: b };
+      }
+      return { from: "", to: "" };
+    }
+    function ordersInRange() {
+      const r = orderRange();
+      if (!r.from && !r.to) return orders;
+      return orders.filter(function(o) { const d = ipIstDay(o.created_at); return d && (!r.from || d >= r.from) && (!r.to || d <= r.to); });
+    }
+    function orderRangeText() {
+      const r = orderRange();
+      const f = function(d) { return new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }); };
+      if (!r.from && !r.to) return "All days";
+      if (r.from === r.to) return f(r.from);
+      return !r.from ? "Up to " + f(r.to) : !r.to ? "From " + f(r.from) : f(r.from) + " to " + f(r.to);
+    }
     function waPhone(p) { return "91" + String(p || "").replace(/\D/g, "").slice(-10); }
     function fmtDate(d) { return d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : ""; }
     function needsAction(o) {
       return matchesFilter(o, "Pending Payment") || (matchesFilter(o, "Confirmed") && (o.payment_method === "COD" || o.payment_verified));
     }
 
-    function renderOrders() {
+    // The orders on the screen: chosen days + status + search
+    function shownOrders() {
       const q = ((document.getElementById("ordSearch") || {}).value || "").trim().toLowerCase();
-      // pills with counts
+      const qd = q.replace(/\D/g, "");
+      return ordersInRange().filter(function(o) {
+        if (!matchesFilter(o, orderFilter)) return false;
+        if (!q) return true;
+        if (qd.length >= 6 && String(o.phone || "").replace(/\D/g, "").indexOf(qd) !== -1) return true;
+        return [o.id, o.customer_name, o.phone, o.pincode, o.city, o.tracking_id].some(function(v) { return String(v || "").toLowerCase().indexOf(q) !== -1; });
+      });
+    }
+
+    function renderOrders() {
+      document.getElementById("ordDays").innerHTML = ORDER_DAYS.map(function(p) {
+        return `<button type="button" onclick="setOrderDay('${p.d}')" class="${p.d === orderDay ? "bg-[#1b1f4b] text-white" : "bg-white text-slate-700 border border-slate-200"} px-3.5 py-2 rounded-full whitespace-nowrap">${p.t}</button>`;
+      }).join("");
+      document.getElementById("ordDayPick").classList.toggle("hidden", orderDay !== "pick");
+      const inDays = ordersInRange();
+      // pills with counts (of the chosen days)
       document.getElementById("ordPills").innerHTML = ORDER_PILLS.map(function(p) {
-        const n = orders.filter(function(o) { return matchesFilter(o, p.f); }).length;
+        const n = inDays.filter(function(o) { return matchesFilter(o, p.f); }).length;
         const act = p.f === orderFilter;
         return `<button type="button" onclick="setOrderFilter('${p.f}')" class="${act ? "bg-[#1b1f4b] text-white" : "bg-white text-slate-700 border border-slate-200"} px-3.5 py-2 rounded-full whitespace-nowrap">${p.t} <span class="${act ? "opacity-80" : "text-slate-400"}">${n}</span></button>`;
       }).join("");
@@ -7811,18 +7879,13 @@ var qrcode = function() {
       const todoN = orders.filter(needsAction).length;
       if (badge) { badge.textContent = todoN > 99 ? "99+" : todoN; badge.classList.toggle("hidden", !todoN); }
 
-      const list = orders.filter(function(o) {
-        if (!matchesFilter(o, orderFilter)) return false;
-        if (!q) return true;
-        const qd = q.replace(/\D/g, "");
-        if (qd.length >= 6 && String(o.phone || "").replace(/\D/g, "").indexOf(qd) !== -1) return true;
-        return [o.id, o.customer_name, o.phone, o.pincode, o.city, o.tracking_id].some(function(v) { return String(v || "").toLowerCase().indexOf(q) !== -1; });
-      });
+      const list = shownOrders();
+      document.getElementById("ordPdfBtn").classList.toggle("hidden", !list.length);
       document.getElementById("ordCountNote").textContent = list.length + " order" + (list.length === 1 ? "" : "s");
       const box = document.getElementById("ordersContainer");
       const show = deskOrders(list); // laptop: table on the left, only the picked order here
       if (!list.length) {
-        box.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-xs text-slate-400">${dataLoaded ? "No orders here." : "Orders are not loaded yet."}</div>`;
+        box.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-xs text-slate-400">${dataLoaded ? "No orders here." : "Orders are not loaded yet."}${dataLoaded && orderDay !== "all" ? `<br/><button type="button" onclick="setOrderDay('all')" class="mt-2 font-bold text-[#1b1f4b] underline">Show all days</button>` : ""}</div>`;
         return;
       }
       const html = show.map(function(o) {
@@ -7996,10 +8059,43 @@ var qrcode = function() {
       w.document.close();
     }
 
+    // The list on the screen as an A4 page: print it, or pick "Save as PDF" in the print box
+    function printOrderList() {
+      const list = shownOrders();
+      if (!list.length) return alert("No orders to print.");
+      const search = document.getElementById("ordSearch").value.trim();
+      const status = orderFilter === "All" ? "All orders" : ORDER_PILLS.find(function(p) { return p.f === orderFilter; }).t.replace(/^[^A-Za-z]+/, "") + " orders";
+      const open = list.filter(function(o) { return !isClosed(o); });
+      const sum = function(l) { return l.reduce(function(s, o) { return s + Number(o.total_amount || 0); }, 0); };
+      const cod = open.filter(function(o) { return o.payment_method === "COD"; });
+      const rows = list.map(function(o, n) {
+        const its = orderItems(o);
+        const items = its.length ? its.map(function(it) { return escHtml(it.name) + " (" + escHtml(it.variant || "-") + ") × " + (Number(it.qty) || 1); }).join("<br/>") : escHtml(o.items || "");
+        const pay = o.payment_method === "COD" ? "COD" : (o.payment_method === "ONLINE" ? "Online" : "UPI") + (o.payment_verified ? ", paid" : ", not paid");
+        const st = matchesFilter(o, "New") ? "New" : matchesFilter(o, "ToShip") ? "To ship" : o.status;
+        return `<tr><td>${n + 1}</td><td><b>${escHtml(o.id)}</b><br/>${fmtDate(o.created_at)}</td><td><b>${escHtml(o.customer_name || "")}</b><br/>${escHtml(o.phone || "")}<br/>${escHtml(o.city || "")} ${escHtml(o.pincode || "")}</td><td>${items}</td><td class="r"><b>${rupees(o.total_amount)}</b><br/>${pay}</td><td>${escHtml(st || "")}</td></tr>`;
+      }).join("");
+      // Sales totals are for the owner only, like Reports
+      const totals = isOwner() ? `<p class="tot">Total ${rupees(sum(open))} &nbsp;•&nbsp; COD ${rupees(sum(cod))} (${cod.length}) &nbsp;•&nbsp; Online / UPI ${rupees(sum(open) - sum(cod))} (${open.length - cod.length})${open.length < list.length ? `<br/><small>${list.length - open.length} cancelled, not added in the total</small>` : ""}</p>` : "";
+      const w = window.open("", "_blank", "width=900,height=800");
+      if (!w) return alert("⚠️ The browser stopped the print page.\nAllow pop-ups for sagargarments.in, then tap again.");
+      w.document.write(`<html><head><title>Sagar Garments ${escHtml(status)} ${escHtml(orderRangeText())}</title><meta name="viewport" content="width=device-width, initial-scale=1" /><style>
+        @page { size: A4; margin: 10mm; }
+        body { font-family: Arial, sans-serif; font-size: 11px; color: #000; margin: 0; padding: 8px; }
+        h1 { font-size: 17px; margin: 0 0 2px; } p { margin: 4px 0; font-size: 12px; } .tot { font-weight: bold; font-size: 13px; } .tot small { font-weight: normal; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; } thead { display: table-header-group; } tr { break-inside: avoid; }
+        th, td { border: 1px solid #bbb; padding: 5px; text-align: left; vertical-align: top; } th { background: #f1f1f1; } .r { text-align: right; white-space: nowrap; }
+      </style></head><body><h1>SAGAR GARMENTS & FOOTWEAR</h1>
+        <p><b>${escHtml(status)}</b> &nbsp;•&nbsp; ${escHtml(orderRangeText())} &nbsp;•&nbsp; ${list.length} order${list.length === 1 ? "" : "s"}${search ? ` &nbsp;•&nbsp; Search: ${escHtml(search)}` : ""}</p>${totals}
+        <table><thead><tr><th>#</th><th>Order</th><th>Customer</th><th>Items</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>
+        <script>window.print();<\/script></body></html>`);
+      w.document.close();
+    }
+
     let custSort = "recent";
     function setCustSort(k) { custSort = k; renderCustomers(); }
     function showCustomerOrders(phone) {
-      orderFilter = "All";
+      orderFilter = "All"; orderDay = "all";
       goTab("orders");
       document.getElementById("ordSearch").value = phone;
       renderOrders();
