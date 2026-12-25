@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=26" />
+  <link rel="stylesheet" href="admin.css?v=27" />
   <script src="vendor/supabase-2.120.0.js"></script>
   <script src="nav.js?v=1"></script>
   <script src="desk.js?v=1"></script>
@@ -2741,10 +2741,10 @@ var qrcode = function() {
           <div class="space-y-2">
             <p class="font-extrabold text-slate-700">Step 3 • Your India Post account numbers</p>
             <div class="grid grid-cols-2 gap-2">
-              <label class="block"><span class="block text-[11px] font-bold text-indigo-700 mb-1">Sandbox Customer ID (10 digits)</span><input id="ipCustIdUat" inputmode="numeric" maxlength="10" placeholder="9999400026" class="w-full bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2.5 text-base font-bold" /></label>
+              <label class="hidden"><span class="block text-[11px] font-bold text-indigo-700 mb-1">Sandbox Customer ID (10 digits)</span><input id="ipCustIdUat" inputmode="numeric" maxlength="10" readonly placeholder="3000064781" class="w-full bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2.5 text-base font-bold" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-emerald-700 mb-1">Production Customer ID (10 digits)</span><input id="ipCustId" inputmode="numeric" maxlength="10" placeholder="1376275607" class="w-full bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5 text-base font-bold" /></label>
-              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Drop-off Post Office ID (8 digits, blank = auto)</span><input id="ipOfficeId" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
-              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Speed Post Contract ID</span><input id="ipContractSp" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Drop-off Post Office ID (8 digits, not the pincode)</span><input id="ipOfficeId" inputmode="numeric" maxlength="8" placeholder="21360011" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Speed Post Contract ID (empty if none)</span><input id="ipContractSp" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">India Post Parcel Contract ID (8 digits)</span><input id="ipContractBp" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Post office name</span><input id="ipOfficeName" placeholder="Belagavi HO" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
               <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Post office pincode</span><input id="ipOfficePin" inputmode="numeric" placeholder="590001" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base" /></label>
@@ -2756,14 +2756,14 @@ var qrcode = function() {
             <p class="text-[11px] text-slate-500">Needed for one-click booking. Ask the post office for a series for India Post Parcel (CX / CL) and, if they give one, a separate COD series (EZ).</p>
             <p class="text-[11px] font-bold text-slate-600">India Post Parcel</p>
             <div class="grid grid-cols-2 gap-2">
-              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">First barcode</span><input id="ipSerFrom" placeholder="e.g. EB468827991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
-              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Last barcode</span><input id="ipSerTo" placeholder="e.g. EB468837991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">First barcode</span><input id="ipSerFrom" autocomplete="off" autocorrect="off" spellcheck="false" name="sg-ipserfrom-x" placeholder="e.g. EB468827991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Last barcode</span><input id="ipSerTo" autocomplete="off" autocorrect="off" spellcheck="false" name="sg-ipserto-x" placeholder="e.g. EB468837991IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
             </div>
             <p class="text-[11px] text-slate-600" id="ipSerInfo"></p>
             <p class="text-[11px] font-bold text-slate-600">COD parcels (optional • blank = use the series above)</p>
             <div class="grid grid-cols-2 gap-2">
-              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">First COD barcode</span><input id="ipCodSerFrom" placeholder="e.g. EZ753632041IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
-              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Last COD barcode</span><input id="ipCodSerTo" placeholder="e.g. EZ753731947IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">First COD barcode</span><input id="ipCodSerFrom" autocomplete="off" autocorrect="off" spellcheck="false" name="sg-ipcodserfrom-x" placeholder="e.g. EZ753632041IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
+              <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Last COD barcode</span><input id="ipCodSerTo" autocomplete="off" autocorrect="off" spellcheck="false" name="sg-ipcodserto-x" placeholder="e.g. EZ753731947IN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base uppercase" /></label>
             </div>
             <p class="text-[11px] text-slate-600" id="ipCodSerInfo"></p>
           </div>
@@ -4841,6 +4841,10 @@ var qrcode = function() {
         b.className = "ip-env flex-1 py-2.5 rounded-xl border-2 font-extrabold " + (on ? "border-[#1b1f4b] bg-indigo-50 text-[#1b1f4b]" : "border-slate-200 text-slate-500");
       });
       document.getElementById("ipLiveBase").classList.toggle("hidden", e !== "live");
+      // Until India Post gives the Live address, show Live as locked so it is clear it cannot be used yet.
+      const liveBtn = document.querySelector('.ip-env[data-ipenv="live"]');
+      if (liveBtn && !liveAddress) { liveBtn.textContent = "🔒 Live (after India Post approval)"; liveBtn.className += " opacity-60 text-xs"; }
+      else if (liveBtn) liveBtn.textContent = "🟢 Live";
     }
     function ipS10(serial8) {
       const w = [8, 6, 4, 2, 3, 5, 9, 7]; let s = 0;
@@ -4852,17 +4856,19 @@ var qrcode = function() {
       const m = String(v || "").trim().toUpperCase().match(/^([A-Z]{2})(\d{8})(\d|X)?(IN)?$/);
       return m ? { prefix: m[1], serial: Number(m[2]) } : null;
     }
+    // India Post's sandbox only works with the test customer from their approach document; Belagavi H.O office ID from India Post's pincode search.
+    const IP_UAT_CUSTOMER = "3000064781", IP_HO_OFFICE_ID = "21360011";
     function ipFillSetup(adminSet) {
       ipHasCol = Object.prototype.hasOwnProperty.call(adminSet || {}, "ip_cfg");
       ipCfg = Object.assign({}, (adminSet && adminSet.ip_cfg) || {});
       const set = function(id, v) { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v == null ? "" : v; };
-      set("ipCustIdUat", ipCfg.customer_id_uat || "9999400026");
+      set("ipCustIdUat", IP_UAT_CUSTOMER);
       set("ipCustId", ipCfg.customer_id || "1376275607");
-      set("ipOfficeId", ipCfg.office_id || adminSet.pickup_office_id || "");
-      set("ipContractSp", ipCfg.contract_sp || "");
+      set("ipOfficeId", /^\d{8}$/.test(ipCfg.office_id || "") ? ipCfg.office_id : IP_HO_OFFICE_ID);
+      set("ipContractSp", ipCfg.contract_sp && ipCfg.contract_sp !== ipCfg.contract_bp ? ipCfg.contract_sp : "");
       set("ipContractBp", ipCfg.contract_bp || "");
-      set("ipOfficeName", ipCfg.office_name || "");
-      set("ipOfficePin", ipCfg.office_pin || "");
+      set("ipOfficeName", ipCfg.office_name || "Belagavi H.O");
+      set("ipOfficePin", ipCfg.office_pin || "590001");
       set("ipLiveBase", ipCfg.live_base || "");
       set("ipDefSvc", ipCfg.default_service || "BP");
       set("ipSenderMobile", ipCfg.sender_mobile || "9740403332");
@@ -4892,8 +4898,10 @@ var qrcode = function() {
       if (!sb) return;
       if (!ipHasCol) return alert("Run indiapost.sql in Supabase first.");
       const v = function(id) { return (document.getElementById(id).value || "").trim(); };
-      const cfg = Object.assign({}, ipCfg, {
-        customer_id_uat: v("ipCustIdUat").replace(/\D/g, ""),
+      // Start from the latest saved copy, so values the server keeps (like the test barcode counter) are not lost.
+      const fresh = await sb.from("sg_admin_settings").select("ip_cfg").eq("id", 1).maybeSingle();
+      const cfg = Object.assign({}, (fresh.data && fresh.data.ip_cfg) || {}, ipCfg, (fresh.data && fresh.data.ip_cfg && fresh.data.ip_cfg.uat_next) ? { uat_next: fresh.data.ip_cfg.uat_next } : {}, {
+        customer_id_uat: IP_UAT_CUSTOMER,
         customer_id: v("ipCustId").replace(/\D/g, ""),
         office_id: v("ipOfficeId").replace(/\D/g, ""),
         contract_sp: v("ipContractSp").replace(/\D/g, ""),
@@ -4906,13 +4914,17 @@ var qrcode = function() {
         env: ipCfg.env === "live" ? "live" : "uat"
       });
       if (cfg.env === "live" && !/^https:\/\//i.test(cfg.live_base || "")) return alert("Enter the official HTTPS Live API address from India Post before saving Live settings. Choose Test (Sandbox) for now.");
-      if (!cfg.customer_id_uat || cfg.customer_id_uat.length !== 10) return alert("Sandbox Customer ID must be 10 digits.");
+      if (cfg.office_id && !/^\d{8}$/.test(cfg.office_id)) return alert("Drop-off Post Office ID must be 8 digits, not a pincode. Belagavi H.O = 21360011.");
+      if (!cfg.office_id) cfg.office_id = IP_HO_OFFICE_ID;
+      if (cfg.contract_bp && cfg.contract_bp.length !== 8) return alert("India Post Parcel Contract ID must be 8 digits.");
+      if (cfg.contract_sp && cfg.contract_sp === cfg.contract_bp) { cfg.contract_sp = ""; document.getElementById("ipContractSp").value = ""; }
+      if (cfg.contract_sp && cfg.contract_sp.length !== 8) return alert("Speed Post Contract ID must be 8 digits, or leave it empty.");
       if (!cfg.customer_id || cfg.customer_id.length !== 10) return alert("Production Customer ID must be 10 digits.");
-      if (cfg.customer_id_uat === cfg.customer_id) return alert("Sandbox and Production Customer IDs must be different.");
       if (!/^[6-9]\d{9}$/.test(cfg.sender_mobile)) return alert("Sender mobile must be 10 digits, e.g. 9740403332.");
+      if (!v("ipCodSerFrom") && v("ipCodSerTo")) document.getElementById("ipCodSerTo").value = "";
       const cf = ipParseBarcode(v("ipCodSerFrom")), ct = ipParseBarcode(v("ipCodSerTo"));
       if (v("ipCodSerFrom") && !cf) return alert("First COD barcode looks wrong. Example: EZ753632041IN");
-      if (v("ipCodSerTo") && !ct) return alert("Last COD barcode looks wrong.");
+      if (v("ipCodSerTo") && !ct) return alert("Last COD barcode looks wrong. Example: EZ753731947IN, or leave it empty.");
       if (cf && ct && (cf.prefix !== ct.prefix || ct.serial < cf.serial)) return alert("First and last COD barcode do not match.");
       if (!v("ipCodSerFrom")) { cfg.cod_series_prefix = null; cfg.cod_series_from = null; cfg.cod_series_to = null; cfg.cod_series_next = null; }
       if (cf) {
@@ -4920,9 +4932,12 @@ var qrcode = function() {
         cfg.cod_series_prefix = cf.prefix; cfg.cod_series_from = cf.serial; cfg.cod_series_to = ct ? ct.serial : null;
         if (cch) cfg.cod_series_next = cf.serial;
       }
+      // A Last barcode with no First barcode means nothing (often the phone filled it in by itself): clear it.
+      if (!v("ipSerFrom") && v("ipSerTo")) document.getElementById("ipSerTo").value = "";
+      if (!v("ipCodSerFrom") && v("ipCodSerTo")) document.getElementById("ipCodSerTo").value = "";
       const f = ipParseBarcode(v("ipSerFrom")), t = ipParseBarcode(v("ipSerTo"));
       if (v("ipSerFrom") && !f) return alert("First barcode looks wrong. Example: EB46882799?IN");
-      if (v("ipSerTo") && !t) return alert("Last barcode looks wrong.");
+      if (v("ipSerTo") && !t) return alert("Last barcode looks wrong. Example: EB468837991IN, or leave it empty.");
       if (f && t && (f.prefix !== t.prefix || t.serial < f.serial)) return alert("First and last barcode do not match.");
       if (!v("ipSerFrom")) { cfg.series_prefix = null; cfg.series_from = null; cfg.series_to = null; cfg.series_next = null; }
       if (f) {
@@ -4963,7 +4978,9 @@ var qrcode = function() {
       const rows = (r && r.steps) || [];
       out.innerHTML = (rows.length ? rows.map(function(x) {
         const good = x.status >= 200 && x.status < 300 && !(x.response && x.response.success === false) && !(x.name === "booking" && !(x.response && x.response.valid_articles && x.response.valid_articles.length));
-        return `<p class="font-bold">${good ? "✅" : "❌"} ${escHtml(names[x.name] || x.name)} <span class="font-normal text-slate-500">(HTTP ${escHtml(x.status)})</span></p>`;
+        const res = x.response || {};
+        const why = good ? "" : String((res.error_articles && res.error_articles[0] && (res.error_articles[0].errors || []).join("; ")) || res.message || res.error || (typeof res === "string" ? res : "") || "").slice(0, 200);
+        return `<p class="font-bold">${good ? "✅" : "❌"} ${escHtml(names[x.name] || x.name)} <span class="font-normal text-slate-500">(HTTP ${escHtml(x.status)})</span></p>` + (why ? `<p class="text-rose-700 pl-6">${escHtml(why)}</p>` : "");
       }).join("") : `<p class="font-bold">⚠️ ${escHtml((r && r.error) || "No answer")}</p>`) +
         (r && r.barcode ? `<p class="text-slate-500">Test barcode: ${escHtml(r.barcode)}</p>` : "") +
         `<p class="text-slate-500">The full India Post replies are saved on the server for the report to India Post.</p>`;
