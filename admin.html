@@ -2332,6 +2332,13 @@ var qrcode = function() {
         <button type="button" onclick="refreshAll()" class="bg-white/10 active:bg-white/20 text-xs font-bold px-3 py-2 rounded-xl">↻ Refresh</button>
       </div>
     </header>
+    <!-- Shown when orders could not be loaded: the lists below are the last ones we have -->
+    <div id="connBar" class="hidden sticky px-3 pt-3" style="top:56px;z-index:25" role="alert">
+      <div class="bg-rose-600 text-white rounded-2xl shadow-md p-3 flex items-center gap-3">
+        <div class="flex-1 min-w-0"><b id="connBarT" class="block text-sm"></b><span id="connBarS" class="block text-[11px] font-bold"></span></div>
+        <button type="button" id="connBarBtn" onclick="connFix()" class="bg-white text-rose-600 font-extrabold py-2.5 px-3 rounded-xl text-xs whitespace-nowrap"></button>
+      </div>
+    </div>
     <!-- New order banner -->
     <div id="newOrderBanner" class="hidden fixed inset-x-0 top-0 z-50 p-3">
       <div class="max-w-3xl mx-auto bg-emerald-600 text-white rounded-2xl shadow-2xl p-4 space-y-3 animate-bounce" style="animation-iteration-count:3">
@@ -2631,7 +2638,7 @@ var qrcode = function() {
         <button type="button" onclick="goTab('reports')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">📊</span><span class="flex-1"><b class="block text-sm text-[#0f766e]">Reports</b><span class="text-[11px] text-slate-500">Sales chart, top sellers, accounts, stock</span></span><span>›</span></button>
         <button type="button" onclick="goTab('customers')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">👥</span><span class="flex-1"><b class="block text-sm">Customers</b><span class="text-[11px] text-slate-500">Customer list, logins, call or WhatsApp</span></span><span>›</span></button>
         <button type="button" onclick="goTab('indiapost')" class="owner-only w-full flex items-center gap-3 p-4 text-left bg-orange-50/60"><span class="text-xl">📮</span><span class="flex-1"><b class="block text-sm">India Post</b><span class="text-[11px] text-slate-500">Book parcel • print label • track</span></span><span>›</span></button>
-        <button type="button" onclick="location.href='whatsapp.html'" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">💬</span><span class="flex-1"><b class="block text-sm">WhatsApp Leads</b><span class="text-[11px] text-slate-500">Follow-ups, AI drafts, restock list, weekly report</span></span><span>›</span></button>
+        <button type="button" onclick="openWhatsApp()" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">💬</span><span class="flex-1"><b class="block text-sm">WhatsApp Leads</b><span class="text-[11px] text-slate-500">Follow-ups, AI drafts, restock list, weekly report</span></span><span>›</span></button>
         <button type="button" onclick="goTab('returns')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🔁</span><span class="flex-1"><b class="block text-sm">Returns & Exchanges <span id="retCount" class="text-rose-600"></span></b><span class="text-[11px] text-slate-500">Approve, receive parcel, refund or send new size</span></span><span>›</span></button>
         <button type="button" onclick="goTab('leftpay')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🕒</span><span class="flex-1"><b class="block text-sm">Left without paying <span id="leftPayCount" class="text-slate-400"></span></b><span class="text-[11px] text-slate-500">Customers who chose Pay Online but did not pay</span></span><span class="text-slate-300">›</span></button>
         <button type="button" onclick="goTab('alerts')" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🔔</span><span class="flex-1"><b class="block text-sm">Order Alerts</b><span class="text-[11px] text-slate-500">Ringtone + phone notification for new orders</span></span><span>›</span></button>
@@ -2958,7 +2965,7 @@ var qrcode = function() {
           <button type="button" onclick="addNextSame()" class="w-full bg-[#ff5722] text-white font-extrabold py-3 rounded-xl text-sm">＋ Add next (same details)</button>
           <p class="text-[10px] text-slate-500 -mt-1">Keeps brand, category, price, sizes, stock and weight. Add a new name and photos.</p>
           <button type="button" onclick="closeSavedSheet();startFresh()" class="w-full bg-white border border-slate-300 text-[#1b1f4b] font-extrabold py-2.5 rounded-xl text-sm">Start fresh</button>
-          <button type="button" onclick="closeSavedSheet();setCatalogMode('list')" class="w-full bg-white border border-slate-300 text-[#1b1f4b] font-bold py-2.5 rounded-xl text-sm">📦 Go to stock list</button>
+          <button type="button" onclick="closeSavedSheet();startFresh();setCatalogMode('list')" class="w-full bg-white border border-slate-300 text-[#1b1f4b] font-bold py-2.5 rounded-xl text-sm">📦 Go to stock list</button>
         </div>
       </div>
 
@@ -3543,7 +3550,7 @@ var qrcode = function() {
       <button type="button" onclick="goTab('orders')" id="bOrders" data-key="O" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
         <span class="text-xl leading-none">📦</span><span class="text-[11px] font-bold mt-0.5">Orders</span><span id="navOrdBadge" class="hidden absolute top-0 right-[22%] bg-[#ff5722] text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1 rounded-full leading-[18px] text-center"></span>
       </button>
-      <button type="button" onclick="location.href='whatsapp.html'" id="bWhatsApp" data-key="W" class="owner-only relative flex-1 flex flex-col items-center py-1 text-slate-500">
+      <button type="button" onclick="openWhatsApp()" id="bWhatsApp" data-key="W" class="owner-only relative flex-1 flex flex-col items-center py-1 text-slate-500">
         <span class="text-xl leading-none">💬</span><span class="text-[11px] font-bold mt-0.5">WhatsApp</span><span id="navWaBadge" class="hidden absolute top-0 right-[22%] bg-[#ff5722] text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1 rounded-full leading-[18px] text-center"></span>
       </button>
       <button type="button" onclick="goTab('catalog')" id="bCatalog" data-key="S" class="relative flex-1 flex flex-col items-center py-1 text-slate-500">
@@ -3956,6 +3963,8 @@ var qrcode = function() {
 
     // ================= NEW ORDER ALERTS =================
     // An order "counts" when it needs action: COD / UPI as soon as placed, Online only after payment is received.
+    let orderSigs = {}; // status of every order as loaded last
+    function orderSig(o) { return [o.status, !!o.payment_verified, !!o.accepted_at].join("|"); }
     let alertSeen = null, alertNewId = "", alertRingTimer = null, alertAudio = null, alertTitle = document.title;
     function alertPrefs() { try { return Object.assign({ on: true, tone: "bell" }, JSON.parse(localStorage.getItem("sg_alert_prefs") || "{}")); } catch (e) { return { on: true, tone: "bell" }; } }
     function saveAlertPrefs() {
@@ -3984,13 +3993,25 @@ var qrcode = function() {
     async function pollNewOrders() {
       if (!sb || document.getElementById("adminApp").classList.contains("hidden")) return;
       if (isStaff() && myRole.orders === "off") return;
-      const { data, error } = await sb.from("sg_orders").select("id,created_at,payment_method,payment_verified,total_amount,city,status").order("created_at", { ascending: false }).limit(15);
-      if (error || !data) return;
+      const res = await sb.from("sg_orders").select("id,created_at,payment_method,payment_verified,total_amount,city,status,accepted_at").order("created_at", { ascending: false }).limit(50);
+      const problem = await connProblem(res), data = res.data;
+      if (problem) { if (++pollFails >= 2 || problem === "login" || navigator.onLine === false) setConn(problem); return; } // one lost request is not shown
+      pollFails = 0;
+      if (connState !== "ok" || !dataLoaded) await refreshAll();
+      if (!data) return;
       const ids = data.filter(isAlertOrder).map(function(o) { return o.id; });
       if (alertSeen === null) { alertSeen = new Set(ids); return; }
       const fresh = data.filter(function(o) { return isAlertOrder(o) && !alertSeen.has(o.id); });
       ids.forEach(function(i) { alertSeen.add(i); });
-      if (!fresh.length) return;
+      if (!fresh.length) {
+        // paid, cancelled by the customer, or changed on another phone: show it without tapping Refresh
+        const changed = data.filter(function(o) { return orderSigs[o.id] !== orderSig(o); });
+        if (!changed.length) return;
+        const gone = changed.filter(function(o) { const old = orders.find(function(x) { return x.id === o.id; }); return o.status === "Cancelled" && old && !isClosed(old); });
+        await refreshAll();
+        if (gone.length) toastMsg("✕ " + gone.map(function(o) { return o.id; }).join(", ") + " was cancelled");
+        return;
+      }
       const o = fresh[0];
       alertNewId = o.id;
       document.getElementById("newOrderText").textContent = (fresh.length > 1 ? fresh.length + " new orders • " : "") + o.id + " • ₹" + Math.round(Number(o.total_amount) || 0) + " • " + (o.payment_method === "ONLINE" ? "Paid online" : o.payment_method) + (o.city ? " • " + o.city : "");
@@ -4107,7 +4128,7 @@ var qrcode = function() {
     const hideBox = function(id) { return function() { document.getElementById(id).classList.add("hidden"); }; };
     const navLayers = [
       { id: "ipSheet", close: function() { ipCloseSheet(); } },
-      { id: "savedSheet", close: function() { closeSavedSheet(); setCatalogMode("list"); } },
+      { id: "savedSheet", close: function() { closeSavedSheet(); startFresh(); setCatalogMode("list"); } },
       { id: "singleEditModal", close: function() { closeSingleEditModal(); } },
       { id: "retBig", close: hideBox("retBig") }, { id: "acceptSheet", close: hideBox("acceptSheet") },
       { id: "rejectSheet", close: hideBox("rejectSheet") }, { id: "retRejSheet", close: hideBox("retRejSheet") }, { id: "rnSheet", close: function() { rnClose(); } },
@@ -4694,10 +4715,9 @@ var qrcode = function() {
       if (!/^[A-Z]{2}\d{9}IN$/.test(v)) return alert("⚠️ Barcode looks wrong: " + v + "\nIt has 2 letters, 9 numbers and IN. Example: CX501386292IN");
       const dimErr = ipDimError();
       if (dimErr) return alert("⚠️ Step 1: " + dimErr);
-      const tmp = document.createElement("input"); tmp.id = "trk-" + ipSh.id; tmp.value = v; tmp.style.display = "none";
-      document.body.appendChild(tmp);
-      try { await saveTracking(ipSh.id); } finally { tmp.remove(); }
-      if (!ipDemo) { try { await sb.from("sg_orders").update({ total_weight_g: ipSh.weight, dim_l: ipSh.l, dim_b: ipSh.b, dim_h: ipSh.h }).eq("id", ipSh.id); } catch (e) {} }
+      if (ipDemo) return alert("🧪 This is only practice. With a real order it now becomes Shipped.");
+      if (!(await saveTracking(ipSh.id, v))) return; // not saved: the box stays open with the barcode
+      try { await sb.from("sg_orders").update({ total_weight_g: ipSh.weight, dim_l: ipSh.l, dim_b: ipSh.b, dim_h: ipSh.h }).eq("id", ipSh.id); } catch (e) {}
       ipCloseSheet();
       renderIndiaPost();
     }
@@ -4910,6 +4930,7 @@ var qrcode = function() {
       [["sLogo", "sLogoPrev"], ["sUpiQr", "sUpiQrPrev"]].forEach(function(p) { document.getElementById(p[1]).classList.toggle("hidden", !document.getElementById(p[0]).value); });
     }
     function fieldsSaved(box) { document.querySelectorAll(FORM_FIELDS).forEach(function(el) { if (el.closest(box)) el._saved = fieldVal(el); }); }
+    function boxesSaved(ids) { ids.forEach(function(id) { const el = document.getElementById(id); el._saved = fieldVal(el); }); }
     // Draw a list again and keep the text typed in its boxes (e.g. a parcel barcode)
     function keepTyped(box, draw) {
       const old = Array.from(box.querySelectorAll("input[id]")).filter(function(i) { return i.type !== "checkbox" && i.value !== i.defaultValue; }).map(function(i) { return { id: i.id, v: i.value }; });
@@ -4921,6 +4942,7 @@ var qrcode = function() {
 
     // ----- Website page: unsaved changes -----
     let designLoaded = null; // the form as it was when loaded from the server
+    let designBase = null, designServer = null; // the same, part by part: as the form shows it, and as the server has it
     function designSnap() {
       return JSON.stringify([heroBanners, homeCategories, topBrands, offerCards].concat(
         Array.from(document.querySelectorAll("#tabDesign input[id]:not([type=file]), #tabDesign select[id], #tabDesign textarea[id]")).map(fieldVal)));
@@ -4931,8 +4953,9 @@ var qrcode = function() {
       heroBanners = copy(settingsData.hero_banners_json, DEFAULT_BANNERS);
       homeCategories = copy(settingsData.home_categories_json, DEFAULT_CATEGORIES);
       topBrands = copy(settingsData.top_brands_json, DEFAULT_BRANDS);
-      designLoaded = designSnap();
+      designMark(settingsData);
     }
+    function designMark(server) { designLoaded = designSnap(); designBase = designParts(); designServer = JSON.parse(JSON.stringify(server)); }
     async function askSaveDesign(part) {
       const yes = await askSheet("You changed the website page but did not save it.", { title: "Save website changes?", ok: "💾 Save", no: "Do not save" });
       if (yes === null) return openDesign(part);
@@ -4941,16 +4964,45 @@ var qrcode = function() {
       toastMsg("Changes removed. The website is as before");
     }
 
+    // ----- Is the list on the screen fresh? "ok", "offline", "login" (login ended) or "error" -----
+    let connState = "ok", dataLoaded = false, pollFails = 0;
+    const CONN_TEXT = {
+      offline: ["No internet", "You see the last loaded list. New orders do not show now.", "Try again", "🔴 NO INTERNET"],
+      login: ["Your login ended", "Orders are safe. Log in again to see new orders.", "Log in again", "🔴 LOG IN AGAIN"],
+      error: ["Could not load new data", "Orders are safe. You see the last loaded list.", "Try again", "🔴 NOT LOADED"]
+    };
+    function setConn(state) {
+      connState = state;
+      const t = CONN_TEXT[state], badge = document.getElementById("connStatusBadge");
+      badge.textContent = t ? t[3] : "🟢 LIVE";
+      badge.className = "text-[10px] font-bold px-2.5 py-0.5 rounded-full " + (t ? "bg-rose-600 text-white" : "bg-emerald-500/20 text-emerald-300");
+      document.getElementById("connBar").classList.toggle("hidden", !t);
+      if (!t) return;
+      document.getElementById("connBarT").textContent = t[0];
+      document.getElementById("connBarS").textContent = dataLoaded || state === "login" ? t[1] : "Nothing is loaded yet. Your orders are safe.";
+      document.getElementById("connBarBtn").textContent = t[2];
+    }
+    // res: the answer of the server. Without a login the server answers with an empty list and no error, so the login is checked too.
+    async function connProblem(res) {
+      if (navigator.onLine === false) return "offline";
+      let s = null;
+      try { s = await sb.auth.getSession(); } catch (e) {}
+      if (!(s && s.data && s.data.session)) return s && s.error && /fetch|network/i.test(s.error.name + s.error.message) ? "offline" : "login";
+      if (!res.error) return "";
+      if (res.status === 401 || /JWT/i.test(res.error.message || "")) return "login";
+      return res.status ? "error" : "offline";
+    }
+    function connFix() {
+      if (connState !== "login") return refreshAll();
+      showMfaStep(false); showAdminApp(false);
+      document.getElementById("loginMsg").textContent = "Your login ended. Please log in again.";
+    }
+    window.addEventListener("offline", function() { setConn("offline"); });
+    window.addEventListener("online", function() { if (sb && !document.getElementById("adminApp").classList.contains("hidden")) refreshAll(); });
+
     async function refreshAll() {
-      const badge = document.getElementById("connStatusBadge");
-      if (!sb) {
-        badge.textContent = "⚠️ OFFLINE MODE";
-        renderDashboard();
-        renderOrders();
-        renderCatalog();
-        renderHomeCmsEditors();
-        return;
-      }
+      const redraw = function() { renderDashboard(); renderOrders(); renderCatalog(); renderHomeCmsEditors(); };
+      if (!sb || navigator.onLine === false) { setConn("offline"); return redraw(); }
       try {
         const [oRes, pRes, sRes, aRes] = await Promise.all([
           sb.from("sg_orders").select("*").order("created_at", { ascending: false }),
@@ -4959,16 +5011,16 @@ var qrcode = function() {
           sb.from("sg_admin_settings").select("*").eq("id", 1).maybeSingle()
         ]);
         const adminSet = (aRes && aRes.data) || {};
-        if (oRes.error || pRes.error) {
-          badge.textContent = "⚠️ Could not load data • Login again";
-          badge.className = "text-[10px] bg-amber-500/20 text-amber-200 font-bold px-2.5 py-0.5 rounded-full";
-        } else {
-          badge.textContent = "🟢 LIVE";
-          badge.className = "text-[10px] bg-emerald-500/20 text-emerald-300 font-bold px-2.5 py-0.5 rounded-full";
-        }
+        const problem = await connProblem(oRes.error ? oRes : pRes);
+        if (problem) { setConn(problem); return redraw(); } // keep the orders and products we already have
+        dataLoaded = true; pollFails = 0; stockSaved = {};
+        setConn("ok");
         const allOrd = oRes.data || [];
         orders = allOrd.filter(function(o) { return !isUnpaidOnline(o); });
         leftUnpaid = allOrd.filter(isUnpaidOnline);
+        orderSigs = {};
+        allOrd.forEach(function(o) { orderSigs[o.id] = orderSig(o); });
+        if (alertSeen === null) alertSeen = new Set(allOrd.filter(isAlertOrder).map(function(o) { return o.id; }));
         renderLeftUnpaid();
         products = pRes.data || [];
         if (sRes.data) {
@@ -5056,7 +5108,7 @@ var qrcode = function() {
 
     // Change stock of one size (idx) or of a product without sizes (idx = -1). Saves at once.
     // Taps are saved one after the other on the newest stock, so a sale in between is not written over.
-    let stockQueue = Promise.resolve(), stockWaiting = 0;
+    let stockQueue = Promise.resolve(), stockWaiting = 0, stockSaved = {}; // stockSaved: what the server has, until the next refresh
     function setStockQuick(pid, idx, value) {
       if (!sb) return;
       const p = products.find(function(x) { return String(x.id) === String(pid); });
@@ -5065,6 +5117,7 @@ var qrcode = function() {
       if (idx >= 0 && !vars[idx]) return;
       const step = qty - Number((idx >= 0 ? vars[idx].stock : p.stock) || 0); // +1 or -1 = the buttons
       const k = idx >= 0 ? rowKeys(vars)[idx] : "";
+      if (!stockSaved[pid]) stockSaved[pid] = { variants_json: p.variants_json, stock: p.stock };
       if (idx >= 0) { vars[idx].stock = qty; p.variants_json = JSON.stringify(vars); p.stock = sumStock(vars); } else p.stock = qty;
       renderCatalog();
       const next = function(old) { return Math.abs(step) === 1 ? Math.max(0, Number(old || 0) + step) : qty; };
@@ -5077,8 +5130,12 @@ var qrcode = function() {
           return { variants_json: JSON.stringify(now), stock: sumStock(now) };
         });
         stockWaiting--;
-        if (res.error) { await refreshAll(); return alert("Stock not saved: " + res.error.message); }
         const cur = products.find(function(x) { return String(x.id) === String(pid); });
+        if (res.error) {
+          if (cur && stockSaved[pid]) Object.assign(cur, stockSaved[pid]);
+          await refreshAll(); return alert("Stock not saved: " + res.error.message);
+        }
+        if (stockSaved[pid]) Object.assign(stockSaved[pid], res.saved);
         if (!stockWaiting) { if (cur) Object.assign(cur, res.saved); renderCatalog(); renderDashboard(); }
         const flash = document.getElementById("saved-" + pid);
         if (flash) { flash.textContent = "✓ Saved"; setTimeout(function() { flash.textContent = ""; }, 1500); }
@@ -5126,6 +5183,13 @@ var qrcode = function() {
       }
 
       const idsArr = Array.from(selectedProductIds);
+      const picked = products.filter(function(p) { return selectedProductIds.has(String(p.id)); });
+      const olds = picked.map(function(p) { return Number(p.price || 0); }), lo = Math.min.apply(null, olds), hi = Math.max.apply(null, olds);
+      const what = [newPriceRaw !== "" ? "Sale price: ₹" + newPrice + " for every size (now ₹" + lo + (hi > lo ? " to ₹" + hi : "") + ")" : "", newStockRaw !== "" ? "Stock: " + newStock + " for every size" : "",
+        newCat ? "Category: " + newCat : "", newBrand ? "Brand: " + newBrand : ""].filter(Boolean);
+      const names = picked.map(function(p) { return "• " + p.name; });
+      if (!await askSheet(what.join("\n") + "\n\n" + names.slice(0, 6).join("\n") + (names.length > 6 ? "\n…and " + (names.length - 6) + " more" : ""),
+        { title: "Change " + idsArr.length + " product" + (idsArr.length === 1 ? "" : "s") + "?", ok: "Yes, change", no: "Back", danger: true })) return;
       for (const pid of idsArr) {
         // price and stock go to every size: the website uses the size rows
         const { error } = await saveFresh(pid, function(row) {
@@ -5510,6 +5574,17 @@ var qrcode = function() {
         const rowPrices = editVariants.map(function(v) { return sizePrice(v, "price"); });
         if (rowPrices.indexOf(price) === -1 && Math.min.apply(null, rowPrices) > 0) price = Math.min.apply(null, rowPrices);
       }
+      if (!(price > 0) || editVariants.some(function(v) { return !(Number(v.price) > 0); })) return alert("⚠️ Every sale price must be above 0. Please check the prices.");
+      let mrp = Number(document.getElementById("mMrp").value) || 0;
+      if (mrp < 0 || editVariants.some(function(v) { return Number(v.mrp) < 0; })) return alert("⚠️ MRP can not be below 0.");
+      if (!mrp) {
+        if (!await askSheet("The MRP box is empty.\nThe website will show only the sale price ₹" + price + ", without a cut price.", { title: "Save without MRP?", ok: "Save without MRP", no: "Back" })) return;
+        mrp = price;
+        editVariants.forEach(function(v) { v.mrp = sizePrice(v, "price"); });
+      } else {
+        const low = editVariants.find(function(v) { return Number(v.mrp) > 0 && Number(v.mrp) < sizePrice(v, "price"); });
+        if ((low || mrp < price) && !await askSheet("MRP ₹" + (low ? low.mrp : mrp) + " is lower than the sale price ₹" + (low ? sizePrice(low, "price") + " (" + (low.color ? low.color + " / " : "") + low.size + ")" : price) + ".\n\nSave anyway?", { title: "Check the MRP", ok: "Save anyway", no: "Back", danger: true })) return;
+      }
       const typedStock = finalStock, stockTyped = Number(stockVal) !== Number(document.getElementById("mEditStock").value);
       const { error } = await saveFresh(pid, function(row) {
         if (editVariants.length) {
@@ -5523,7 +5598,7 @@ var qrcode = function() {
         brand: document.getElementById("mBrand").value.trim() || "Sagar",
         category: document.getElementById("mCat").value,
         price: price,
-        mrp: Number(document.getElementById("mMrp").value) || price + 200,
+        mrp: mrp,
         sizes: document.getElementById("mSizes").value.trim() || "M, L, XL",
         stock: finalStock,
         measurements: document.getElementById("mMeasures").value.trim(),
@@ -5628,6 +5703,7 @@ var qrcode = function() {
       renderSizeChips();
       renderPhotoGroups();
       setAddMode(addMode === "copy" ? "quick" : addMode);
+      if (addSaved) startFresh(); else if (addStart === null) addMark();
     }
 
     function renderTplChips() {
@@ -6113,6 +6189,32 @@ var qrcode = function() {
       toastMsg("⧉ Copied. Add a new name, photos and stock.");
     }
 
+    // ----- New product: typed but not saved yet? -----
+    let addId = "";        // id of the product in the form: a second tap on Save can not make a second product
+    let addSaved = false;  // the form still shows a product that is already saved
+    let addStart = null;   // the form as it was when it was last empty
+    function addSnap() {
+      return JSON.stringify(["pName", "pPrice", "pMrp", "pMeasures", "pDesc", "pVideo", "pImg", "vColors", "vSizes"].map(function(id) { return document.getElementById(id).value.trim(); })
+        .concat(Object.keys(colorPhotosMap).map(function(c) { return (colorPhotosMap[c] || []).filter(Boolean).join(); }).filter(Boolean)));
+    }
+    function addMark() { addId = ""; addSaved = false; addStart = addSnap(); }
+    function addDirty() { return !addSaved && (Object.keys(photoBusy).some(function(c) { return photoBusy[c] > 0; }) || (addStart !== null && addSnap() !== addStart)); }
+    function unsavedNames() {
+      return [addDirty() ? "New product" : "", !document.getElementById("singleEditModal").classList.contains("hidden") && editSnap() !== editStart ? "Product changes" : "",
+        designDirty() ? "Website page" : "", typedFields().length ? "Settings" : ""].filter(Boolean);
+    }
+    let leaveOk = false;
+    async function openWhatsApp() {
+      const n = unsavedNames();
+      if (n.length && !await askSheet("Not saved yet: " + n.join(", ") + ".\nIf you open WhatsApp now, it will be lost.", { title: "Leave without saving?", ok: "Leave, do not save", no: "Stay here", danger: true })) return;
+      leaveOk = true; location.href = "whatsapp.html";
+    }
+    window.addEventListener("pageshow", function() { leaveOk = false; });
+    window.addEventListener("beforeunload", function(e) {
+      if (leaveOk || document.getElementById("adminApp").classList.contains("hidden") || !unsavedNames().length) return;
+      e.preventDefault(); e.returnValue = "";
+    });
+
     function startFresh(keepMode) {
       document.getElementById("pName").value = "";
       document.getElementById("pName").placeholder = "e.g. Slim Fit Check Shirt";
@@ -6137,6 +6239,7 @@ var qrcode = function() {
       Object.keys(photoStatText).forEach(function(k) { delete photoStatText[k]; });
       renderSizeChips(); renderPhotoGroups(); renderVariantsEditor();
       if (!keepMode && addMode === "copy") setAddMode("quick");
+      addMark();
     }
     function clearCreateForm() { startFresh(); }
 
@@ -6151,6 +6254,7 @@ var qrcode = function() {
       Object.keys(photoStatText).forEach(function(k) { delete photoStatText[k]; });
       draftVariants.forEach(function(v) { v.sku = ""; });
       renderPhotoGroups(); renderVariantsEditor();
+      addMark();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
     function closeSavedSheet() { document.getElementById("savedSheet").classList.add("hidden"); }
@@ -6165,7 +6269,7 @@ var qrcode = function() {
     let savingProduct = false;
     async function createNewProduct() {
       if (!sb) return alert("Supabase connection unavailable!");
-      if (savingProduct) return;
+      if (savingProduct || addSaved) return;
       const name = document.getElementById("pName").value.trim();
       if (!name) { document.getElementById("pName").focus(); return alert("Please enter the product name."); }
       const groups = photoGroups();
@@ -6173,13 +6277,14 @@ var qrcode = function() {
       const basePrice = Number(document.getElementById("pPrice").value) || (draftVariants[0] && Number(draftVariants[0].price)) || 0;
       if (!basePrice) { document.getElementById("pPrice").focus(); return alert("Please enter the sale price."); }
       if (!draftVariants.length) return alert("Please tap at least one size in Step 3.");
+      if (basePrice < 0 || Number(document.getElementById("pMrp").value) < 0 || draftVariants.some(function(v) { return Number(v.price) < 0 || Number(v.mrp) < 0; })) return alert("⚠️ A price can not be below 0. Please check the prices.");
       const mrpTyped = Number(document.getElementById("pMrp").value) > 0;
       const lowMrp = draftVariants.find(function(v) { return (mrpTyped || v._m) && Number(v.mrp) > 0 && Number(v.mrp) < (Number(v.price) || basePrice); });
       if (lowMrp && !await askSheet("MRP ₹" + lowMrp.mrp + " is lower than the sale price ₹" + (Number(lowMrp.price) || basePrice) + " (" + (lowMrp.color ? lowMrp.color + " / " : "") + lowMrp.size + ").\n\nSave anyway?", { title: "Check the MRP", ok: "Save anyway", no: "Back" })) return;
       const firstImg = document.getElementById("pImg").value.trim();
       if (!firstImg && !await askSheet("No photo added. Save without a photo?")) return;
       const cat = document.getElementById("pCat").value === "__new" ? "" : document.getElementById("pCat").value;
-      const id = "SG" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
+      const id = addId = addId || "SG" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
       const tag = id.slice(-3);
       const vars = draftVariants.map(function(v, i) {
         const imgs = (colorPhotosMap[v.color] || []).filter(Boolean);
@@ -6216,7 +6321,12 @@ var qrcode = function() {
       const btn = document.getElementById("publishBtn"); btn.disabled = true; btn.textContent = "⏳ Saving…";
       try {
         const { error } = await sb.from("sg_products").insert([payload]);
+        if (error && error.code === "23505") { // the first tap was saved, only its answer was lost
+          startFresh(); setCatalogMode("list"); await refreshAll();
+          return alert("✅ " + name + " was already saved the first time. Check it in the stock list.");
+        }
         if (error) return alert("Supabase Error: " + error.message);
+        addSaved = true;
         if (brand) localStorage.setItem("sg_last_brand", brand);
         if (cat) localStorage.setItem("sg_last_cat", cat);
         bmLearn(payload, document.getElementById("vSizes").value);
@@ -6262,7 +6372,7 @@ var qrcode = function() {
       const show = deskCatalog(list); // laptop: table on the left, only the picked product here
 
       if (!list.length) {
-        box.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-xs text-slate-400">No products found.</div>`;
+        box.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-xs text-slate-400">${dataLoaded ? "No products found." : "Products are not loaded yet."}</div>`;
         return;
       }
 
@@ -6598,34 +6708,43 @@ var qrcode = function() {
       const f = e.target.files[0]; if (!f) return; e.target.value = "";
       try { setPromoImg(await uploadImageToSupabaseStorage(f, "promo", 1000)); } catch (err) { alert("Upload error: " + err.message); }
     }
-    function collectDesign() {
+    const DESIGN_NAMES = { hero_banners_json: "Banners", home_categories_json: "Categories", top_brands_json: "Brands", banner_text_kn: "Top strip text", store_name: "Shop name",
+      seo: "Google Search", offers: "Offer cards", tagline: "Small line", address: "Address line", trust_show: "Trust row", trust: "Trust row", promo: "Promo card" };
+    // Every part of the website page as typed now. "design" parts are kept inside design_json.
+    function designParts() {
       const trust = []; for (let i = 0; i < 4; i++) trust.push({ title: dsVal("dsTrustT" + i), sub: dsVal("dsTrustS" + i) });
-      return Object.assign({}, (settingsData && settingsData.design_json) || {}, { seo: { title: dsVal("seoTitle"), description: dsVal("seoDesc"), keywords: dsVal("seoKeys") }, offers: offerCards.filter(function(o) { return o.title || o.img; }), tagline: dsVal("dsTagline"), address: dsVal("dsAddress"), trust_show: document.getElementById("dsTrustOn").checked, trust: trust,
-        promo: { show: document.getElementById("dsPromoOn").checked, small: dsVal("dsPromoSmall"), title: dsVal("dsPromoTitle"), sub: dsVal("dsPromoSub"), btn: dsVal("dsPromoBtn"),
-          img: dsVal("dsPromoImg"), linkType: document.getElementById("dsPromoType").value, linkValue: dsVal("dsPromoVal") } });
+      return JSON.parse(JSON.stringify({
+        main: { hero_banners_json: heroBanners, home_categories_json: homeCategories, top_brands_json: topBrands, banner_text_kn: dsVal("dsStrip") || null, store_name: dsVal("dsName") },
+        design: { seo: { title: dsVal("seoTitle"), description: dsVal("seoDesc"), keywords: dsVal("seoKeys") }, offers: offerCards.filter(function(o) { return o.title || o.img; }), tagline: dsVal("dsTagline"), address: dsVal("dsAddress"), trust_show: document.getElementById("dsTrustOn").checked, trust: trust,
+          promo: { show: document.getElementById("dsPromoOn").checked, small: dsVal("dsPromoSmall"), title: dsVal("dsPromoTitle"), sub: dsVal("dsPromoSub"), btn: dsVal("dsPromoBtn"),
+            img: dsVal("dsPromoImg"), linkType: document.getElementById("dsPromoType").value, linkValue: dsVal("dsPromoVal") } }
+      }));
     }
 
+    // Saves only the parts changed on this screen, on top of the newest settings,
+    // so an offer or banner changed on another phone or laptop is not written over.
     async function saveHomeDesignCMS() {
       if (!sb) return alert("Supabase connection unavailable!");
-      const payload = {
-        hero_banners_json: heroBanners,
-        home_categories_json: homeCategories,
-        top_brands_json: topBrands,
-        banner_text_kn: dsVal("dsStrip") || null,
-        design_json: collectDesign()
-      };
-      if (dsVal("dsName")) payload.store_name = dsVal("dsName");
-      let { data: savedRows, error } = await sb.from("sg_settings").update(payload).eq("id", 1).select("id");
-      let noCol = false;
-      if (error && /design_json/.test(error.message || "")) {
-        noCol = true; delete payload.design_json;
-        error = (await sb.from("sg_settings").update(payload).eq("id", 1)).error;
-      }
+      if (!designBase) return alert("⚠️ The website page is not loaded yet. Tap Refresh, then try again.");
+      const same = function(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); };
+      const now = designParts();
+      const changedIn = function(g) { return Object.keys(now[g]).filter(function(k) { return !same(now[g][k], designBase[g][k]); }); };
+      const main = changedIn("main").filter(function(k) { return k !== "store_name" || now.main.store_name; }), design = changedIn("design");
+      if (!main.length && !design.length) { designLoaded = null; await refreshAll(); return alert("✅ Already saved. Nothing was changed."); }
+      const { data: fresh, error: readErr } = await sb.from("sg_settings").select("*").eq("id", 1).single();
+      if (readErr || !fresh) return alert("❌ Not saved: " + (readErr ? readErr.message : "could not read the settings") + "\nPlease try again.");
+      const freshD = fresh.design_json || {}, oldD = designServer.design_json || {};
+      const both = main.filter(function(k) { return !same(fresh[k], designServer[k]); }).concat(design.filter(function(k) { return !same(freshD[k], oldD[k]); }));
+      if (both.length && !await askSheet(Array.from(new Set(both.map(function(k) { return DESIGN_NAMES[k]; }))).join(", ") + " was also changed on another phone or laptop.\n\nSave what is on this screen?", { title: "Changed on another device", ok: "Save this screen", no: "Back", danger: true })) return;
+      const payload = {};
+      main.forEach(function(k) { payload[k] = now.main[k]; });
+      if (design.length) { payload.design_json = Object.assign({}, freshD); design.forEach(function(k) { payload.design_json[k] = now.design[k]; }); }
+      const { data: savedRows, error } = await sb.from("sg_settings").update(payload).eq("id", 1).select("id");
       if (error) return alert("Error: " + error.message);
-      if (!noCol && (!savedRows || !savedRows.length)) return alert("❌ Not saved. Please log out of the admin and log in again, then try once more.");
-      designLoaded = null;
+      if (!savedRows || !savedRows.length) return alert("❌ Not saved. Please log out of the admin and log in again, then try once more.");
+      designMark(Object.assign({}, fresh, payload));
       await refreshAll();
-      alert(noCol ? "✅ Banners, categories, strip and name saved.\n⚠️ Tagline, address, trust row and promo need design.sql run once in Supabase." : "✅ Website home page updated!");
+      alert("✅ Website home page updated!");
     }
 
     function dayKey(d) {
@@ -6842,8 +6961,8 @@ var qrcode = function() {
       const anyTodo = todo.some(function(t) { return t.n > 0; });
       const waitingN = newOnes.length + needPayCheck.length;
       homeNewFilter = newOnes.length ? "New" : (needPayCheck.length ? "Pending Payment" : (toShip.length ? "ToShip" : "All"));
-      document.getElementById("homeNewN").textContent = waitingN;
-      document.getElementById("homeNewSub").textContent = waitingN ? [newOnes.length ? newOnes.length + " to accept" : "", needPayCheck.length ? needPayCheck.length + " payment to check" : ""].filter(Boolean).join(" • ") + " ›" : (toShip.length ? "No new orders • " + toShip.length + " to pack & ship ›" : "All done. Tap to see orders ›");
+      document.getElementById("homeNewN").textContent = dataLoaded ? waitingN : "–";
+      document.getElementById("homeNewSub").textContent = !dataLoaded ? "Orders are not loaded yet" : waitingN ? [newOnes.length ? newOnes.length + " to accept" : "", needPayCheck.length ? needPayCheck.length + " payment to check" : ""].filter(Boolean).join(" • ") + " ›" : (toShip.length ? "No new orders • " + toShip.length + " to pack & ship ›" : "All done. Tap to see orders ›");
       const t0 = new Date(); t0.setHours(0, 0, 0, 0);
       const todayAll = orders.filter(function(o) { return o.created_at && new Date(o.created_at) >= t0; });
       const todaySales = todayAll.filter(isRealSale);
@@ -6908,7 +7027,7 @@ var qrcode = function() {
       // Recent orders
       const rec = document.getElementById("homeRecentOrders");
       if (!orders.length) {
-        rec.innerHTML = `<p class="text-slate-400">No orders yet.</p>`;
+        rec.innerHTML = `<p class="text-slate-400">${dataLoaded ? "No orders yet." : "Orders are not loaded yet."}</p>`;
         return;
       }
       rec.innerHTML = orders.slice(0, 3).map(function(o) {
@@ -7075,6 +7194,7 @@ var qrcode = function() {
     async function loadReturns() {
       if (!sb || isStaff()) return;
       const { data, error } = await sb.from("sg_returns").select("*").order("created_at", { ascending: false }).limit(300);
+      if (error && returnsReady) return; // keep the list we have
       returnsReady = !error; returnsList = error ? [] : (data || []);
       const how = Array.from(document.querySelectorAll("#retList select[id]")).map(function(x) { return [x.id, x.value]; });
       keepTyped(document.getElementById("retList"), renderReturns);
@@ -7351,7 +7471,7 @@ var qrcode = function() {
       const btn = v("rtSave"); btn.disabled = true; btn.textContent = "⏳ Saving…";
       const ok = await patchDesign({ returns: { ret_on: v("rtRet").checked, ret_days: Number(v("rtRetDays").value), exc_on: v("rtExc").checked, exc_days: Number(v("rtExcDays").value), address: v("rtAddr").value.trim() || RET_ADDRESS } });
       btn.disabled = false; btn.textContent = "Save";
-      if (ok) { setReturnsUi(); toastMsg("✅ Saved. It is changed on the website"); }
+      if (ok) { setReturnsUi(); boxesSaved(["rtRet", "rtRetDays", "rtExc", "rtExcDays", "rtAddr"]); toastMsg("✅ Saved. It is changed on the website"); }
     }
     function isExchangeOnly(id) { const c = designNow().exchange_only; return Array.isArray(c) && c.map(String).indexOf(String(id)) !== -1; }
     async function toggleExchangeOnly(id) {
@@ -7634,7 +7754,7 @@ var qrcode = function() {
       const box = document.getElementById("ordersContainer");
       const show = deskOrders(list); // laptop: table on the left, only the picked order here
       if (!list.length) {
-        box.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-xs text-slate-400">No orders here.</div>`;
+        box.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-xs text-slate-400">${dataLoaded ? "No orders here." : "Orders are not loaded yet."}</div>`;
         return;
       }
       const html = show.map(function(o) {
@@ -8082,6 +8202,7 @@ var qrcode = function() {
         const sv = await sb.from("sg_settings").update({ logo_url: url }).eq("id", 1);
         if (sv.error) return alert("Logo uploaded but not saved: " + sv.error.message + ". Tap \"Save Store & CEPT Settings\".");
         if (settingsData) settingsData.logo_url = url;
+        boxesSaved(["sLogo"]);
         alert("✅ Logo saved. It now shows on the website.");
       } catch (err) { alert("Upload error: " + err.message); }
     }
@@ -8097,24 +8218,25 @@ var qrcode = function() {
         const sv = await sb.from("sg_settings").update({ upi_qr_url: url }).eq("id", 1);
         if (sv.error) return alert("QR uploaded but not saved: " + sv.error.message + ". Tap \"Save Store & CEPT Settings\".");
         if (settingsData) settingsData.upi_qr_url = url;
+        boxesSaved(["sUpiQr"]);
         alert("✅ QR saved. It now shows on the website.");
       } catch (err) { alert("Upload error: " + err.message); }
     }
 
-    async function saveTracking(id) {
-      if (!sb) return;
-      const trk = document.getElementById("trk-" + id).value.trim().toUpperCase();
-      if (trk.length < 5) {
-        return alert("⚠️ Please enter a valid India Post barcode (e.g., EB468827991IN)!");
-      }
+    // code: the barcode typed in the India Post box; without it the box on the order card is read. True when saved.
+    async function saveTracking(id, code) {
+      if (!sb) return false;
+      const trk = (code || document.getElementById("trk-" + id).value).trim().toUpperCase();
+      if (trk.length < 5) { alert("⚠️ Please enter a valid India Post barcode (e.g., EB468827991IN)!"); return false; }
       const order = orders.find(function(o) { return o.id === id; });
-      if (order && isClosed(order)) return alert("This order is cancelled.");
+      if (order && isClosed(order)) { alert("This order is cancelled."); return false; }
       if (order && order.payment_method !== "COD" && !order.payment_verified &&
-          !(await askSheet("Payment is not verified yet\nShip anyway?", { ok: "Ship anyway", danger: true }))) return;
+          !(await askSheet("Payment is not verified yet\nShip anyway?", { ok: "Ship anyway", danger: true }))) return false;
       // Manual India Post tracking entry only marks dispatch; it must not change stock.
-      if (!(await shipOrder(id, { tracking_id: trk, tracking_link: null, delivery_mode: "indiapost", delivery_name: null, delivery_phone: null }))) return;
+      if (!(await shipOrder(id, { tracking_id: trk, tracking_link: null, delivery_mode: "indiapost", delivery_name: null, delivery_phone: null }))) return false;
       await refreshAll();
       alert("✅ Tracking ID saved. Order marked as Shipped.");
+      return true;
     }
 
     function sendWaTracking(id) {
@@ -8428,7 +8550,7 @@ var qrcode = function() {
       if (error) return alert("❌ Could not save: " + error.message);
       if (!data || !data.length) return alert("❌ Not saved. Please log out of the admin and log in again, then try once more.");
       if (settingsData) settingsData.cod_fee = Number(data[0].cod_fee);
-      setCodFeeUi(Number(data[0].cod_fee));
+      setCodFeeUi(Number(data[0].cod_fee)); boxesSaved(["sCod"]);
       toastMsg(fee > 0 ? "✅ Saved. Cash on Delivery fee is now ₹" + fee : "✅ Saved. Cash on Delivery is now FREE");
     }
 
@@ -8549,37 +8671,36 @@ var qrcode = function() {
       const ok = await patchDesign({ bulk_offer: b });
       btn.disabled = false; btn.textContent = "Save offer";
       if (!ok) return;
-      setBulkOfferUi();
+      setBulkOfferUi(); boxesSaved(["boOn", "boMin", "boPct", "boScope"]);
       toastMsg(b.on ? "✅ Offer is ON: buy " + b.min + ", get extra " + b.pct + "% off" : "✅ Offer is OFF");
     }
 
     async function saveProfileSettings() {
       if (!sb) return alert("Supabase connection unavailable!");
-      const payload = {
-        id: 1,
-        store_name: document.getElementById("sName").value.trim(),
-        whatsapp_no: document.getElementById("sWa").value.trim(),
-        coupon_code: document.getElementById("sCouponCode").value.trim().toUpperCase(),
-        coupon_percent: Number(document.getElementById("sCouponPct").value) || 0,
-        upi_id: document.getElementById("sUpi").value.trim(),
-        upi_qr_url: document.getElementById("sUpiQr").value.trim() || null,
-        logo_url: document.getElementById("sLogo").value.trim() || null,
-        banner_text_kn: document.getElementById("sBannerKn").value.trim()
+      // Only the boxes changed here are saved, so a change made on another phone or laptop stays.
+      const pick = function(map) {
+        const out = {};
+        Object.keys(map).forEach(function(col) { const el = document.getElementById(map[col]); if (fieldVal(el) !== el._saved) out[col] = el.value.trim(); });
+        return out;
       };
+      if (document.getElementById("sName")._saved === undefined) return alert("⚠️ The settings are not loaded yet. Tap Refresh, then try again.");
+      const payload = pick({ store_name: "sName", whatsapp_no: "sWa", coupon_code: "sCouponCode", coupon_percent: "sCouponPct", upi_id: "sUpi", upi_qr_url: "sUpiQr", logo_url: "sLogo", banner_text_kn: "sBannerKn" });
+      if ("coupon_code" in payload) payload.coupon_code = payload.coupon_code.toUpperCase();
+      if ("coupon_percent" in payload) payload.coupon_percent = Number(payload.coupon_percent) || 0;
+      if ("upi_qr_url" in payload) payload.upi_qr_url = payload.upi_qr_url || null;
+      if ("logo_url" in payload) payload.logo_url = payload.logo_url || null;
       // India Post details are private and live in a separate admin-only table.
-      const postPayload = {
-        id: 1,
-        bulk_customer_id: document.getElementById("sBulkCustId").value.trim(),
-        contract_id: document.getElementById("sContractId").value.trim(),
-        article_type: document.getElementById("sArticleType").value,
-        pickup_office_id: document.getElementById("sOfficeId").value.trim(),
-        updated_at: new Date().toISOString()
-      };
-      const r1 = await sb.from("sg_settings").update(payload).eq("id", 1).select("id");
-      if (r1.error) return alert("Error: " + r1.error.message);
-      if (!r1.data || !r1.data.length) return alert("❌ Not saved. Please log out of the admin and log in again, then try once more.");
-      const r2 = await sb.from("sg_admin_settings").upsert([postPayload]);
-      if (r2.error) return alert("Error: " + r2.error.message);
+      const postPayload = pick({ bulk_customer_id: "sBulkCustId", contract_id: "sContractId", article_type: "sArticleType", pickup_office_id: "sOfficeId" });
+      if (!Object.keys(payload).length && !Object.keys(postPayload).length) return alert("✅ Already saved. Nothing was changed.");
+      if (Object.keys(payload).length) {
+        const r1 = await sb.from("sg_settings").update(payload).eq("id", 1).select("id");
+        if (r1.error) return alert("Error: " + r1.error.message);
+        if (!r1.data || !r1.data.length) return alert("❌ Not saved. Please log out of the admin and log in again, then try once more.");
+      }
+      if (Object.keys(postPayload).length) {
+        const r2 = await sb.from("sg_admin_settings").upsert([Object.assign({ id: 1, updated_at: new Date().toISOString() }, postPayload)]);
+        if (r2.error) return alert("Error: " + r2.error.message);
+      }
       fieldsSaved("#tabProfile");
       await refreshAll();
       alert("✅ Settings saved!");
