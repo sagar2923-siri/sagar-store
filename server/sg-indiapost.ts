@@ -113,20 +113,31 @@ Deno.serve(async (req) => {
     } finally { clearTimeout(t); }
   };
 
+  // India Post error replies may hold objects or arrays; make them readable.
+  const errText = (j: any, fallback: unknown) => {
+    const v = j?.message ?? j?.error ?? j?.errors ?? j?.data ?? fallback;
+    return typeof v === "string" ? v : JSON.stringify(v);
+  };
+  const tryLogin = async (username: string, password: string) => {
+    const r = await pfetch(base + "/v1/access/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    const text = await r.text();
+    let j: any = {};
+    try { j = JSON.parse(text); } catch { /* not json */ }
+    const t = j?.data?.access_token;
+    return { ok: r.ok && !!t, token: t || "", status: r.status, reason: clip(errText(j, text || r.status), 240) };
+  };
   let token = "";
   const login = async () => {
     if (token) return token;
     if (!base) throw new Error("Live India Post address not set yet (Setup → Live).");
     if (!ipUser || !ipPass) throw new Error("India Post login not saved yet. Open India Post → Setup.");
-    const r = await pfetch(base + "/v1/access/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ username: ipUser, password: ipPass }),
-    });
-    const j: any = await r.json().catch(() => ({}));
-    const t = j?.data?.access_token;
-    if (!r.ok || !t) throw new Error("India Post login failed: " + clip(j?.message || j?.error || r.status, 160));
-    token = t;
+    const r = await tryLogin(ipUser, ipPass);
+    if (!r.ok) throw new Error("India Post login failed (HTTP " + r.status + "): " + r.reason);
+    token = r.token;
     return token;
   };
   const api = async (path: string, init: RequestInit = {}) => {
@@ -194,6 +205,16 @@ Deno.serve(async (req) => {
           : String(e?.message || e);
         out.detail = clip(String(e?.message || e) + (e?.cause ? " | " + String(e.cause?.message || e.cause) : ""), 300);
         console.log("status login error:", out.detail);
+        // Sandbox only: also try the sample login from India Post's approach document, to tell
+        // "our saved login is not valid on the test server" apart from "the test server refuses us".
+        if (!isLive && out.message !== "India Post has not opened the door for your server IP yet (IP approval pending).") {
+          try {
+            const s2 = await tryLogin("9999999999", "Dop@1234");
+            out.sample_login_ok = s2.ok;
+            out.sample_login_detail = s2.ok ? "Sample test login works" : "HTTP " + s2.status + ": " + s2.reason;
+            console.log("status sample login:", out.sample_login_detail);
+          } catch (e2: any) { out.sample_login_detail = clip(String(e2?.message || e2), 200); }
+        }
       }
       return json(out);
     }
