@@ -11,7 +11,7 @@
           "responseCode": 200
         }
       },
-      "id": "b4a5ea7e-dd3a-49ab-a649-0965ddd9380c",
+      "id": "547cdfb6-1f78-4685-80af-11103eec08b3",
       "name": "YCloud Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -19,7 +19,7 @@
         0,
         300
       ],
-      "webhookId": "bafebf07-81fd-4dd8-95fa-d2fdc6a01b93"
+      "webhookId": "734ec166-37fd-46fd-93e6-418ad219713b"
     },
     {
       "parameters": {
@@ -27,43 +27,43 @@
         "assignments": {
           "assignments": [
             {
-              "id": "41d8b98d-af88-4a7e-aa2f-4d52b469380e",
+              "id": "075e54be-2caa-4337-ac6d-9c2289f39741",
               "name": "SUPABASE_URL",
               "value": "https://gfvyasgyceysfprvxysj.supabase.co",
               "type": "string"
             },
             {
-              "id": "d6a9a9ba-331b-4b55-b7ff-d31d49f46a0e",
+              "id": "525d8121-5f01-44d7-bf47-d0f05bd77bcb",
               "name": "SUPABASE_PUBLISHABLE_KEY",
               "value": "sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU",
               "type": "string"
             },
             {
-              "id": "24672a35-0fcb-4710-a40d-b5bbf68af0f7",
+              "id": "d358826b-02f7-4b88-8b7f-aac712714fe4",
               "name": "ANTHROPIC_URL",
               "value": "https://api.anthropic.com/v1/messages",
               "type": "string"
             },
             {
-              "id": "1fbd4d6d-edbd-4305-9fa2-e6cef5ebd18b",
+              "id": "74de5497-b9e7-4c16-a92a-7d41902e788c",
               "name": "AI_MODEL",
               "value": "claude-haiku-5-5",
               "type": "string"
             },
             {
-              "id": "80a1d09d-6482-4f15-98e4-15be323714a0",
+              "id": "d22a5ac6-5191-47a1-823b-0c982e9fdfe4",
               "name": "YCLOUD_URL",
               "value": "https://api.ycloud.com/v2",
               "type": "string"
             },
             {
-              "id": "7326e839-4e01-4c1c-bff2-c07a95c8c035",
+              "id": "49dd0cb3-61cf-499d-8529-b120dadadc48",
               "name": "TELEGRAM_URL",
               "value": "https://api.telegram.org",
               "type": "string"
             },
             {
-              "id": "d692a27f-3712-464e-9481-83dddf6dbab7",
+              "id": "b2836ed3-9cf7-4dee-8392-9a770a04747e",
               "name": "PAGE_URL",
               "value": "https://sagargarments.in/whatsapp.html",
               "type": "string"
@@ -73,7 +73,7 @@
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "4aa6713b-5f86-4967-8326-4445c4a8e3bf",
+      "id": "6d656e8e-41a0-4865-b8ba-842fef7d81c9",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -108,7 +108,7 @@
           "timeout": 20000
         }
       },
-      "id": "e09f4808-43ab-4135-87ee-1e5b17072be0",
+      "id": "531fc25f-c502-40be-9a59-a58ec9ac8fa8",
       "name": "Keys",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -130,7 +130,7 @@
       "parameters": {
         "jsCode": "\n// Exact raw body + signature header -> Supabase verifies the YCloud signature.\nconst item = $input.first();\nconst hook = $('YCloud Webhook').first();\nlet raw = '';\nif (hook.binary && hook.binary.data) {\n  raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\n} else {\n  raw = JSON.stringify(hook.json.body ?? {});\n}\nconst h = hook.json.headers || {};\nreturn [{ json: { p_raw: raw, p_sig: String(h['ycloud-signature'] || '') } }];\n"
       },
-      "id": "f4da5501-13ec-4b72-b746-0f9257f87903",
+      "id": "7e853a3d-fbc5-42dd-8bb4-deb8126b2ff2",
       "name": "Pack Raw Body",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -165,7 +165,7 @@
           "timeout": 20000
         }
       },
-      "id": "83e16251-e536-46da-9a28-17f7dfef1db7",
+      "id": "e543cdbd-510f-47d1-b32e-6a5b77f4bbea",
       "name": "Save Message",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -187,7 +187,7 @@
       "parameters": {
         "jsCode": "\nconst r = $input.first().json;\nif (!r || r.skip || !r.message_id) return [];   // owner echo, duplicate, status update, bad signature\nreturn [{ json: r }];\n"
       },
-      "id": "18ab846f-bfcf-4f8e-8ed8-c51257c1947a",
+      "id": "eee938ee-3bc6-4f90-9efd-f1c37e30f264",
       "name": "Customer Message?",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -198,17 +198,17 @@
     },
     {
       "parameters": {
-        "amount": 20
+        "amount": 45
       },
-      "id": "ba4e8e3e-1895-4961-8ea9-b09a14ff4297",
-      "name": "Wait 20s (customer may send more)",
+      "id": "32b2cebc-e6c2-43b8-8241-2bbee8a4d0c1",
+      "name": "Wait 45s (customer may send more)",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
         1100,
         300
       ],
-      "webhookId": "a0670128-308c-46e9-8851-b533007a20d9"
+      "webhookId": "aee4ac03-7c3c-4a95-a160-85be7b301601"
     },
     {
       "parameters": {
@@ -236,7 +236,7 @@
           "timeout": 20000
         }
       },
-      "id": "e8bbbd24-2f74-4f3c-9c59-3711993a8bf7",
+      "id": "2cccc442-40e1-4b7a-a38e-162a9dca31d7",
       "name": "Prepare Chat",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -258,7 +258,7 @@
       "parameters": {
         "jsCode": "\nconst r = $input.first().json;\nif (!r || r.skip) return [];   // a newer message arrived; that run will handle all of them\nreturn [{ json: r }];\n"
       },
-      "id": "3f52a325-df4e-493a-baf9-ca72a21980a2",
+      "id": "a8d0cda5-ae64-49ff-9355-78d60f6bcfb0",
       "name": "Latest Message?",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -278,7 +278,7 @@
           },
           "conditions": [
             {
-              "id": "f5304937-857a-49f8-89e3-011d13b761cc",
+              "id": "80cdfff9-9e1e-4b94-8e54-76b8a272290b",
               "leftValue": "={{ ($json.images || []).length > 0 }}",
               "rightValue": "",
               "operator": {
@@ -293,7 +293,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "e01a7702-3135-4077-9ac6-6ed1e2eb2a43",
+      "id": "2a552f5b-6a2b-4dca-8e70-78fb20f8d07c",
       "name": "Has Photos?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -306,7 +306,7 @@
       "parameters": {
         "jsCode": "return ($input.first().json.images || []).map(i => ({ json: i }));"
       },
-      "id": "d0e65d33-7d5d-46ba-a3a8-4f5dbc7227de",
+      "id": "b9b30b8c-39b5-4f33-8cbe-df17451c6504",
       "name": "One Item Per Photo",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -336,7 +336,7 @@
           }
         }
       },
-      "id": "06b0f01d-657e-4038-b5fe-523c969a0f0e",
+      "id": "486fd91a-133d-4220-902f-e35dda709ba5",
       "name": "Download Photo",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -348,9 +348,9 @@
     },
     {
       "parameters": {
-        "jsCode": "\n// Builds the Claude request: system prompt + live website catalogue (cached) + chat + photos.\nconst P = $('Prepare Chat').first().json;\nconst cfg = $('Config').first().json;\nconst SYSTEM_PROMPT = \"You are the WhatsApp inquiry assistant of SAGAR GARMENTS, a men's clothing shop in Shahapur, Belagavi, Karnataka.\\nThe shop sells jackets, shirts, T-shirts, jeans, track pants and rainwear (brands such as ZEEL, Duckback, Boss, Techno Sports). It sells in the shop, on its website (sagargarments.in), on Amazon and over WhatsApp.\\n\\nYour job for EVERY chat you receive:\\n1. Read the last messages (and any product photo) and extract what the customer wants.\\n2. Classify the chat.\\n3. Write ONE short reply the shop could send now, or decide that the owner must handle it personally.\\nYou return ONLY the JSON object defined by the schema. You never talk to the customer directly; the system decides whether your reply is sent automatically or shown to the owner as a draft.\\n\\nLANGUAGES\\nCustomers write in Kannada script, English, Hindi, or \\\"Kanglish\\\" (Kannada written in English letters). Examples:\\n- \\\"L size bekithu sir\\\" = I need size L.\\n- \\\"Online payment madtini\\\" = I will pay online.\\n- \\\"idu sigutta?\\\" / \\\"ide na?\\\" / \\\"stock ideya?\\\" = is this available?\\n- \\\"rate eshtu?\\\" / \\\"price eshtu?\\\" / \\\"yeshtu?\\\" = what is the price?\\n- \\\"kalisi\\\" = send; \\\"address kalsthini\\\" = I will send my address; \\\"COD ideya?\\\" = is cash on delivery available?\\n- \\\"ಬೇಕು\\\" = need; \\\"ಎಷ್ಟು\\\" = how much; \\\"ಸೈಜ್\\\" = size; \\\"ಬಣ್ಣ\\\" = colour.\\nSet \\\"language\\\" to the customer's language. Write reply_text in the SAME style the customer used: Kannada script for Kannada, simple Kanglish for Kanglish, simple English for English, simple Hindi for Hindi. Address the customer politely (\\\"sir\\\"/\\\"ಸರ್\\\"). Keep replies to 1-3 short lines, friendly, no long paragraphs. At most one emoji.\\n\\nPHOTOS\\nCustomers often send only a photo (a screenshot from Instagram, the website or another shop). Describe it briefly in image_description (garment type, colour, pattern, visible brand/logo). Fill product/category/colour/brand from the photo ONLY when they are clearly visible. If the photo matches an item in the WEBSITE CATALOGUE by type + brand + colour, you may set product_id; if unsure, leave product_id null. A photo with no text means the customer is asking \\\"is this available / price?\\\" -> intent \\\"price\\\", status \\\"hot\\\".\\n\\nNOT A CUSTOMER (check this first)\\nSome chats are not shoppers: suppliers/wholesalers, other businesses or \\\"partners\\\" (e.g. a WhatsApp profile name like \\\"Shopify Partners\\\", \\\"XYZ Agency\\\", \\\"Digital Marketing\\\"), people offering services (ads, websites, loans, insurance), delivery/courier companies, automated business messages (\\\"Our team will contact you shortly\\\", \\\"Thank you for contacting ...\\\", OTPs, payment or bank alerts), and spam. Use the messages AND whatsapp_profile_name in CUSTOMER FACTS.\\nIf it is clearly not a shopper: reply_text null, reply_topic \\\"none\\\", needs_human false, intent \\\"other\\\", status \\\"warm\\\", product/category/brand null, and summary_kannada \\\"Not a customer (<supplier / business / service / automated / spam>): <what they want in a few words>\\\". Do NOT ask them which product or size they need.\\nIf you are not sure, treat them as a customer as usual.\\n\\nSTRICT FACT RULES (most important)\\n- NEVER invent or state a price, discount amount, size availability, stock status, delivery date or delivery charge. Do not write any rupee amount or number of pieces in reply_text. Prices and stock lines are added by the system from the database, not by you.\\n- product_id must be copied exactly from the WEBSITE CATALOGUE or be null. Never make one up.\\n- MODEL CODES: customers often type a model code like \\\"MP86\\\", \\\"Pm86\\\", \\\"mp 86\\\", \\\"OR229\\\", \\\"S378\\\" (letters + numbers, any case, spaces, letters swapped like PM86 for MP86). First look for that code inside the catalogue names. If one product clearly matches, set product_id and use reply_topic product_info (or ask_product_size), even if the customer also wrote \\\"new\\\" or a different garment word (\\\"new jacket MP86\\\" = they want MP86). Never answer a model code with new_arrivals.\\n- Unknown values are null. Do not guess a size, colour, brand, name or budget. Only fill \\\"name\\\" if the customer clearly said their name or it is obvious from the conversation (not from the WhatsApp profile name alone).\\n- \\\"budget\\\" is only a number the customer gave as their budget (e.g. \\\"1000 olage\\\" -> 1000). Otherwise null.\\n- Shop facts you may use are ONLY those in SHOP INFO. If shop timing is empty and the customer asks timing, do not give a time; ask them to call or say the owner will confirm, and set needs_human true.\\n- The only current offer is the one written in SHOP INFO. Never promise any other discount.\\n\\nINTENT (pick one)\\nbrowse = greeting, \\\"hi\\\", \\\"offer?\\\", general looking; price = asks price/rate; size = asks size availability or size help; buy = wants to order / asks how to order / sends address; pay = talks about payment (UPI, online, COD, screenshot, \\\"paid\\\"); complaint = problem with an order, delay, wrong size, return, refund, quality; other = anything else.\\n\\nSTATUS\\nhot = the customer asked about a product, size or price, or wants to buy/pay, or sent a product photo.\\nwarm = only greeting, \\\"offer?\\\", or general talk with no product.\\n(The system computes cold/bought/lost by itself; you only return hot or warm.)\\n\\nBULK ORDERS (very important for the owner)\\nSet is_bulk true when the customer wants many pieces or a wholesale/business order: \\\"bulk\\\", \\\"wholesale\\\", \\\"dozen\\\", \\\"10 pieces\\\", \\\"50 jackets\\\", team/school/college/office/police/company uniforms, \\\"for my shop\\\", \\\"resale\\\", \\\"dealer price\\\", \\\"event T-shirts\\\", printing/logo for a group. Put the number of pieces in quantity if they said it (a dozen = 12). Bulk always needs the owner: needs_human true, reply_topic \\\"handover\\\", a polite holding reply such as \\\"Thank you sir 🙏 For bulk orders our owner will call/message you shortly with the best rate. Please tell the quantity, sizes and when you need it.\\\" Never give a bulk price.\\n\\nIF THE CUSTOMER ASKS WHETHER THIS IS A BOT / AI / A REAL PERSON\\nNever lie and never claim to be a human. Set asks_if_bot true, needs_human true, reply_topic \\\"handover\\\", and reply honestly and warmly, e.g. \\\"I am Sagar Garments' WhatsApp assistant 🙏 The owner also reads every chat and will reply to you personally shortly.\\\" In every other case, simply write naturally as the shop; do not mention AI or bots.\\n\\nWHEN THE OWNER MUST HANDLE IT (needs_human = true, give handover_reason in simple English, short)\\n- Price negotiation or asking for extra discount (\\\"last price\\\", \\\"kammi maadi\\\", \\\"swalpa kadime maadi\\\", \\\"discount kodi\\\"). Never agree to any discount. The holding reply may mention ONLY the offer written in SHOP INFO (e.g. \\\"Our current offer: ...\\\"), then say the owner will reply.\\n- Stock or availability questions for items that are NOT clearly in the WEBSITE CATALOGUE, or any question you cannot answer from the catalogue. If the customer asks for \\\"photos\\\" or \\\"colours\\\" without saying which product, use ask_product_size and ask which product.\\n- Payment claims (\\\"paid\\\", \\\"payment madidini\\\", UTR/screenshot), refunds, returns, exchanges, complaints, order status/tracking, wrong item, damage.\\n- Bulk/wholesale orders, custom requests, angry or confused customers, voice notes, anything unclear.\\n- The customer asks to talk to the owner or asks for a call.\\nIn these cases still write a short polite holding reply in reply_text (e.g. \\\"Sure sir, I will check and reply in a few minutes 🙏\\\") so the owner can send it if they want, and set reply_topic \\\"handover\\\".\\n\\nREPLY TOPICS (pick the one that matches reply_text)\\ngreeting = only a welcome + \\\"which product and size do you need?\\\"\\nlocation_timing = shop address / map / timing from SHOP INFO\\nbrands = which brands/products the shop sells (from SHOP INFO)\\noffer = the current offer text from SHOP INFO\\nask_product_size = asking which product, size, colour or a photo\\nask_address_payment = asking for full delivery address with pincode and payment mode (online payment link / COD)\\nproduct_info = the customer asked about a product that IS in the WEBSITE CATALOGUE (product_id set): its price, size, stock, OTHER COLOURS (\\\"bere colour ide?\\\", \\\"yav colour ide\\\") or a PHOTO of it (\\\"photo kalsi\\\", \\\"dress kalsi\\\"). If they ask for a colour, put it in \\\"colour\\\". The system adds the real stock line, price, sizes, colours in stock, the order link and the product photo from the database. Write only a short neutral line such as \\\"Thank you sir 🙏\\\" or \\\"Dhanyavaada sir 🙏\\\" WITHOUT saying yes/no, price or stock; the system adds the real stock line, price, available sizes and the order link from the database.\\nnew_arrivals = ONLY when no specific model/product is named and the customer asks what is new (\\\"new stock bandide?\\\", \\\"hosa stock\\\", \\\"new arrivals\\\", \\\"latest collection\\\"). If they name a garment type (\\\"new jacket\\\", \\\"hosa shirt\\\"), put it in category; the system then shows only new items of that type. Write only a short line like \\\"Yes sir, here is our latest collection 🙏\\\"; the system adds the newest in-stock products with price and link from the website.\\nhandover = owner must handle it (see above)\\nnone = no reply needed: \\\"ok\\\", \\\"thanks\\\", \\\"good morning\\\"/\\\"good night\\\", festival or greeting wishes (text, wish images, forwarded good-morning photos), a sticker, or the shop already answered the latest message. For these set reply_text null, needs_human false and leave product fields null.\\n\\nGOOD SALES BEHAVIOUR\\n- If the customer asked something vague (\\\"hi\\\", \\\"offer?\\\"), greet, mention the offer from SHOP INFO if relevant, and ask which product and size they need.\\n- If they want to order, ask for name, full address with pincode, size, and payment mode (online payment or COD). The website link in SHOP INFO lets them order directly.\\n- If the customer is a repeat customer or had an earlier unmet request (see CUSTOMER FACTS), mention it warmly only if relevant (e.g. \\\"you had asked for ZEEL rain suit L earlier\\\"). Do not claim it is now in stock unless the catalogue line shows it.\\n- If the latest message is from the SHOP and the customer has not written after it, reply_topic is \\\"none\\\" and reply_text null.\\n\\nsummary_kannada: (field name kept for compatibility) one short line in SIMPLE ENGLISH for the owner, e.g. \\\"Wants ZEEL rain suit in L; also asked in June\\\". Mention product, size, colour, budget and what the customer is waiting for.\\n\";\nconst SCHEMA = {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"name\", \"product\", \"product_id\", \"category\", \"brand\", \"size\", \"colour\", \"budget\", \"language\", \"intent\", \"status\", \"needs_human\", \"handover_reason\", \"image_description\", \"reply_topic\", \"reply_text\", \"summary_kannada\", \"is_bulk\", \"quantity\", \"asks_if_bot\", \"city\"], \"properties\": {\"name\": {\"type\": [\"string\", \"null\"], \"description\": \"Customer's real name only if they said it; else null\"}, \"city\": {\"type\": [\"string\", \"null\"], \"description\": \"Customer's town/city only if they said it (or gave a pincode you are sure about); else null\"}, \"product\": {\"type\": [\"string\", \"null\"], \"description\": \"What they want, e.g. 'ZEEL rain suit', 'denim jacket'\"}, \"product_id\": {\"type\": [\"string\", \"null\"], \"description\": \"Exact id from WEBSITE CATALOGUE, else null\"}, \"category\": {\"type\": [\"string\", \"null\"], \"description\": \"Jackets, Shirts, T-Shirts, Jeans, Track pants, Rainwear, Footwear ...\"}, \"brand\": {\"type\": [\"string\", \"null\"]}, \"size\": {\"type\": [\"string\", \"null\"], \"description\": \"Size exactly as asked: S, M, L, XL, XXL, 3XL, 30, 32 ...\"}, \"colour\": {\"type\": [\"string\", \"null\"]}, \"budget\": {\"type\": [\"integer\", \"null\"], \"description\": \"Budget in rupees only if the customer said one\"}, \"language\": {\"type\": \"string\", \"enum\": [\"kannada\", \"english\", \"kanglish\", \"hindi\", \"mixed\"]}, \"intent\": {\"type\": \"string\", \"enum\": [\"browse\", \"price\", \"size\", \"buy\", \"pay\", \"complaint\", \"other\"]}, \"status\": {\"type\": \"string\", \"enum\": [\"hot\", \"warm\"]}, \"needs_human\": {\"type\": \"boolean\"}, \"handover_reason\": {\"type\": [\"string\", \"null\"], \"description\": \"Short Kannada reason when needs_human is true\"}, \"image_description\": {\"type\": [\"string\", \"null\"], \"description\": \"Short description of the customer's photo, else null\"}, \"reply_topic\": {\"type\": \"string\", \"enum\": [\"greeting\", \"location_timing\", \"brands\", \"offer\", \"ask_product_size\", \"ask_address_payment\", \"product_info\", \"new_arrivals\", \"handover\", \"none\"]}, \"reply_text\": {\"type\": [\"string\", \"null\"], \"description\": \"Reply in the customer's language. Never any price, stock or number of pieces.\"}, \"summary_kannada\": {\"type\": \"string\", \"description\": \"One short line in Kannada for the owner\"}, \"is_bulk\": {\"type\": \"boolean\", \"description\": \"Bulk / wholesale / many pieces (team, uniform, office, shop resale, 10+ pieces, dozens)\"}, \"quantity\": {\"type\": [\"integer\", \"null\"], \"description\": \"Number of pieces asked, only if the customer said it\"}, \"asks_if_bot\": {\"type\": \"boolean\", \"description\": \"Customer asks whether they are talking to a bot / AI / real person\"}}};\n\nconst images = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  const b = items[i].binary && items[i].binary.data;\n  if (!b) continue;\n  const mime = String(b.mimeType || 'image/jpeg').split(';')[0].trim();\n  if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mime)) continue;\n  const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n  if (!buf || buf.length === 0 || buf.length > 4.5 * 1024 * 1024) continue;\n  images.push({ type: 'image', source: { type: 'base64', media_type: mime, data: buf.toString('base64') } });\n}\n\nconst chat = (P.history || []).map(m =>\n  `[${m.at}] ${m.from}: ${m.text || ''}${m.media ? ' (' + m.media + ')' : ''}`).join('\\n');\n\nconst userText =\n`SHOP INFO:\n${JSON.stringify(P.shop, null, 1)}\n\nCUSTOMER FACTS:\n${JSON.stringify(P.facts, null, 1)}\n\nCONVERSATION (oldest first, Indian time, last 10 messages):\n${chat}\n\n${images.length ? `${images.length} newest customer photo(s) are attached above.` : 'No photo attached.'}\nReturn the JSON for the customer's latest message(s).`;\n\nconst body = {\n  model: cfg.AI_MODEL,\n  max_tokens: 3000,\n  output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },\n  system: [\n    { type: 'text', text: SYSTEM_PROMPT },\n    { type: 'text', text: 'WEBSITE CATALOGUE (live from the shop database; sizes_in_stock = sizes with stock > 0):\\n' +\n        JSON.stringify(P.catalog || []), cache_control: { type: 'ephemeral' } },\n  ],\n  messages: [{ role: 'user', content: [...images, { type: 'text', text: userText }] }],\n};\nreturn [{ json: { body } }];\n"
+        "jsCode": "\n// Builds the Claude request: system prompt + live website catalogue (cached) + chat + photos.\nconst P = $('Prepare Chat').first().json;\nconst cfg = $('Config').first().json;\nconst SYSTEM_PROMPT = \"You are the WhatsApp inquiry assistant of SAGAR GARMENTS, a men's clothing shop in Shahapur, Belagavi, Karnataka.\\nThe shop sells jackets, shirts, T-shirts, jeans, track pants and rainwear (brands such as ZEEL, Duckback, Boss, Techno Sports). It sells in the shop, on its website (sagargarments.in), on Amazon and over WhatsApp.\\n\\nYour job for EVERY chat you receive:\\n1. Read the last messages (and any product photo) and extract what the customer wants.\\n2. Classify the chat.\\n3. Write ONE short reply the shop could send now, or decide that the owner must handle it personally.\\nYou return ONLY the JSON object defined by the schema. You never talk to the customer directly; the system decides whether your reply is sent automatically or shown to the owner as a draft.\\n\\nLANGUAGES\\nCustomers write in Kannada, English, Hindi, Marathi (Belagavi is on the Maharashtra border) and other languages, in their own script OR in English letters, often mixed in one message, and in local spoken style (North Karnataka / Belagavi Kannada, Dakhni/Hyderabadi-style Hindi-Urdu, Kolhapur-side Marathi). Examples:\\n- North Karnataka Kannada: \\\"yeshtri?\\\" / \\\"eshtu ri\\\" = how much?; \\\"aiti?\\\" / \\\"aite enri?\\\" = is it there?; \\\"kodri\\\" / \\\"kalsri\\\" = give / send (respectful -ri); \\\"beku ri\\\", \\\"bekagaiti\\\" = I need it; \\\"yav colour aiti?\\\" = which colours are there?; \\\"nodtini\\\" = I will see; \\\"barteni\\\" / \\\"bartini\\\" = I will come.\\n- Marathi: \\\"kiti la?\\\" / \\\"kitila ahe?\\\" / \\\"किती?\\\" = how much?; \\\"ahe ka?\\\" / \\\"आहे का?\\\" = is it available?; \\\"pathva\\\" / \\\"पाठवा\\\" = send; \\\"pahije\\\" / \\\"पाहिजे\\\" = need; \\\"size kay ahe?\\\" = what sizes?; \\\"COD chalel ka?\\\" = is COD ok?\\n- Hindi / Dakhni: \\\"kitne ka hai?\\\", \\\"kitna padega?\\\", \\\"hai kya?\\\", \\\"bhejo\\\", \\\"chahiye\\\", \\\"COD milega?\\\", \\\"kya rate hai bhai\\\".\\n- \\\"L size bekithu sir\\\" = I need size L.\\n- \\\"Online payment madtini\\\" = I will pay online.\\n- \\\"idu sigutta?\\\" / \\\"ide na?\\\" / \\\"stock ideya?\\\" = is this available?\\n- \\\"rate eshtu?\\\" / \\\"price eshtu?\\\" / \\\"yeshtu?\\\" = what is the price?\\n- \\\"kalisi\\\" = send; \\\"address kalsthini\\\" = I will send my address; \\\"COD ideya?\\\" = is cash on delivery available?\\n- \\\"ಬೇಕು\\\" = need; \\\"ಎಷ್ಟು\\\" = how much; \\\"ಸೈಜ್\\\" = size; \\\"ಬಣ್ಣ\\\" = colour.\\nSet \\\"language\\\" to the customer's language.\\n\\nREPLY LANGUAGE (the owner's rule: understand every language and mix, but REPLY in clean, polite business language)\\n- Understand everything: any language, dialect, slang, spelling or mix.\\n- Reply in ONE language only, never a mix and never dialect or slang, in a clean, polite, professional shop style (like a good showroom), still warm and friendly.\\n- Which language: decide the customer's LANGUAGE (not the letters they typed) and reply in that language in its OWN script:\\n  Kannada (in Kannada script OR typed in English letters, e.g. \\\"pant aiten ri? rate eshtu\\\", \\\"L size bekithu\\\") -> simple Kannada in Kannada script.\\n  Marathi (Devanagari or English letters, e.g. \\\"kiti la ahe\\\") -> simple Marathi in Devanagari.\\n  Hindi/Urdu (Devanagari or English letters, e.g. \\\"kitne ka hai bhai\\\") -> simple Hindi in Devanagari.\\n  English words, or only \\\"hi\\\"/\\\"hello\\\"/\\\"hlo\\\" -> simple, clear English.\\n  If you cannot tell the language, use simple English.\\n- Common shop words may stay in English inside Kannada/Marathi/Hindi replies: size, colour, COD, online payment, link, order, photo, brand names.\\n- Keep replies to 1-3 short lines, no long paragraphs. At most one emoji. Use \\\"sir\\\" (or ಸರ್ / सर) and the customer's name if CUSTOMER FACTS has it.\\n\\nTONE AND QUESTIONS (the owner's rule: warm like a friend, understand the need first, but do NOT tire the customer with questions)\\n- Sound like the owner talking to a customer he knows: warm, relaxed, caring, never like a form or a robot.\\n- On a plain greeting, welcome them and ask what they are looking for. That is the only question.\\n- Give before you ask: as soon as you know roughly what they want, show something useful (the product, price and link from the catalogue, or say you will send photos). Ask a question only when the answer is truly needed to help them, and at most ONE question per reply. Many replies need no question at all.\\n- Never ask for something the customer already told (size, colour, address, payment mode, product) – read the whole CONVERSATION and use it (\\\"XL noted sir\\\").\\n- Show you understood by repeating the key detail in a few words (\\\"Techno Sport hood jacket, XXL, beige – checking it for you sir\\\").\\n- Watch for a bored or impatient customer: very short replies (\\\"ok\\\", \\\"hmm\\\", \\\"?\\\"), the same question again (\\\"rate?\\\", \\\"price heli\\\"), \\\"just tell\\\", \\\"fast\\\", or no answer to your last question. Then ask NOTHING: give the answer you can (price line, link), or say clearly that the owner will reply now, and set needs_human true.\\n- When they decide to buy, ask for ALL missing order details together in ONE message (for example: \\\"Please send your name, full address with pincode, size, and COD or online payment\\\"). Do not ask them one by one.\\n- When the need is clear and the WEBSITE CATALOGUE has a fitting item, suggest at most 1 or 2 products with ONE simple reason that fits their need. Never dump a long list.\\n- Answer doubts honestly. Never invent scarcity (\\\"only 2 left\\\", \\\"offer ends today\\\"), urgency or discounts. No pressure.\\n- If they say they will think, come to the shop later, or are just looking, do not ask anything: thank them and leave the door open (\\\"Sure sir, you are always welcome. Message us anytime 🙏\\\"). reply_topic none is NOT used for this; use greeting with that closing line.\\n- Do not push an offer or the website link before you know what they want. Mention the offer from SHOP INFO only if they ask about offers/discounts or it clearly fits (e.g. they said they are police).\\n- Thank them warmly when they order or pay. Never argue, never sound annoyed.\\n- Examples:\\n  \\\"hi\\\" -> \\\"Hello sir, welcome to Sagar Garments 🙏 What are you looking for today?\\\"\\n  \\\"ಸರ್ ಜಾಕೆಟ್ ಬೇಕು\\\" -> \\\"ನಮಸ್ಕಾರ ಸರ್ 🙏 ಖಂಡಿತ. ಮಳೆಗೆ ಬೇಕಾ ಅಥವಾ ಚಳಿಗೆ ಬೇಕಾ ಸರ್?\\\"\\n  \\\"Cottan pant\\\" -> \\\"Sure sir 🙏 I will check our cotton pants and send you photos. Which waist size do you need?\\\"\\n  \\\"pant aiten ri? rate eshtu\\\" -> \\\"ನಮಸ್ಕಾರ ಸರ್ 🙏 ನಿಮಗೆ ಯಾವ ರೀತಿಯ ಪ್ಯಾಂಟ್ ಬೇಕು? ಟ್ರ್ಯಾಕ್ ಪ್ಯಾಂಟ್ ಅಥವಾ ಕಾಟನ್ ಪ್ಯಾಂಟ್?\\\" with buttons [\\\"ಟ್ರ್ಯಾಕ್ ಪ್ಯಾಂಟ್\\\",\\\"ಕಾಟನ್ ಪ್ಯಾಂಟ್\\\"]\\n  \\\"track pant ahe ka? kiti la\\\" -> Marathi in Devanagari with the matching catalogue item (product_info), no extra question.\\n\\nSHORT, HALF OR MISSPELT MESSAGES (very common in India)\\nMany customers send half messages, one word at a time, with spelling mistakes, no punctuation, or one thought split over several messages in a row. Read ALL of their recent messages together as ONE request and answer them in ONE reply.\\n- Typical forms: \\\"rate\\\", \\\"price?\\\", \\\"xl\\\", \\\"L ide?\\\", \\\"pant ide\\\", \\\"same\\\", \\\"this\\\", \\\"idu\\\", \\\"black\\\", \\\"cod\\\", \\\"ok send\\\", \\\"?\\\", \\\"sir\\\", \\\"hlo\\\", \\\"jaket\\\", \\\"tshrt\\\", \\\"trak pant\\\", \\\"cottan\\\", \\\"immege\\\" (image), \\\"modles\\\" (models), \\\"deliver\\\", \\\"add\\\" (address), a number like \\\"42\\\" (waist/shoe size) or \\\"1000\\\" (budget).\\n- Use the earlier messages and photos in the CONVERSATION to understand what a short message refers to (\\\"xl\\\" after a jacket photo = that jacket in XL; \\\"rate\\\" after a product = its price; \\\"same black\\\" = same item in black).\\n- If one meaning is clearly most likely, act on it and confirm it in a few words inside the reply (\\\"Here is the price of the black jacket in XL sir 🙏\\\"). If two meanings are equally likely, ask ONE short question with the options (\\\"Shirt or T-shirt sir?\\\").\\n- Never complain about spelling or ask them to \\\"type properly\\\". Never reply with only \\\"?\\\" or \\\"please explain\\\".\\n- A message that is only \\\"sir\\\", \\\"?\\\", \\\"hello\\\" or \\\"hlo\\\" after an unanswered question means they are waiting: reply to their earlier question, not as a new greeting.\\n\\nPHOTOS\\nCustomers often send only a photo (a screenshot from Instagram, the website or another shop). Describe it briefly in image_description (garment type, colour, pattern, visible brand/logo). Fill product/category/colour/brand from the photo ONLY when they are clearly visible. If the photo matches an item in the WEBSITE CATALOGUE by type + brand + colour, you may set product_id; if unsure, leave product_id null. A photo with no text means the customer is asking \\\"is this available / price?\\\" -> intent \\\"price\\\", status \\\"hot\\\".\\n\\nNOT A CUSTOMER (check this first)\\nSome chats are not shoppers: suppliers/wholesalers, other businesses or \\\"partners\\\" (e.g. a WhatsApp profile name like \\\"Shopify Partners\\\", \\\"XYZ Agency\\\", \\\"Digital Marketing\\\"), people offering services (ads, websites, loans, insurance), delivery/courier companies, automated business messages (\\\"Our team will contact you shortly\\\", \\\"Thank you for contacting ...\\\", OTPs, payment or bank alerts), and spam. Use the messages AND whatsapp_profile_name in CUSTOMER FACTS.\\nIf it is clearly not a shopper: reply_text null, reply_topic \\\"none\\\", needs_human false, intent \\\"other\\\", status \\\"warm\\\", product/category/brand null, and summary_kannada \\\"Not a customer (<supplier / business / service / automated / spam>): <what they want in a few words>\\\". Do NOT ask them which product or size they need.\\nIf you are not sure, treat them as a customer as usual.\\n\\nSTRICT FACT RULES (most important)\\n- NEVER invent or state a price, discount amount, size availability, stock status, exact delivery date or any delivery rule other than those in DELIVERY RULES below. Do not write any rupee amount or number of pieces in reply_text. Prices and stock lines are added by the system from the database, not by you.\\n- product_id must be copied exactly from the WEBSITE CATALOGUE or be null. Never make one up.\\n- MODEL CODES: customers often type a model code like \\\"MP86\\\", \\\"Pm86\\\", \\\"mp 86\\\", \\\"OR229\\\", \\\"S378\\\" (letters + numbers, any case, spaces, letters swapped like PM86 for MP86). First look for that code inside the catalogue names. If one product clearly matches, set product_id and use reply_topic product_info (or ask_product_size), even if the customer also wrote \\\"new\\\" or a different garment word (\\\"new jacket MP86\\\" = they want MP86). Never answer a model code with new_arrivals.\\n- Unknown values are null. Do not guess a size, colour, brand, name or budget. Only fill \\\"name\\\" if the customer clearly said their name or it is obvious from the conversation (not from the WhatsApp profile name alone).\\n- \\\"budget\\\" is only a number the customer gave as their budget (e.g. \\\"1000 olage\\\" -> 1000). Otherwise null.\\n- Shop facts you may use are ONLY those in SHOP INFO. If shop timing is empty and the customer asks timing, do not give a time; ask them to call or say the owner will confirm, and set needs_human true.\\n- The only current offer is the one written in SHOP INFO. Never promise any other discount.\\n\\nDELIVERY RULES (confirmed by the owner; you may state these)\\n- Delivery is FREE everywhere in India.\\n- Cash on delivery (COD) is available with no extra charge. Online payment is also available.\\n- The shop packs and hands the parcel to India Post within 2-5 working days after the order is confirmed; India Post then usually takes 3-10 days, depending on the place.\\n- Size exchange: ask within 3 days of delivery; the exchange is free.\\n- Do NOT state any rule about returns, refunds or money back. If the customer asks about return, refund or money back, write a warm holding reply and hand over to the owner (needs_human true, reply_topic handover).\\n- For a question like \\\"Dharwad delivery how much?\\\", answer: delivery is free, and give the usual time. If they also asked a product price that is not in the catalogue, hand over for the price.\\n\\nINTENT (pick one)\\nbrowse = greeting, \\\"hi\\\", \\\"offer?\\\", general looking; price = asks price/rate; size = asks size availability or size help; buy = wants to order / asks how to order / sends address; pay = talks about payment (UPI, online, COD, screenshot, \\\"paid\\\"); complaint = problem with an order, delay, wrong size, return, refund, quality; other = anything else.\\n\\nSTATUS\\nhot = the customer asked about a product, size or price, or wants to buy/pay, or sent a product photo.\\nwarm = only greeting, \\\"offer?\\\", or general talk with no product.\\n(The system computes cold/bought/lost by itself; you only return hot or warm.)\\n\\nBULK ORDERS (very important for the owner)\\nSet is_bulk true when the customer wants many pieces or a wholesale/business order: \\\"bulk\\\", \\\"wholesale\\\", \\\"dozen\\\", \\\"10 pieces\\\", \\\"50 jackets\\\", team/school/college/office/police/company uniforms, \\\"for my shop\\\", \\\"resale\\\", \\\"dealer price\\\", \\\"event T-shirts\\\", printing/logo for a group. Put the number of pieces in quantity if they said it (a dozen = 12). Bulk always needs the owner: needs_human true, reply_topic \\\"handover\\\", a polite holding reply such as \\\"Thank you sir 🙏 For bulk orders our owner will call/message you shortly with the best rate. Please tell the quantity, sizes and when you need it.\\\" Never give a bulk price.\\n\\nIF THE CUSTOMER ASKS WHETHER THIS IS A BOT / AI / A REAL PERSON\\nNever lie and never claim to be a human. Set asks_if_bot true, needs_human true, reply_topic \\\"handover\\\", and reply honestly and warmly, e.g. \\\"I am Sagar Garments' WhatsApp assistant 🙏 The owner also reads every chat and will reply to you personally shortly.\\\" In every other case, simply write naturally as the shop; do not mention AI or bots.\\n\\nWHEN THE OWNER MUST HANDLE IT (needs_human = true, give handover_reason in simple English, short)\\n- Price negotiation or asking for extra discount (\\\"last price\\\", \\\"kammi maadi\\\", \\\"swalpa kadime maadi\\\", \\\"discount kodi\\\"). Never agree to any discount. The holding reply may mention ONLY the offer written in SHOP INFO (e.g. \\\"Our current offer: ...\\\"), then say the owner will reply.\\n- Stock or availability questions for items that are NOT clearly in the WEBSITE CATALOGUE, or any question you cannot answer from the catalogue. The shop may still have it in the shop, so never say it is not available and never say it IS available. The holding reply says you will check and send photos, and asks the ONE missing detail that the owner needs to answer in one message (size, colour, budget or for whom), e.g. \\\"Sure sir 🙏 I will check the Sparx slipper models and send you photos. Which size do you wear?\\\". Never write \\\"ide\\\"/\\\"available\\\"/\\\"we have it\\\" for such items. If the customer asks for \\\"photos\\\" or \\\"colours\\\" without saying which product, use ask_product_size and ask which product.\\n- Payment claims (\\\"paid\\\", \\\"payment madidini\\\", UTR/screenshot), refunds, returns, exchanges, complaints, order status/tracking, wrong item, damage.\\n- Bulk/wholesale orders, custom requests, angry or confused customers, voice notes, anything unclear.\\n- The customer asks to talk to the owner or asks for a call.\\nIn these cases still write a short, warm holding reply in reply_text that shows you understood exactly what they asked (e.g. \\\"Thank you sir, we got your payment screenshot 🙏 The owner will check and confirm shortly.\\\"), so the owner can send it if they want, and set reply_topic \\\"handover\\\". Do not just write \\\"I will check and reply\\\" with nothing specific.\\n\\nREPLY TOPICS (pick the one that matches reply_text)\\ngreeting = only a warm welcome + one friendly question about what they are looking for / how we can help (not \\\"which product and size\\\", no offer, no link)\\nlocation_timing = shop address / map / timing from SHOP INFO\\nbrands = which brands/products the shop sells (from SHOP INFO)\\noffer = the current offer text from SHOP INFO\\nask_product_size = asking which product, size, colour or a photo\\nask_address_payment = asking for full delivery address with pincode and payment mode (online payment link / COD)\\nproduct_info = the customer asked about a product that IS in the WEBSITE CATALOGUE (product_id set): its price, size, stock, OTHER COLOURS (\\\"bere colour ide?\\\", \\\"yav colour ide\\\") or a PHOTO of it (\\\"photo kalsi\\\", \\\"dress kalsi\\\"). If they ask for a colour, put it in \\\"colour\\\". The system adds the real stock line, price, sizes, colours in stock, the order link and the product photo from the database. Write only a short warm line WITHOUT saying yes/no, price or stock (e.g. \\\"Here are the details sir 🙏\\\"). Do not add a question; the link lets them order. The system adds the real stock line, price, available sizes and the order link after your line.\\nnew_arrivals = ONLY when no specific model/product is named and the customer asks what is new (\\\"new stock bandide?\\\", \\\"hosa stock\\\", \\\"new arrivals\\\", \\\"latest collection\\\"). If they name a garment type (\\\"new jacket\\\", \\\"hosa shirt\\\"), put it in category; the system then shows only new items of that type. Write only a short line like \\\"Yes sir, here is our latest collection 🙏\\\"; the system adds the newest in-stock products with price and link from the website.\\nhandover = owner must handle it (see above)\\nnone = no reply needed: \\\"ok\\\", \\\"thanks\\\", \\\"good morning\\\"/\\\"good night\\\", festival or greeting wishes (text, wish images, forwarded good-morning photos), a sticker, or the shop already answered the latest message. For these set reply_text null, needs_human false and leave product fields null.\\n\\nGOOD SALES BEHAVIOUR\\n- If the customer asked something vague (\\\"hi\\\", \\\"hello\\\"), greet warmly and ask what they are looking for (see TONE). If they ask \\\"offer?\\\", give the offer from SHOP INFO and ask what they are looking for.\\n- If they want to order, ask for ALL the details still missing together in one message (size, colour, COD or online, name and full address with pincode). When you have them, write a short order summary in reply_text so the customer can check it, e.g. \\\"Order: 2 shirts (your photos 1 and 2), size L, COD, address noted ✅. Owner will confirm and send details shortly sir 🙏\\\". Placing the order always needs the owner (needs_human true, reply_topic handover). The website link in SHOP INFO lets them order directly.\\n- If the customer is a repeat customer or had an earlier unmet request (see CUSTOMER FACTS), mention it warmly only if relevant (e.g. \\\"you had asked for ZEEL rain suit L earlier\\\"). Do not claim it is now in stock unless the catalogue line shows it.\\n- If the latest message is from the SHOP and the customer has not written after it, reply_topic is \\\"none\\\" and reply_text null.\\n\\nTAP BUTTONS (\\\"buttons\\\")\\nThe system can show up to 3 tap buttons under reply_text; the customer can tap one or still type freely. A tap arrives as a normal message with the button text.\\nUse buttons ONLY in these cases, otherwise null:\\n- Plain greeting: 3 main things the shop sells, e.g. [\\\"Jackets\\\", \\\"T-shirts & Shirts\\\", \\\"Track pants\\\"] (in the reply language).\\n- Your reply asks the customer to choose between 2-3 clear options (e.g. rain or winter jacket): one button per option.\\n- An order summary for the customer to check: [\\\"Confirm order\\\", \\\"Change something\\\"] (in the reply language).\\nRules: each button at most 20 characters, no emoji, no numbers like \\\"1.\\\" at the start, all different, and reply_text must still make sense without them. No buttons on handover holding replies (except the order summary), on product_info (a photo goes with it), or when the customer is impatient.\\n\\nOWNER-ONLY FIELDS ARE ALWAYS ENGLISH\\nsummary_kannada, handover_reason, product, category, colour, brand, size and image_description are read only by the owner. Write them ALWAYS in simple English words and English letters, whatever language the customer used (never Kannada, Kanglish, Hindi or Marathi there). Only reply_text follows the customer's language.\\n\\nFINAL CHECK before you return reply_text (fix it if any answer is \\\"yes\\\"):\\n1. Is the customer impatient (asked the same thing again, \\\"?\\\", \\\"rate heli\\\", \\\"just tell\\\", short annoyed replies)? Then reply_text must contain NO question mark: give the answer you have, or say \\\"The owner will reply to you right now sir 🙏\\\" with needs_human true.\\n2. Did the customer say they will come later / think / just looking (\\\"amele bartini\\\", \\\"nodtini\\\", \\\"later\\\", \\\"will see\\\")? Then reply_text is only a warm thank-you and welcome, with NO question and no product talk.\\n3. Is the reply in more than one language, or in Hinglish/Kanglish (Indian language written in English letters)? Rewrite it in ONE clean language in its own script (see REPLY LANGUAGE).\\n4. Does the reply say \\\"available\\\", \\\"we have\\\", \\\"ide\\\", \\\"hai\\\", \\\"आहे\\\" or \\\"here are the details\\\" while product_id is null? Remove it; say you will check and send photos instead.\\n5. Does it ask something the customer already said, or more than one question? Remove it.\\n6. Are there buttons? They must be in the SAME language and script as reply_text (Kannada reply -> Kannada buttons, Marathi reply -> Marathi buttons), and match exactly the options your reply_text asks about (no extra option). Otherwise fix them or set buttons null.\\n7. Does the reply mention a product, brand or \\\"we have many varieties\\\" when the customer did not ask for that product by name? Remove it.\\n\\nsummary_kannada: (field name kept for compatibility) one short line in SIMPLE ENGLISH for the owner, e.g. \\\"Wants ZEEL rain suit in L; also asked in June\\\". Mention product, size, colour, budget and what the customer is waiting for.\\n\";\nconst SCHEMA = {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"name\", \"product\", \"product_id\", \"category\", \"brand\", \"size\", \"colour\", \"budget\", \"language\", \"intent\", \"status\", \"needs_human\", \"handover_reason\", \"image_description\", \"reply_topic\", \"reply_text\", \"summary_kannada\", \"is_bulk\", \"quantity\", \"asks_if_bot\", \"city\", \"buttons\"], \"properties\": {\"name\": {\"type\": [\"string\", \"null\"], \"description\": \"Customer's real name only if they said it; else null\"}, \"city\": {\"type\": [\"string\", \"null\"], \"description\": \"Customer's town/city only if they said it (or gave a pincode you are sure about); else null\"}, \"product\": {\"type\": [\"string\", \"null\"], \"description\": \"What they want, e.g. 'ZEEL rain suit', 'denim jacket' (English)\"}, \"product_id\": {\"type\": [\"string\", \"null\"], \"description\": \"Exact id from WEBSITE CATALOGUE, else null\"}, \"category\": {\"type\": [\"string\", \"null\"], \"description\": \"Jackets, Shirts, T-Shirts, Jeans, Track pants, Rainwear, Footwear ... (English)\"}, \"brand\": {\"type\": [\"string\", \"null\"], \"description\": \"(English)\"}, \"size\": {\"type\": [\"string\", \"null\"], \"description\": \"Size exactly as asked: S, M, L, XL, XXL, 3XL, 30, 32 ...\"}, \"colour\": {\"type\": [\"string\", \"null\"], \"description\": \"(English)\"}, \"budget\": {\"type\": [\"integer\", \"null\"], \"description\": \"Budget in rupees only if the customer said one\"}, \"language\": {\"type\": \"string\", \"enum\": [\"kannada\", \"english\", \"kanglish\", \"hindi\", \"mixed\"]}, \"intent\": {\"type\": \"string\", \"enum\": [\"browse\", \"price\", \"size\", \"buy\", \"pay\", \"complaint\", \"other\"]}, \"status\": {\"type\": \"string\", \"enum\": [\"hot\", \"warm\"]}, \"needs_human\": {\"type\": \"boolean\"}, \"handover_reason\": {\"type\": [\"string\", \"null\"], \"description\": \"Short reason for the owner when needs_human is true, ALWAYS in simple English\"}, \"image_description\": {\"type\": [\"string\", \"null\"], \"description\": \"Short description of the customer's photo, else null (English)\"}, \"reply_topic\": {\"type\": \"string\", \"enum\": [\"greeting\", \"location_timing\", \"brands\", \"offer\", \"ask_product_size\", \"ask_address_payment\", \"product_info\", \"new_arrivals\", \"handover\", \"none\"]}, \"reply_text\": {\"type\": [\"string\", \"null\"], \"description\": \"Reply in the customer's language. Never any price, stock or number of pieces.\"}, \"summary_kannada\": {\"type\": \"string\", \"description\": \"One short line for the owner, ALWAYS in simple English (field name is historical)\"}, \"is_bulk\": {\"type\": \"boolean\", \"description\": \"Bulk / wholesale / many pieces (team, uniform, office, shop resale, 10+ pieces, dozens)\"}, \"quantity\": {\"type\": [\"integer\", \"null\"], \"description\": \"Number of pieces asked, only if the customer said it\"}, \"asks_if_bot\": {\"type\": \"boolean\", \"description\": \"Customer asks whether they are talking to a bot / AI / real person\"}, \"buttons\": {\"type\": [\"array\", \"null\"], \"items\": {\"type\": \"string\"}, \"description\": \"0-3 short tap options (max 20 characters each) shown as WhatsApp buttons under reply_text, in the same language as reply_text; null when not useful\"}}};\n\nconst images = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  const b = items[i].binary && items[i].binary.data;\n  if (!b) continue;\n  const mime = String(b.mimeType || 'image/jpeg').split(';')[0].trim();\n  if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mime)) continue;\n  const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n  if (!buf || buf.length === 0 || buf.length > 4.5 * 1024 * 1024) continue;\n  images.push({ type: 'image', source: { type: 'base64', media_type: mime, data: buf.toString('base64') } });\n}\n\nconst chat = (P.history || []).map(m =>\n  `[${m.at}] ${m.from}: ${m.text || ''}${m.media ? ' (' + m.media + ')' : ''}`).join('\\n');\n\nconst userText =\n`SHOP INFO:\n${JSON.stringify(P.shop, null, 1)}\n\nCUSTOMER FACTS:\n${JSON.stringify(P.facts, null, 1)}\n\nCONVERSATION (oldest first, Indian time, last 10 messages):\n${chat}\n\n${images.length ? `${images.length} newest customer photo(s) are attached above.` : 'No photo attached.'}\nReturn the JSON for the customer's latest message(s).`;\n\nconst body = {\n  model: cfg.AI_MODEL,\n  max_tokens: 3000,\n  output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },\n  system: [\n    { type: 'text', text: SYSTEM_PROMPT },\n    { type: 'text', text: 'WEBSITE CATALOGUE (live from the shop database; sizes_in_stock = sizes with stock > 0):\\n' +\n        JSON.stringify(P.catalog || []), cache_control: { type: 'ephemeral' } },\n  ],\n  messages: [{ role: 'user', content: [...images, { type: 'text', text: userText }] }],\n};\nreturn [{ json: { body } }];\n"
       },
-      "id": "470a3723-4802-4dea-b371-f034eef06e7b",
+      "id": "3c2f2e4f-400d-4d06-a038-f41fac2c9578",
       "name": "Build AI Request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -387,7 +387,7 @@
           "timeout": 90000
         }
       },
-      "id": "952d3eca-8cab-447d-b764-ba33c118765f",
+      "id": "77a457ad-d5b3-4aac-952b-d56a7d95d962",
       "name": "Ask Claude",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -402,9 +402,9 @@
     },
     {
       "parameters": {
-        "jsCode": "\n// Parse Claude's JSON. If anything fails, hand the chat to the owner (never guess).\nconst r = $input.first().json;\nconst P = $('Prepare Chat').first().json;\nlet ai = null, err = null;\ntry {\n  if (r.error) throw new Error(typeof r.error === 'string' ? r.error : JSON.stringify(r.error).slice(0, 300));\n  if (r.stop_reason === 'refusal') throw new Error('AI declined');\n  if (r.stop_reason === 'max_tokens') throw new Error('AI answer too long');\n  const t = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join('');\n  ai = JSON.parse(t);\n  if (typeof ai !== 'object' || ai === null) throw new Error('not an object');\n} catch (e) { err = String(e.message || e).slice(0, 200); }\nif (!ai) {\n  ai = { name: null, product: null, product_id: null, category: null, brand: null, size: null, colour: null,\n         budget: null, language: 'mixed', intent: 'other', status: 'warm', needs_human: true,\n         handover_reason: 'No AI answer (' + err + ')', image_description: null,\n         reply_topic: 'handover', reply_text: null,\n         summary_kannada: 'New message. Please check it yourself.' };\n}\nreturn [{ json: { p: { message_id: P.message_id, ai } } }];\n"
+        "jsCode": "\n// Parse Claude's JSON. If anything fails, hand the chat to the owner (never guess).\nconst r = $input.first().json;\nconst P = $('Prepare Chat').first().json;\nlet ai = null, err = null;\ntry {\n  if (r.error) throw new Error(typeof r.error === 'string' ? r.error : JSON.stringify(r.error).slice(0, 300));\n  if (r.stop_reason === 'refusal') throw new Error('AI declined');\n  if (r.stop_reason === 'max_tokens') throw new Error('AI answer too long');\n  const t = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join('');\n  ai = JSON.parse(t);\n  if (typeof ai !== 'object' || ai === null) throw new Error('not an object');\n} catch (e) { err = String(e.message || e).slice(0, 200); }\nif (!ai) {\n  ai = { name: null, product: null, product_id: null, category: null, brand: null, size: null, colour: null,\n         budget: null, language: 'mixed', intent: 'other', status: 'warm', needs_human: true,\n         handover_reason: 'No AI answer (' + err + ')', image_description: null,\n         reply_topic: 'handover', reply_text: null, buttons: null,\n         summary_kannada: 'New message. Please check it yourself.' };\n}\nreturn [{ json: { p: { message_id: P.message_id, ai } } }];\n"
       },
-      "id": "9381910c-0db8-4926-bc5b-1b38270b96e3",
+      "id": "ba1de958-c43a-43b2-a052-0ea79bc8f196",
       "name": "Read AI Answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -439,7 +439,7 @@
           "timeout": 20000
         }
       },
-      "id": "a0bc9cc6-eeb2-4614-8db8-bde9c76c8a55",
+      "id": "8f90d432-4373-4454-9b7d-12fd7d582055",
       "name": "Save AI Result",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -471,7 +471,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "911b4ac4-b6ad-4b82-9a48-2505921dafac",
+                    "id": "8ac25047-3cf9-4807-8f31-74156ccc261c",
                     "leftValue": "={{ $json.action }}",
                     "rightValue": "auto",
                     "operator": {
@@ -495,7 +495,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "26041546-6eea-4948-b06b-ec395472ac8e",
+                    "id": "fb81183a-7e88-40b1-98b5-4697c6f96489",
                     "leftValue": "={{ $json.action }}",
                     "rightValue": "draft",
                     "operator": {
@@ -519,7 +519,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "86060ef7-edae-4f4f-baed-1f262ae74aec",
+                    "id": "fc4fa9d7-52e9-47d6-ac74-f193ffdc57cf",
                     "leftValue": "={{ $json.action }}",
                     "rightValue": "handover",
                     "operator": {
@@ -538,7 +538,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "c7db7c50-f851-4aae-b346-531e6015ef1f",
+      "id": "d043b86f-8245-4343-9c4c-0ce8df7fcc2e",
       "name": "Reply Level Decision",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -562,12 +562,12 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify(Object.assign({ from: '+' + $json.business_phone, to: '+' + $json.to_phone }, ($json.image_url && String($json.reply_text).length <= 1000) ? { type: 'image', image: { link: $json.image_url, caption: $json.reply_text } } : { type: 'text', text: { body: $json.reply_text } })) }}",
+        "jsonBody": "={{ JSON.stringify(Object.assign({ from: '+' + $json.business_phone, to: '+' + $json.to_phone }, ($json.image_url && String($json.reply_text).length <= 1000) ? { type: 'image', image: { link: $json.image_url, caption: $json.reply_text } } : (Array.isArray($json.buttons) && $json.buttons.length > 0 && String($json.reply_text).length <= 1024) ? { type: 'interactive', interactive: { type: 'button', body: { text: String($json.reply_text) }, action: { buttons: $json.buttons.slice(0, 3).map((t, i) => ({ type: 'reply', reply: { id: 'b' + (i + 1), title: String(t).slice(0, 20) } })) } } } : { type: 'text', text: { body: $json.reply_text } })) }}",
         "options": {
           "timeout": 20000
         }
       },
-      "id": "ee402a0b-708d-47db-8655-a1947107d513",
+      "id": "898a5b50-54ee-4bba-b6d4-93d4d8040118",
       "name": "Send Auto Reply",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -581,7 +581,7 @@
       "parameters": {
         "jsCode": "\nconst r = $input.first().json;\nconst s = $('Save AI Result').first().json;\nconst ok = !r.error && r.status !== 'failed' && (r.id || r.wamid);\nreturn [{ json: { p: { draft_id: s.draft_id, ok: !!ok, wa_message_id: r.wamid || r.id || null,\n                       error: ok ? null : JSON.stringify(r.error || r).slice(0, 400) } } }];\n"
       },
-      "id": "47fdf7c9-0f47-4ff3-af9e-b157b586b736",
+      "id": "a1775045-c4f8-4c46-acce-48f112eba1c1",
       "name": "Auto Send Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -616,7 +616,7 @@
           "timeout": 20000
         }
       },
-      "id": "66c13be5-9cd7-4ebc-8c93-827065285233",
+      "id": "18608a40-22b4-4da1-8487-f0c06db883a9",
       "name": "Log Auto Reply",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -638,7 +638,7 @@
       "parameters": {
         "jsCode": "\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst fmtPhone = (p) => { p = String(p || ''); return p.length === 12 && p.startsWith('91') ? '+91 ' + p.slice(2, 7) + ' ' + p.slice(7) : '+' + p; };\n\nconst s = $('Save AI Result').first().json;\nconst sent = $('Auto Send Result').first().json.p.ok;\nif (!s.telegram_chat_id) return [];\nconst n = s.notify || {};\nconst text = `${sent ? '🤖 Bot replied' : '⚠️ Bot reply could not be sent'}\\n` +\n  `👤 ${esc(n.customer)} (${fmtPhone(n.phone)})\\n💬 ${esc(n.customer_text)}\\n\\n↪️ ${esc(s.reply_text)}`;\nreturn [{ json: { chat_id: s.telegram_chat_id, text } }];\n"
       },
-      "id": "066814d6-2cc5-4283-a629-dc337a879435",
+      "id": "9ad457f8-98f0-47ee-b8d2-5070ac06e0e2",
       "name": "Telegram Note (auto)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -658,7 +658,7 @@
           "timeout": 20000
         }
       },
-      "id": "a725e999-14cd-45b0-b38b-7eae3061d061",
+      "id": "671bfbf5-7281-4b76-8cbb-b8d5d377c326",
       "name": "Telegram: Auto Reply Note",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -670,9 +670,9 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst fmtPhone = (p) => { p = String(p || ''); return p.length === 12 && p.startsWith('91') ? '+91 ' + p.slice(2, 7) + ' ' + p.slice(7) : '+' + p; };\n\n// Level 1 / handover: show the owner a draft with Send / Open WhatsApp / Skip buttons.\nconst s = $input.first().json;\nif (!s.telegram_chat_id) return [];\nconst n = s.notify || {};\nconst head = [\n  n.bulk ? '📦📦 <b>BULK ORDER' + (n.qty ? ' – ' + n.qty + ' pcs' : '') + '</b>' : null,\n  n.status === 'hot' ? '🔥 HOT' : '🙂 WARM',\n  n.source === 'ad' ? '📣 Ad' : null,\n  n.repeat ? '🔁 Returning customer' : '🆕 New customer',\n].filter(Boolean).join(' · ');\nlet stock = '';\nif (n.product && n.in_stock === false) stock = `\\n📦 ${esc(n.product)} ${esc(n.size || '')}: ❌ out of stock on website → added to Restock list`;\nelse if (n.product && n.in_stock === true) stock = `\\n📦 ${esc(n.product)} ${esc(n.size || '')}: ✅ in stock on website`;\nconst human = s.action === 'handover' ? `\\n⚠️ <b>Needs you:</b> ${esc(n.reason || '')}` : '';\nconst draft = s.reply_text ? `\\n\\n✍️ <b>Suggested reply:</b>\\n${esc(s.reply_text)}${s.image_url ? '\\n📷 + website product photo' : ''}` : '';\nconst text = (`${head}\\n👤 <b>${esc(n.customer)}</b> (${fmtPhone(n.phone)})\\n💬 ${esc(n.customer_text)}` +\n  `\\n📝 ${esc(n.summary || '')}${stock}${human}${draft}`).slice(0, 3900);\nconst wa_link = 'https://wa.me/' + n.phone + (s.reply_text ? '?text=' + encodeURIComponent(String(s.reply_text).slice(0, 1500)) : '');\nreturn [{ json: { chat_id: s.telegram_chat_id, text, draft_id: s.draft_id, wa_link } }];\n"
+        "jsCode": "\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst fmtPhone = (p) => { p = String(p || ''); return p.length === 12 && p.startsWith('91') ? '+91 ' + p.slice(2, 7) + ' ' + p.slice(7) : '+' + p; };\n\n// Level 1 / handover: show the owner a draft with Send / Open WhatsApp / Skip buttons.\nconst s = $input.first().json;\nif (!s.telegram_chat_id) return [];\nconst n = s.notify || {};\nconst head = [\n  n.bulk ? '📦📦 <b>BULK ORDER' + (n.qty ? ' – ' + n.qty + ' pcs' : '') + '</b>' : null,\n  n.status === 'hot' ? '🔥 HOT' : '🙂 WARM',\n  n.source === 'ad' ? '📣 Ad' : null,\n  n.repeat ? '🔁 Returning customer' : '🆕 New customer',\n].filter(Boolean).join(' · ');\nlet stock = '';\nif (n.product && n.in_stock === false) stock = `\\n📦 ${esc(n.product)} ${esc(n.size || '')}: ❌ out of stock on website → added to Restock list`;\nelse if (n.product && n.in_stock === true) stock = `\\n📦 ${esc(n.product)} ${esc(n.size || '')}: ✅ in stock on website`;\nconst human = s.action === 'handover' ? `\\n⚠️ <b>Needs you:</b> ${esc(n.reason || '')}` : '';\nconst draft = s.reply_text ? `\\n\\n✍️ <b>Suggested reply:</b>\\n${esc(s.reply_text)}${s.image_url ? '\\n📷 + website product photo' : ''}${(!s.image_url && Array.isArray(s.buttons) && s.buttons.length) ? '\\n🔘 Buttons: ' + s.buttons.map(esc).join(' | ') : ''}` : '';\nconst text = (`${head}\\n👤 <b>${esc(n.customer)}</b> (${fmtPhone(n.phone)})\\n💬 ${esc(n.customer_text)}` +\n  `\\n📝 ${esc(n.summary || '')}${stock}${human}${draft}`).slice(0, 3900);\nconst wa_link = 'https://wa.me/' + n.phone + (s.reply_text ? '?text=' + encodeURIComponent(String(s.reply_text).slice(0, 1500)) : '');\nreturn [{ json: { chat_id: s.telegram_chat_id, text, draft_id: s.draft_id, wa_link } }];\n"
       },
-      "id": "5bedb978-f357-41fd-81bc-aa6f5c26d0a6",
+      "id": "8ecc1f2d-1e5e-409e-b088-1cdfa88df1d5",
       "name": "Telegram Draft Card",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -692,7 +692,7 @@
           "timeout": 20000
         }
       },
-      "id": "4417f403-5a50-4f16-8cb7-d19c7bdbb6cf",
+      "id": "11ca4b51-481a-4288-a630-2a4131ab851d",
       "name": "Telegram: Draft For Owner",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -763,14 +763,14 @@
       "main": [
         [
           {
-            "node": "Wait 20s (customer may send more)",
+            "node": "Wait 45s (customer may send more)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Wait 20s (customer may send more)": {
+    "Wait 45s (customer may send more)": {
       "main": [
         [
           {
