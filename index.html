@@ -3305,7 +3305,7 @@ var qrcode = function() {
     }
 
     function renderAllCats() {
-      const all = [{ name: t("all"), linkType: "category", linkValue: "All" }].concat(homeCategories);
+      const all = [{ name: t("all"), linkType: "category", linkValue: "All" }].concat(homeCategories.filter(function(c) { return tileHasProducts(c.linkType, c.linkValue || c.name); }));
       document.getElementById("allCatsGrid").innerHTML = all.map(function(c) {
         return `<button type="button" onclick="showView('home');handleCmsAction('${escHtml(c.linkType || 'category')}', '${escHtml(c.linkValue || c.name)}')" class="lux-tile rounded-2xl overflow-hidden text-left">
           ${c.img ? `<img src="${c.img}" alt="Men's ${escHtml(c.name)} – Sagar Garments Belagavi" class="w-full aspect-square object-cover bg-[#efe7da]" />` : `<div class="w-full aspect-square serif-brand gold-text text-3xl font-bold flex items-center justify-center">All</div>`}
