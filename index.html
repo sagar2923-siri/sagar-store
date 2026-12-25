@@ -2588,7 +2588,7 @@ var qrcode = function() {
       <!-- TRUST ROW -->
       <section id="trustRow" class="lux-card rounded-2xl px-2 py-3 grid grid-cols-4 gap-1 text-[11px] sm:text-xs leading-tight">
         <div class="flex flex-col sm:flex-row items-center gap-1.5 text-center sm:text-left"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a8782c" stroke-width="1.5"><path d="M1 6h13v10H1zM14 10h4l3 3v3h-7z"/><circle cx="5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg><span><span id="trT0">Pan India</span><br/><span id="trS0">Delivery</span></span></div>
-        <div class="flex flex-col sm:flex-row items-center gap-1.5 text-center sm:text-left"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a8782c" stroke-width="1.5"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg><span><span id="trT1">Easy</span><br/><span id="trS1">Exchange</span></span></div>
+        <div class="flex flex-col sm:flex-row items-center gap-1.5 text-center sm:text-left"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a8782c" stroke-width="1.5"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg><span><span id="trT1">Size</span><br/><span id="trS1">Exchange</span></span></div>
         <div class="flex flex-col sm:flex-row items-center gap-1.5 text-center sm:text-left"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a8782c" stroke-width="1.5"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span><span id="trT2">Quality</span><br/><span id="trS2">Assured</span></span></div>
         <a id="trustWaLink" href="https://wa.me/919740403332" target="_blank" rel="noopener" class="flex flex-col sm:flex-row items-center gap-1.5 text-center sm:text-left"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a8782c" stroke-width="1.5"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19c0 1.5-2 2.5-5 2.5"/></svg><span><span id="trT3">Support</span><br/><span id="trS3" class="text-[10px] text-neutral-500">on WhatsApp</span></span></a>
       </section>
@@ -2765,12 +2765,12 @@ var qrcode = function() {
       <div class="max-w-6xl mx-auto px-4 py-10 space-y-6 text-xs">
         <div class="grid grid-cols-3 gap-3 border-b border-white/10 pb-6">
           <div><div class="label">India Post</div><div class="text-neutral-400 mt-1">Pan-India Delivery</div></div>
-          <div><div class="label">Easy Exchange</div><div class="text-neutral-400 mt-1">Size Fit Support</div></div>
+          <div><div class="label" id="ftExcT">Size Exchange</div><div class="text-neutral-400 mt-1" id="ftExcS">See our policy</div></div>
           <div><div class="label">Direct Care</div><div class="text-neutral-400 mt-1">Belagavi Store</div></div>
         </div>
         <div class="space-y-2">
           <h2 class="serif-brand text-white text-lg font-bold">Store Policies & Customer Care</h2>
-          <p id="storePoliciesText" class="text-neutral-400 leading-relaxed whitespace-pre-line">India Post Dispatch (2–5 Days) • Size Exchange Support within 7 Days (Unworn with Tags) • WhatsApp Support: 9740403332</p>
+          <p id="storePoliciesText" class="text-neutral-400 leading-relaxed whitespace-pre-line">India Post delivery across India. For exchange and return rules, see our Return, Exchange &amp; Refund policy below.</p>
         </div>
         <a id="waSupportLink" href="https://wa.me/919740403332" target="_blank" rel="noopener" class="inline-block bg-white text-neutral-900 rounded-full font-extrabold text-xs px-6 py-3">WhatsApp Store Support</a>
         <nav class="flex flex-wrap gap-x-4 gap-y-2 text-neutral-300 underline underline-offset-2">
@@ -3218,7 +3218,7 @@ var qrcode = function() {
       coupon_percent: 5,
       upi_id: "paytmqr6oqoeg@ptys",
       banner_text_kn: "Free Shipping Across India • Cash on Delivery Available (+₹99)",
-      store_policies: "India Post Dispatch (2–5 Days) • Size Exchange Support within 7 Days (Unworn with Tags) • WhatsApp Support: 9740403332"
+      store_policies: ""
     };
 
     let allProducts = [];
@@ -3789,7 +3789,7 @@ var qrcode = function() {
 
       const b = BUSINESS_INFO;
       document.getElementById("meLegal").textContent = [
-        storeSettings.store_policies,
+        policyLine(),
         b.legal_name && "Legal name: " + b.legal_name,
         b.address && "Address: " + b.address,
         b.gstin && "GSTIN: " + b.gstin,
@@ -3876,6 +3876,23 @@ var qrcode = function() {
       myReturns = error ? [] : (data || []);
     }
     function rxCfg() { const c = designCfg().returns; return (c && typeof c === "object") ? c : null; }
+    // One place for the short policy text on the home page and in My Page. Days and On/Off come from
+    // the admin (Store Settings > Return & Exchange), the same as refund.html. Post times are the same as shipping.html.
+    function dayText(n) { n = rxDays(n); return n + (n === 1 ? " day" : " days"); }
+    function policyLine() {
+      const c = rxCfg(), out = ["We send your order by India Post within 2–5 working days. Delivery takes 3–10 days after that."];
+      if (c) {
+        out.push(c.exc_on ? "Size exchange within " + dayText(c.exc_days) + " of delivery (unused, with tags)." : "Size exchange is not available now.");
+        out.push(c.ret_on ? "Return for money back within " + dayText(c.ret_days) + " of delivery." : "No money-back return if you change your mind.");
+        out.push("Damaged or wrong item: tell us within 48 hours of delivery.");
+      }
+      return out.join("\n");
+    }
+    function exchangeBadge() { // [title, sub] for the row under the banner and the footer
+      const c = rxCfg();
+      if (!c) return ["Size", "Exchange"];
+      return c.exc_on ? [rxDays(c.exc_days) + "-Day", "Size Exchange"] : ["Wrong item?", "We replace it"];
+    }
     function rxDays(n) { return Math.min(30, Math.max(1, Number(n) || 7)); }
     function rxShop() { return rxCfg()?.address || "SAGAR GARMENTS\nCTS NO.1814, KRISHIK SAMAJ COMPLEX\nBELAGAVI, KARNATAKA - 590003\nMobile: 9740403332"; }
     function rxDate(d) { return new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); }
@@ -4288,7 +4305,7 @@ var qrcode = function() {
       document.getElementById("codFeeLabel").textContent = codFeeNow() > 0 ? "(+₹" + codFeeNow() + ")" : "(No extra fee)";
       syncOnlinePayOption();
       document.getElementById("displayUpiId").textContent = storeSettings.upi_id || "paytmqr6oqoeg@ptys";
-      document.getElementById("storePoliciesText").textContent = storeSettings.store_policies || localStorage.getItem("sg_store_policies") || "India Post Dispatch (2–5 Days) • Size Exchange Support within 7 Days • WhatsApp Support: 9740403332";
+      document.getElementById("storePoliciesText").textContent = policyLine();
 
       const cleanWa = String(storeSettings.whatsapp_no || "919740403332").replace(/\D/g, "");
       document.getElementById("waSupportLink").href = `https://wa.me/${cleanWa}`;
@@ -4424,10 +4441,12 @@ var qrcode = function() {
     }
 
     function applyDesignTexts() {
-      const d = designCfg(), DEF = [["Pan India", "Delivery"], ["Easy", "Exchange"], ["Quality", "Assured"], ["Support", "on WhatsApp"]];
+      const d = designCfg(), DEF = [["Pan India", "Delivery"], exchangeBadge(), ["Quality", "Assured"], ["Support", "on WhatsApp"]];
       document.getElementById("storeTagline").textContent = d.tagline || "PREMIUM MEN'S WEAR";
       document.getElementById("storeAddress").textContent = d.address || "Goaves Circle, Shahapur, Belagavi - 590003";
       document.getElementById("trustRow").classList.toggle("hidden", d.trust_show === false);
+      document.getElementById("ftExcT").textContent = DEF[1][0];
+      document.getElementById("ftExcS").textContent = DEF[1][1];
       for (let i = 0; i < 4; i++) {
         const t = (d.trust || [])[i] || {};
         document.getElementById("trT" + i).textContent = t.title || DEF[i][0];
