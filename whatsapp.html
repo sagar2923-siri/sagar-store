@@ -4,239 +4,146 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#075e54">
+<meta name="theme-color" content="#ffffff">
 <title>WhatsApp Leads · Sagar Garments</title>
 <link rel="icon" href="icons/admin-192.png">
 <script src="vendor/supabase-2.120.0.js"></script>
 <style>
-  :root {
-    --brand:#075e54; --wa:#25d366; --ink:#0f172a; --ink2:#334155; --mut:#64748b; --bg:#f4f6f8; --card:#fff; --line:#e5e7eb;
-    --hot:#dc2626; --warm:#d97706; --cold:#2563eb; --ok:#16a34a; --okbg:#dcfce7; --errbg:#fee2e2; --warnbg:#fff7ed;
-    --r:14px; --shadow:0 1px 2px rgba(15,23,42,.06), 0 1px 1px rgba(15,23,42,.04);
-  }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { margin:0; font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; background:var(--bg); color:var(--ink); padding-bottom:80px; }
-  header { position:sticky; top:0; z-index:5; background:var(--brand); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:12px; }
-  header .t { flex:1; } header h1 { font-size:18px; margin:0; font-weight:700; } header small { opacity:.8; font-size:12px; }
-  header a { color:#fff; text-decoration:none; font-size:13px; font-weight:600; background:rgba(255,255,255,.14); padding:6px 10px; border-radius:99px; }
-  main { padding:14px; max-width:720px; margin:0 auto; }
-  h2 { font-size:22px; margin:4px 2px 2px; } .sub { color:var(--mut); font-size:13px; margin:0 2px 12px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px; margin:0 0 10px; box-shadow:var(--shadow); }
-  .sec { font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--mut); margin:20px 4px 8px; display:flex; align-items:center; gap:8px; }
-  .sec .n { background:#e2e8f0; color:var(--ink2); border-radius:99px; font-size:12px; padding:1px 8px; letter-spacing:0; }
-  .row { display:flex; gap:10px; align-items:center; }
-  .who { font-weight:700; } .mut { color:var(--mut); font-size:13px; }
-  .av { width:42px; height:42px; border-radius:50%; background:#d1fae5; color:var(--brand); display:flex; align-items:center; justify-content:center; font-weight:700; flex:0 0 42px; }
-  .badge { display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:600; border-radius:99px; padding:2px 9px; margin:0 4px 4px 0; background:#f1f5f9; color:var(--ink2); }
-  .b-hot { background:#fee2e2; color:var(--hot); } .b-warm { background:#fef3c7; color:#b45309; } .b-cold { background:#dbeafe; color:var(--cold); }
-  .b-bought { background:var(--okbg); color:#15803d; } .b-lost { background:#f1f5f9; color:var(--mut); } .b-ad { background:#ede9fe; color:#6d28d9; }
-  .b-rep { background:#e0f2fe; color:#0369a1; } .b-bulk { background:#ffedd5; color:#9a3412; } .b-you { background:var(--warnbg); color:#c2410c; } .b-wait { background:#fee2e2; color:var(--hot); }
-  .draft { background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:10px 12px; margin-top:10px; white-space:pre-wrap; font-size:14px; }
-  .draft:before { content:"Suggested reply"; display:block; font-size:11px; font-weight:700; color:#15803d; text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; }
-  .warn { background:var(--warnbg); border:1px solid #fed7aa; border-radius:12px; padding:8px 12px; margin-top:8px; font-size:13px; color:#9a3412; }
-  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
-  button, .btn { font:inherit; font-weight:600; font-size:14px; border:0; border-radius:10px; padding:10px 14px; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; justify-content:center; }
-  .p-wa { background:var(--wa); color:#fff; flex:1; } .p-dark { background:var(--brand); color:#fff; } .p-light { background:#fff; color:var(--ink); border:1px solid var(--line); }
-  .p-red { background:var(--errbg); color:#b91c1c; } .p-sm { padding:7px 12px; font-size:13px; } .p-link { background:none; color:var(--brand); padding:4px 0; }
-  input, select, textarea { font:inherit; width:100%; border:1px solid #d1d5db; border-radius:10px; padding:11px 12px; background:#fff; color:var(--ink); }
-  input:focus, select:focus, textarea:focus { outline:2px solid #99f6e4; border-color:var(--brand); }
-  label { display:block; font-weight:600; font-size:13px; margin:12px 0 5px; color:var(--ink2); }
-  .help { color:var(--mut); font-size:12px; margin-top:4px; }
-  .chips { display:flex; gap:6px; overflow-x:auto; padding:2px 0 10px; scrollbar-width:none; }
-  .chip { background:#fff; border:1px solid var(--line); color:var(--ink2); border-radius:99px; padding:7px 14px; font-size:13px; white-space:nowrap; font-weight:600; }
-  .chip.on { background:var(--brand); color:#fff; border-color:var(--brand); }
-  nav { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--line); display:flex; z-index:6; padding-bottom:env(safe-area-inset-bottom); }
-  nav button { flex:1; background:none; border-radius:0; flex-direction:column; gap:2px; padding:8px 2px 9px; font-size:11px; color:var(--mut); font-weight:600; }
-  nav svg { width:22px; height:22px; } nav button.on { color:var(--brand); }
-  .empty { text-align:center; color:var(--mut); padding:16px; font-size:14px; }
-  .sheet { position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:20; display:none; align-items:flex-end; }
-  .sheet.on { display:flex; }
-  .sheet > div { background:var(--bg); width:100%; max-width:720px; margin:0 auto; max-height:94vh; overflow:auto; border-radius:20px 20px 0 0; padding:16px; }
-  body.chat-open > main, body.chat-open > nav { display:none !important; }
-  body.chat-open .sheet.on { display:block; position:static; background:none; }
-  body.chat-open .sheet > div { max-height:none; overflow:visible; border-radius:0; min-height:calc(100vh - 64px); padding-bottom:40px; }
-  .msg { max-width:85%; border-radius:12px; padding:8px 11px; margin:6px 0; white-space:pre-wrap; font-size:14px; box-shadow:var(--shadow); }
-  .m-in { background:#fff; } .m-out { background:#d9fdd3; margin-left:auto; }
-  .m-meta { font-size:11px; color:var(--mut); margin-top:3px; }
-  .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 18px; border-radius:99px; z-index:30; font-weight:600; display:none; max-width:90%; text-align:center; font-size:14px; }
-  .stat { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
-  .stat div { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 8px; text-align:center; font-size:12px; color:var(--mut); box-shadow:var(--shadow); }
-  .stat b { display:block; font-size:20px; color:var(--ink); }
-  .group { background:#fff; border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); margin-bottom:10px; overflow:hidden; }
-  .item { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:13px 14px; border-bottom:1px solid var(--line); }
-  .item:last-child { border:0; } .item .l { flex:1; } .item b { font-weight:600; }
-  .toggle { appearance:none; -webkit-appearance:none; width:46px; height:28px; border-radius:99px; background:#cbd5e1; position:relative; flex:0 0 46px; padding:0; border:0; cursor:pointer; transition:.2s; }
-  .toggle:after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; transition:.2s; box-shadow:0 1px 2px rgba(0,0,0,.2); }
-  .toggle:checked { background:var(--wa); } .toggle:checked:after { left:21px; }
-  .progress { height:6px; background:#e5e7eb; border-radius:99px; overflow:hidden; margin:8px 0 4px; } .progress i { display:block; height:100%; background:var(--wa); }
-  .step { display:flex; gap:12px; padding:14px; border-bottom:1px solid var(--line); } .step:last-child { border:0; }
-  .num { width:28px; height:28px; border-radius:50%; background:#e5e7eb; color:var(--ink2); font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center; flex:0 0 28px; }
-  .num.done { background:var(--wa); color:#fff; }
-  .st { font-size:12px; font-weight:600; border-radius:99px; padding:2px 9px; white-space:nowrap; }
-  .st-ok { background:var(--okbg); color:#15803d; } .st-no { background:#f1f5f9; color:var(--mut); } .st-wait { background:#fef3c7; color:#b45309; } .st-err { background:var(--errbg); color:#b91c1c; }
-  .tok { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all; background:#0f172a; color:#a7f3d0; padding:10px 12px; border-radius:10px; font-size:12px; margin-top:8px; }
-  details > summary { cursor:pointer; font-weight:600; list-style:none; } details > summary::-webkit-details-marker { display:none; }
-  .hidden { display:none !important; }
+@font-face{font-family:Figtree;src:url(vendor/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{color-scheme:light;--bg:#fff;--soft:#f3f4f1;--ink:#121715;--mut:#5d6663;--line:#e4e7e3;--deep:#0b3d32;--green:#0c7a5b;--red:#b3261e;--redbg:#fdecea;--amb:#8a4b00;--ambbg:#fff1dc;--grnbg:#e3f4ed;--mine:#dcf5e8;--safe:env(safe-area-inset-bottom,0px)}
+*,:before,:after{box-sizing:border-box}*{min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;text-align:start}button:disabled{opacity:.55}a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+h1{font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:0}h2{font-size:18px;line-height:1.2;font-weight:700;margin:30px 0 6px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}small{font-size:14px;font-weight:500;color:var(--mut)}p{margin:0}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hidden{display:none!important}.grow{flex:1}.bar{display:flex;gap:10px}.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.any{overflow-wrap:anywhere}
+main{padding:20px 18px calc(104px + var(--safe));max-width:760px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.top p{color:var(--mut);font-size:15px;margin-top:5px}
+nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:1px solid var(--line);display:flex;padding-bottom:var(--safe)}
+nav .brand{display:none}nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 10px;font-size:13px;font-weight:600;color:var(--mut);position:relative}nav button.on{color:var(--green)}nav button.on svg{stroke-width:2.4}
+nav i{position:absolute;top:4px;left:calc(50% + 6px);background:var(--red);color:#fff;font:700 12px/18px Figtree,sans-serif;min-width:18px;text-align:center;border-radius:9px;padding:0 4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;font-weight:700;background:var(--soft);text-align:center}.btn.go{background:var(--green);color:#fff}.btn.white{background:#fff;color:var(--deep)}.btn.ghost{background:rgba(255,255,255,.13);color:#fff}.btn.bad{background:var(--redbg);color:var(--red)}.btn.sm{min-height:44px;padding:0 14px;font-size:15px}
+.next{background:var(--deep);color:#fff;border-radius:22px;padding:20px 18px 18px}.next .hd{display:flex;gap:12px;align-items:center}.next .hd b{font-size:20px;line-height:1.2;display:block}.next small{color:#b9d6cc}.next .want{font-size:17px;margin:14px 0 12px;line-height:1.4}
+.next blockquote{margin:0 0 14px;background:#fff;color:var(--ink);border-radius:4px 16px 16px 16px;padding:12px 14px;white-space:pre-line;max-height:210px;overflow:auto}.next blockquote small{display:block;color:var(--green);font-weight:700;margin-bottom:3px}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px;flex:none;color:#17201d}
+.row{display:flex;gap:12px;align-items:center;width:100%;padding:13px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.row .t{flex:1}.row .a{display:flex;gap:8px;align-items:baseline}.row .a b{flex:1;font-size:17px;font-weight:700}.row .a small{white-space:nowrap}.row .b{display:block;margin-top:4px;color:var(--mut);font-size:15px}.row.un .a small{color:var(--green);font-weight:700}.row.un .b{color:var(--ink)}.row.sel{background:var(--soft);box-shadow:-20px 0 var(--soft),20px 0 var(--soft)}
+.tag{font-size:13px;font-weight:700;border-radius:7px;padding:3px 8px;white-space:nowrap;background:var(--soft);color:var(--mut);flex:none}.tag.r{background:var(--redbg);color:var(--red)}.tag.o{background:var(--ambbg);color:var(--amb)}.tag.g{background:var(--grnbg);color:var(--green)}
+.fold{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:54px;padding:0 16px;background:var(--soft);border-radius:14px;font-weight:600;margin-top:14px}.fold[aria-expanded=true] svg{transform:rotate(180deg)}
+.search{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:14px;padding:0 14px;height:50px;color:var(--mut)}.search input{border:0;background:none;outline:0;flex:1;height:100%;color:var(--ink)}.search:focus-within{outline:2px solid var(--green)}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:10px 0 0;overflow-x:auto;scrollbar-width:none}.tabs button{flex:none;padding:12px 0 11px;min-height:46px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap}.tabs button.on{color:var(--ink);border-color:var(--green)}
+.meta{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--mut);font-size:15px;gap:12px}.meta select{border:0;background:var(--soft);border-radius:10px;min-height:44px;padding:0 10px;font-weight:600;color:var(--ink)}
+.dayh{margin:18px 0 0;font-size:15px;font-weight:700;color:var(--mut)}
+.seg{display:flex;background:var(--soft);border-radius:13px;padding:4px}.seg button{flex:1;text-align:center;min-height:44px;border-radius:10px;font-weight:600;color:var(--mut);font-size:15px}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.empty{padding:34px 0;text-align:center;color:var(--mut)}.err{background:var(--redbg);color:var(--red);border-radius:14px;padding:12px 14px;margin:12px 0}
+#chat{display:none;position:fixed;inset:0;z-index:10;background:var(--bg);flex-direction:column}#chat.on{display:flex}
+#chat header{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}#chat header b{font-size:18px;line-height:1.2;display:block}#chat header small{display:block}.ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none}
+.pad{padding:10px 14px 0}.body{flex:1;overflow:auto;padding:14px;overscroll-behavior:contain}
+.note{border-radius:14px;background:var(--grnbg);color:var(--green);padding:12px 14px;font-size:15px;margin-bottom:14px}.note.o{background:var(--ambbg);color:var(--amb)}.note b{display:block}
+.m{max-width:82%;width:fit-content;padding:9px 13px;border-radius:4px 16px 16px 16px;background:var(--soft);margin-bottom:8px;white-space:pre-line;overflow-wrap:anywhere}.m.me{margin-left:auto;background:var(--mine);border-radius:16px 4px 16px 16px}.m small{display:block;font-size:13px;margin-top:2px}.m em{font-style:normal;color:var(--mut)}.day{text-align:center;color:var(--mut);font-size:14px;margin:10px 0 12px}
+.comp{border-top:1px solid var(--line);padding:12px 14px calc(14px + var(--safe))}.comp label{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:var(--green);margin-bottom:6px}.comp textarea{margin-bottom:10px;max-height:34vh}
+.in,.comp textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;background:#fff;padding:11px 13px;font-size:16px;line-height:1.4;display:block}textarea{resize:vertical}select.in{min-height:48px}
+.fl{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+.f{padding:14px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;align-items:center}.f>div:first-child{flex:1;overflow-wrap:anywhere}.f small{display:block;margin-top:2px}.f:last-child{border:0}
+.stage{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:10px 0 6px}.stage button{font-size:14px;font-weight:600;color:var(--mut);text-align:center;padding-top:10px;min-height:46px;border-top:5px solid var(--line)}.stage button.on{color:var(--ink);font-weight:800;border-color:var(--green)}
+.item{padding:16px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item .h{display:flex;gap:14px;align-items:center}.item .h .t{flex:1}.item .h b{font-size:17px;line-height:1.25;display:block;overflow-wrap:anywhere}.item .f{padding:10px 0;border:0}.item .bar{margin-top:12px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);margin:20px 0 8px;border-block:1px solid var(--line)}.kpi div{padding:15px 0 14px 14px;border-left:1px solid var(--line)}.kpi div:first-child{border:0;padding-left:0}.kpi b{display:block;font-size:clamp(20px,6.6vw,34px);line-height:1.1;font-weight:800;letter-spacing:-.02em;white-space:nowrap}.kpi span{font-size:14px;color:var(--mut)}.kpi em{display:block;font-style:normal;font-size:14px;font-weight:700;color:var(--mut);margin-top:3px}.kpi em.up{color:var(--green)}
+.hb{padding:9px 0}.hb p{display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}.hb i{display:block;height:8px;border-radius:4px;background:var(--soft);margin-top:7px;overflow:hidden}.hb i:after{content:"";display:block;height:100%;width:var(--w);background:var(--c,var(--green));border-radius:4px}
+.pick{display:block;width:100%;border:1.5px solid var(--line);border-radius:16px;padding:15px 16px 15px 50px;margin-top:10px;position:relative}.pick:before{content:"";position:absolute;left:16px;top:17px;width:20px;height:20px;border-radius:50%;border:2px solid var(--mut)}.pick.on{border-color:var(--green);background:var(--grnbg)}.pick.on:before{border:6px solid var(--green)}.pick b{display:block}.pick span{color:var(--mut);font-size:15px}
+.sw{width:52px;height:32px;border-radius:16px;background:#8a9490;position:relative;flex:none;transition:.2s}.sw:before{content:"";position:absolute;inset:-6px 0}.sw:after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}.sw[aria-checked=true]{background:var(--green)}.sw[aria-checked=true]:after{left:23px}
+.step{padding:16px 0;border-bottom:1px solid var(--line)}.step>.h{display:flex;justify-content:space-between;gap:10px;align-items:center}.step small{display:block;margin:4px 0 10px}.st{font-size:13px;font-weight:700;border-radius:7px;padding:3px 8px;white-space:nowrap;background:var(--soft);color:var(--mut)}.st-ok{background:var(--grnbg);color:var(--green)}.st-wait{background:var(--ambbg);color:var(--amb)}.st-err{background:var(--redbg);color:var(--red)}
+.tok{font:13px/1.5 ui-monospace,Menlo,monospace;word-break:break-all;background:var(--soft);padding:12px;border-radius:12px;margin-bottom:10px}
+dialog{border:0;padding:0;width:min(520px,100vw);max-width:none;max-height:92vh;margin:auto auto 0;border-radius:22px 22px 0 0;color:var(--ink);background:#fff}dialog::backdrop{background:rgba(10,25,20,.5)}dialog form{padding:22px 18px calc(18px + var(--safe))}dialog h2{margin:0 0 6px;font-size:21px}dialog p{color:var(--mut);white-space:pre-line}dialog .bar{margin-top:18px}
+#sent{position:fixed;inset:auto 12px calc(12px + var(--safe));z-index:15;background:var(--ink);color:#fff;border-radius:18px;padding:16px;box-shadow:0 8px 30px rgba(0,0,0,.25)}#sent b{display:block;margin-bottom:12px}
+#toast{position:fixed;left:50%;bottom:calc(98px + var(--safe));translate:-50% 0;background:var(--ink);color:#fff;padding:0 18px;min-height:46px;border-radius:14px;font-weight:600;font-size:15px;z-index:20;width:max-content;max-width:90vw;display:none;align-items:center;gap:16px}#toast.on{display:flex}#toast span{padding:11px 0}#toast button{font-weight:800;color:#8fe3c4;min-height:44px}
+@media(min-width:900px){
+nav{inset:0 auto 0 0;width:220px;flex-direction:column;border:0;border-right:1px solid var(--line);padding:22px 12px;gap:4px}nav .brand{display:block;font-weight:800;font-size:19px;padding:0 12px 18px;line-height:1.2}nav .brand small{display:block}nav button{flex:none;flex-direction:row;gap:12px;padding:12px;font-size:16px;border-radius:12px}nav button:hover{background:var(--soft)}nav button.on{background:var(--grnbg)}nav i{position:static;margin-left:auto}
+body.in-app{padding-left:220px}main{padding:32px 32px 60px}body.v-Chats main{max-width:none;width:400px;margin:0;border-right:1px solid var(--line);min-height:100vh;padding:28px 20px}
+#chat{left:620px}#chat #back{display:none}body:not(.v-Chats) #chat{display:none}#pick{position:fixed;inset:0 0 0 620px;display:grid;place-items:center;color:var(--mut)}body:not(.v-Chats) #pick,#chat.on~#pick{display:none}
+#toast{bottom:32px}#sent{inset:auto 32px 32px auto;width:360px}dialog{margin:auto;border-radius:22px}.row:hover b{color:var(--green)}}
+@media(max-width:899px){#pick{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <div class="t"><h1>WhatsApp Leads</h1><small>Sagar Garments</small></div>
-  <a href="admin.html">Admin</a>
-</header>
-
 <main>
-  <!-- LOGIN -->
   <section id="vLogin" class="hidden">
-    <div class="card">
-      <h2>Sign in</h2>
-      <div id="lgFields">
-      <p class="sub">Use the same email and password as the Admin page.</p>
-      <label>Email</label><input id="lgEmail" type="email" autocomplete="username">
-      <label>Password</label><input id="lgPass" type="password" autocomplete="current-password">
-      <div class="btns"><button class="p-dark" style="flex:1" onclick="login()">Sign in</button></div>
-      </div>
-      <div id="lgMfa" class="hidden">
-        <p class="sub">2-step login: open Google Authenticator and type the 6-digit code for Sagar Garments.</p>
-        <label for="lgCode">6-digit code</label><input id="lgCode" inputmode="numeric" maxlength="7" autocomplete="one-time-code" onkeydown="if(event.key==='Enter')verifyCode()">
-        <div class="btns"><button class="p-light" onclick="logout()">Cancel</button><button class="p-dark" style="flex:1" id="lgCodeBtn" onclick="verifyCode()">Verify</button></div>
-      </div>
-      <p id="lgErr" class="warn hidden"></p>
+    <h1>Sign in</h1>
+    <div id="lgFields">
+      <p style="margin-top:8px;color:var(--mut)">Use the same email and password as the Admin page.</p>
+      <label class="fl" for="lgEmail">Email</label><input class="in" id="lgEmail" type="email" autocomplete="username">
+      <label class="fl" for="lgPass">Password</label><input class="in" id="lgPass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+      <div class="bar" style="margin-top:18px"><button class="btn go grow" onclick="login()">Sign in</button></div>
     </div>
+    <div id="lgMfa" class="hidden">
+      <p style="margin-top:8px;color:var(--mut)">Open Google Authenticator and type the 6-digit code for Sagar Garments.</p>
+      <label class="fl" for="lgCode">6-digit code</label><input class="in" id="lgCode" inputmode="numeric" maxlength="7" autocomplete="one-time-code" onkeydown="if(event.key==='Enter')verifyCode()">
+      <div class="bar" style="margin-top:18px"><button class="btn" onclick="logout()">Cancel</button><button class="btn go grow" id="lgCodeBtn" onclick="verifyCode()">Verify</button></div>
+    </div>
+    <p id="lgErr" class="err hidden" role="alert"></p>
   </section>
 
-  <!-- TODAY -->
   <section id="vToday" class="hidden">
-    <div class="row"><div style="flex:1"><h2>Today</h2><p class="sub" id="todayAt" style="margin-bottom:0"></p></div>
-      <button class="p-light p-sm" onclick="loadToday()">Refresh</button></div>
+    <div class="top"><div><h1>Today</h1><p id="todayDate"></p></div><div class="bar"><button class="btn sm" id="botChip" data-go="Settings"></button><a class="btn sm" href="admin.html">Admin</a></div></div>
     <div id="todayBody"></div>
   </section>
 
-  <!-- CHATS -->
   <section id="vChats" class="hidden">
-    <h2>Chats</h2>
-    <input id="chatSearch" placeholder="Search name, phone or product (e.g. jacket, L)" oninput="debounceChats()" style="margin-top:8px">
-    <div class="chips" id="chatChips" style="margin-top:10px"></div>
-    <div class="chips" id="dateChips" style="margin-top:6px"></div>
-    <div class="mut" id="chatCount" style="margin:4px 2px 0"></div>
+    <div class="top"><div><h1>Chats</h1><p id="chatSub"></p></div></div>
+    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="chatSearch" type="search" placeholder="Name, phone, product or size" aria-label="Search chats"></label>
+    <div class="tabs" id="chatTabs"></div>
+    <div class="meta"><span id="chatCount"></span><select id="chatDate" aria-label="When the customer last wrote"><option value="any">Any time</option><option value="today">Today</option><option value="yday">Yesterday</option><option value="week">Last 7 days</option><option value="month">Last 30 days</option><option value="older">Older</option></select></div>
     <div id="chatList"></div>
   </section>
 
-  <!-- RESTOCK -->
   <section id="vRestock" class="hidden">
-    <h2>Restock requests</h2>
-    <p class="sub">Products customers asked for that were out of stock. When stock arrives, tap <b>Notify</b> to message them from your WhatsApp app (free).</p>
+    <div class="top"><div><h1>Restock</h1><p>What customers asked for but could not buy</p></div></div>
     <div id="restockBody"></div>
   </section>
 
-  <!-- REPORT -->
   <section id="vReport" class="hidden">
-    <h2>Reports</h2>
-    <div class="chips" id="repChips" style="margin-top:8px"></div>
+    <div class="top"><div><h1 id="repTitle">Reports</h1><p id="repSub"></p></div></div>
+    <div class="seg" id="repSeg"></div>
     <div id="repBody"></div>
   </section>
 
-  <!-- SETTINGS -->
   <section id="vSettings" class="hidden">
-    <h2>Settings</h2>
-
-    <div class="sec">Setup</div>
-    <div class="group" id="connectCard">
-      <div style="padding:14px 14px 4px">
-        <div class="row"><b style="flex:1" id="setupTitle">Connect your WhatsApp bot</b><span class="mut" id="setupCount"></span></div>
-        <div class="progress"><i id="setupBar" style="width:0"></i></div>
-        <p class="mut" style="margin:4px 0 6px">Complete these 4 steps once. Keys are stored securely and are never shown again.</p>
-      </div>
-
-      <div class="step"><div class="num" id="n1">1</div><div style="flex:1">
-        <div class="row"><b style="flex:1">Server</b><span class="st st-no" id="stServer">Not connected</span></div>
-        <p class="help">Runs the bot 24/7. Copy the command and paste it once in Termius on your server.</p>
-        <div id="cmdBox" class="hidden"><div class="tok" id="cmdVal"></div>
-          <div class="btns"><button class="p-dark p-sm" onclick="copyText(document.getElementById('cmdVal').textContent)">Copy command</button></div></div>
-        <div class="btns"><button class="p-light p-sm" onclick="serverCommand()">Get server command</button></div>
-      </div></div>
-
-      <div class="step"><div class="num" id="n2">2</div><div style="flex:1">
-        <div class="row"><b style="flex:1">AI (Claude API key)</b><span class="st st-no" id="stAnthropic">Not set</span></div>
-        <p class="help">From console.anthropic.com › API Keys. Starts with <code>sk-ant-</code>.</p>
-        <input id="kAnthropic" type="password" autocomplete="off" placeholder="Paste Claude API key">
-      </div></div>
-
-      <div class="step"><div class="num" id="n3">3</div><div style="flex:1">
-        <div class="row"><b style="flex:1">Alerts (Telegram bot)</b><span class="st st-no" id="stTelegram">Not set</span></div>
-        <p class="help" id="tgHelp">Create a bot with @BotFather in Telegram and paste the token it gives you.</p>
-        <input id="kTelegram" type="password" autocomplete="off" placeholder="Paste Telegram bot token">
-        <div class="btns"><a class="btn p-dark p-sm hidden" id="tgOpen" target="_blank" rel="noopener">Open Telegram and tap Start</a>
-          <button class="p-red p-sm hidden" id="tgReset" onclick="resetTelegram()">Use a different Telegram account</button></div>
-      </div></div>
-
-      <div class="step"><div class="num" id="n4">4</div><div style="flex:1">
-        <div class="row"><b style="flex:1">WhatsApp (YCloud API key)</b><span class="st st-no" id="stYcloud">Not set</span></div>
-        <p class="help">From YCloud › Developers › API Keys. Connects your WhatsApp number to the bot.</p>
-        <input id="kYcloud" type="password" autocomplete="off" placeholder="Paste YCloud API key">
-      </div></div>
-
-      <div style="padding:0 14px 14px">
-        <div class="btns"><button class="p-dark" style="flex:1" onclick="saveKeys()">Save and connect</button>
-          <button class="p-light" onclick="reconnect()">Retry</button></div>
-        <p class="help" id="botStatus"></p>
-      </div>
+    <div class="top"><div><h1>Settings</h1><p>Sagar Garments</p></div><a class="btn sm" href="admin.html">Admin</a></div>
+    <div id="setBody"></div>
+    <h2>Connections</h2>
+    <button class="fold" id="connFold" aria-expanded="false" aria-controls="connBox" style="margin-top:8px"><span id="setupTitle">Checking…</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div id="connBox" class="hidden">
+      <div class="step"><div class="h"><b>Server</b><span class="st st-no" id="stServer">Not connected</span></div>
+        <small>Runs the bot day and night. Paste the command once in Termius on your server.</small>
+        <div id="cmdBox" class="hidden"><div class="tok" id="cmdVal"></div><button class="btn go sm" id="cmdCopy" style="margin-bottom:10px">Copy command</button></div>
+        <button class="btn sm" id="cmdGet">Get server command</button></div>
+      <div class="step"><div class="h"><b>Claude AI</b><span class="st st-no" id="stAnthropic">Not set</span></div>
+        <small>API key from console.anthropic.com. Starts with sk-ant-</small>
+        <input class="in" id="kAnthropic" type="password" autocomplete="off" aria-label="Claude API key" placeholder="Paste Claude API key"></div>
+      <div class="step"><div class="h"><b>Telegram alerts</b><span class="st st-no" id="stTelegram">Not set</span></div>
+        <small id="tgHelp"></small>
+        <input class="in" id="kTelegram" type="password" autocomplete="off" aria-label="Telegram bot token" placeholder="Paste Telegram bot token">
+        <a class="btn go sm hidden" id="tgOpen" target="_blank" rel="noopener" style="margin-top:10px">Open Telegram and tap Start</a>
+        <button class="btn bad sm hidden" id="tgReset" style="margin-top:10px">Use a different Telegram account</button></div>
+      <div class="step"><div class="h"><b>WhatsApp</b><span class="st st-no" id="stYcloud">Not set</span></div>
+        <small>YCloud API key, from YCloud › Developers › API Keys</small>
+        <input class="in" id="kYcloud" type="password" autocomplete="off" aria-label="YCloud API key" placeholder="Paste YCloud API key"></div>
+      <div class="bar" style="margin-top:16px"><button class="btn go grow" id="keysSave">Save and connect</button><button class="btn" id="keysRetry">Retry</button></div>
     </div>
-
-    <div class="sec">Bot</div>
-    <div class="group">
-      <div class="item"><div class="l"><b>Bot on</b><div class="help">When off, messages are still saved but no AI replies or drafts.</div></div><input type="checkbox" class="toggle" id="sBot"></div>
-      <div class="item"><div class="l"><b>Reply mode</b><div class="help"><b>Draft only:</b> every reply comes to you as a draft; you send it.<br><b>Auto-reply:</b> the bot answers safe questions itself (address, timings, brands, offers, sizes). Price bargaining, payments, complaints and returns always come to you.</div></div>
-        <select id="sLevel" style="width:130px"><option value="1">Draft only</option><option value="2">Auto-reply</option></select></div>
-      <div class="item"><div class="l"><b>Pause bot when I reply (minutes)</b><div class="help">If you reply to a customer yourself, the bot stays quiet in that chat for this long. 0 = never pause.</div></div>
-        <input id="sPause" type="number" min="0" max="1440" style="width:90px"></div>
-      <div class="item"><div class="l"><b>Add website price and stock</b><div class="help">Adds the real price, sizes and order link from your website under each reply (from the database, never written by the AI). Turn on only if website stock is up to date.</div></div><input type="checkbox" class="toggle" id="sCatalog"></div>
-    </div>
-
-    <div class="sec">Business info</div>
-    <div class="card">
-      <p class="help" style="margin-top:0">The bot uses only this information when customers ask.</p>
-      <label>Opening hours</label><input id="sTiming" placeholder="Mon–Sun 10 AM – 9 PM">
-      <label>Address</label><input id="sAddress">
-      <label>Google Maps link</label><input id="sMaps" placeholder="https://maps.app.goo.gl/...">
-      <label>Current offer</label><textarea id="sOffer" rows="2"></textarea>
-      <label>Brands and products</label><textarea id="sBrands" rows="2"></textarea>
-      <label>Mark chat as Cold after (hours without reply)</label><input id="sCold" type="number" min="12" max="240">
-      <div class="btns"><button class="p-dark" style="flex:1" onclick="saveSettings()">Save</button></div>
-    </div>
-
-    <div class="sec">Google review</div>
-    <div class="card">
-      <p class="help" style="margin-top:0">When you mark a chat as <b>Bought</b>, the bot sends this message with your Google review link, once per customer. It is sent only if the customer wrote in the last 23 hours (free on WhatsApp). Otherwise use the "Ask for review" button in the chat.</p>
-      <div class="item" style="padding:6px 0"><span class="l"><b>Send automatically</b></span><input type="checkbox" class="toggle" id="sRevAuto"></div>
-      <label>Google review link</label><input id="sRevUrl" inputmode="url" placeholder="https://g.page/r/.../review">
-      <label>Message</label><textarea id="sRevText" rows="3"></textarea>
-      <div class="btns"><button class="p-dark" style="flex:1" onclick="saveSettings()">Save</button></div>
-    </div>
-
-    <div class="sec">Blocked numbers</div>
-    <div class="card">
-      <p class="help" style="margin-top:0">Family, suppliers and staff. Messages from these numbers are not saved, not answered and not in reports.</p>
-      <div id="ignList"></div>
-      <div class="row"><div style="flex:1"><label>Phone number</label><input id="ignPhone" inputmode="tel" placeholder="98xxxxxxxx"></div>
-        <div style="flex:1"><label>Label</label><input id="ignLabel" placeholder="Family / Supplier"></div></div>
-      <div class="btns"><button class="p-dark p-sm" onclick="addIgnore(ignPhone.value, ignLabel.value, false)">Add number</button></div>
-    </div>
-
-    <div class="btns" style="margin-top:18px"><button class="p-light" style="flex:1" onclick="logout()">Sign out</button></div>
+    <p id="botStatus" style="font-size:14px;color:var(--mut);margin-top:10px"></p>
+    <h2>Blocked numbers</h2>
+    <p style="color:var(--mut);font-size:15px">Family, suppliers and staff. Their messages are not saved or answered.</p>
+    <div id="ignList"></div>
+    <button class="btn sm" id="ignAdd" style="margin-top:10px">Block a number</button>
+    <div style="margin-top:34px"><button class="btn" id="signOut" style="width:100%">Sign out</button></div>
   </section>
 </main>
-
-<nav id="nav" class="hidden">
-  <button data-v="Today" class="on" onclick="go('Today')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Today</button>
-  <button data-v="Chats" onclick="go('Chats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.3A8 8 0 1 1 21 12z"/></svg>Chats</button>
-  <button data-v="Restock" onclick="go('Restock')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg>Restock</button>
-  <button data-v="Report" onclick="go('Report')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
-  <button data-v="Settings" onclick="go('Settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
-</nav>
-
-<div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetBody"></div></div>
-<div class="toast" id="toast"></div>
+<section id="chat" aria-label="Conversation"></section>
+<div id="pick">Choose a chat from the list</div>
+<nav id="nav" class="hidden" aria-label="Main"></nav>
+<div id="sent" class="hidden" role="status"></div>
+<div id="toast" role="status"></div>
+<dialog id="dlg"></dialog>
 
 <script>
 const SUPABASE_URL = "https://gfvyasgyceysfprvxysj.supabase.co";
@@ -257,40 +164,71 @@ const SG_ADMIN_KEY = "sg-admin-auth";
 })();
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: SG_ADMIN_KEY } });
 
-let SETTINGS = null;
-const REVIEW_TEXT = "Thank you for shopping at Sagar Garments 🙏\nIf you liked our products and service, please give us a quick review on Google. It helps us a lot:";
-async function reviewSettings() {
-  if (!SETTINGS) { const { data } = await sb.from("wa_settings").select("*").eq("id", 1).single(); SETTINGS = data || {}; }
-  return SETTINGS;
-}
-function reviewMessage(s) { return (s.review_text || REVIEW_TEXT) + "\n" + (s.review_url || ""); }
-async function askReview(custId, phone) {
-  const s = await reviewSettings();
-  if (!s.review_url) { toast("Add your Google review link in Settings first"); return; }
-  window.open(waLink(phone, reviewMessage(s)), "_blank");
-  await sb.rpc("wa_admin_review_asked", { p_customer: custId });
-}
-const ST = { hot:"Hot", warm:"Warm", cold:"Cold", bought:"Bought", lost:"Lost" };
-const SRC = { ad:"Instagram / Facebook ad", organic:"Direct", unknown:"Unknown" };
+
+// ---------- small helpers ----------
+const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const fmtPhone = (p) => { p = String(p || ""); return p.length === 12 && p.startsWith("91") ? "+91 " + p.slice(2, 7) + " " + p.slice(7) : "+" + p; };
 const waLink = (phone, text) => "https://wa.me/" + phone + (text ? "?text=" + encodeURIComponent(text) : "");
-const when = (iso) => iso ? new Date(iso).toLocaleString("en-IN", { timeZone:"Asia/Kolkata", day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" }) : "";
-const initials = (n) => (String(n || "?").replace(/[^\p{L}\p{N} ]/gu, "").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2) || "#").toUpperCase();
-function toast(t) { const el = document.getElementById("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast._t); toast._t = setTimeout(() => el.style.display = "none", 2600); }
-function copyText(t) { navigator.clipboard.writeText(t).then(() => toast("Copied"), () => toast("Copy failed – long-press to copy")); }
-function fail(e) { console.error(e); toast("Error: " + (e && (e.message || e.error_description) || "something went wrong")); }
+const money = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+const plural = (n, one, many) => n + " " + (n == 1 ? one : many || one + "s");
+// WhatsApp names in fancy letters (𝓡𝓪𝓿𝓲) become normal letters
+const clean = (s) => String(s || "").normalize("NFKC").replace(/\s+/g, " ").trim();
+const initials = (n) => (clean(n).replace(/[^\p{L}\p{M}\p{N} ]/gu, "").trim().split(/\s+/).map((w) => Array.from(w)[0] || "").slice(0, 2).join("") || "#").toUpperCase();
+const TINT = ["#bfe3d3","#f6d8a8","#c9d6f5","#f3c6bd","#ddd0ee","#d5e2a8"];
+const avatar = (name, phone) => `<span class="av" aria-hidden="true" style="background:${TINT[[...String(phone)].reduce((a, c) => a + c.charCodeAt(0), 0) % 6]}">${/^\+?\d/.test(name) ? "#" : esc(initials(name))}</span>`;
+const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const DOWN = icon('<path d="M6 9l6 6 6-6"/>');
 
-// ---------- auth ----------
+// ---------- time: always Indian time, always "1:12 PM" ----------
+const IST = "Asia/Kolkata";
+const dayKey = (d) => new Date(d).toLocaleDateString("en-CA", { timeZone: IST });
+const daysAgo = (iso) => Math.round((Date.parse(dayKey(Date.now())) - Date.parse(dayKey(iso))) / 864e5);
+const clock = (iso) => new Date(iso).toLocaleTimeString("en-US", { timeZone: IST, hour: "numeric", minute: "2-digit" });
+const dateOf = (iso) => new Date(iso).toLocaleDateString("en-GB", { timeZone: IST, day: "numeric", month: "short" });
+const dayName = (iso) => { const n = daysAgo(iso); return n <= 0 ? "Today" : n === 1 ? "Yesterday" : dateOf(iso); };
+const short = (iso) => !iso ? "" : daysAgo(iso) <= 0 ? clock(iso) : dayName(iso);
+const full = (iso) => !iso ? "" : dayName(iso) + ", " + clock(iso);
+function waited(iso) {
+  const m = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 6e4));
+  return m < 1 ? "just now" : m < 60 ? plural(m, "minute") : m < 1440 ? plural(Math.floor(m / 60), "hour") : plural(Math.floor(m / 1440), "day");
+}
+
+// ---------- messages on screen ----------
+function toast(t, undo) {
+  const el = $("toast"); el.innerHTML = `<span>${esc(t)}</span>` + (undo ? "<button>Undo</button>" : ""); el.className = "on";
+  if (undo) el.querySelector("button").onclick = () => { el.className = ""; undo(); };
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.className = "", undo ? 7000 : 2800);
+}
+function fail(e) { console.error(e); toast(navigator.onLine === false ? "No internet. Try again." : "Error: " + (e && (e.message || e.error_description) || "something went wrong")); }
+function copyText(t) { navigator.clipboard.writeText(t).then(() => toast("Copied"), () => toast("Could not copy. Press and hold the text.")); }
+// one dialog for every question and form. Resolves to null (cancel) or the field values.
+function ask({ title, text, html, ok = "Save", cancel = "Cancel", bad }) {
+  return new Promise((done) => {
+    const d = $("dlg");
+    d.innerHTML = `<form method="dialog"><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ""}${html || ""}<p class="err hidden" role="alert"></p><div class="bar"><button type="button" class="btn" data-x>${esc(cancel)}</button><button class="btn ${bad ? "bad" : "go"} grow">${esc(ok)}</button></div></form>`;
+    let out = null;
+    d.querySelector("[data-x]").onclick = () => d.close();
+    d.querySelector("form").onsubmit = (e) => { e.preventDefault(); out = Object.fromEntries(new FormData(e.target)); for (const c of e.target.querySelectorAll("input[type=checkbox]")) out[c.name] = c.checked; d.close(); };
+    d.onclick = (e) => { if (e.target === d) d.close(); };
+    d.onclose = () => { done(out); };
+    d.showModal();
+  });
+}
+const field = (label, name, value, attr = "") => `<label class="fl" for="d_${name}">${label}</label><input class="in" id="d_${name}" name="${name}" value="${esc(value ?? "")}" ${attr}>`;
+const area = (label, name, value, rows = 3) => `<label class="fl" for="d_${name}">${label}</label><textarea class="in" id="d_${name}" name="${name}" rows="${rows}">${esc(value ?? "")}</textarea>`;
+
+// ---------- sign in ----------
 async function boot() {
   const { data } = await sb.auth.getSession();
   if (!data.session) return show("Login");
   // With 2-step login on, the database shows nothing until the code is given (same as the Admin page).
   if (await needMfa()) { askCode(); return; }
-  document.getElementById("nav").classList.remove("hidden");
+  document.body.classList.add("in-app"); $("nav").classList.remove("hidden");
   const v = (location.hash || "").replace("#", "");
   history.replaceState(null, "");
-  go(["Today","Chats","Restock","Report","Settings"].includes(v) ? v : "Today");
+  go(VIEWS[v] ? v : "Today");
+  askSent();
 }
 async function login() {
   const e = document.getElementById("lgErr"); e.classList.add("hidden");
@@ -326,385 +264,392 @@ async function verifyCode() {
 }
 async function logout() { await sb.auth.signOut(); location.hash = ""; location.reload(); }
 
-function show(v) {
-  for (const s of document.querySelectorAll("main > section")) s.classList.add("hidden");
-  document.getElementById("v" + v).classList.remove("hidden");
+
+
+// ---------- pages ----------
+const VIEWS = { Today: loadToday, Chats: loadChats, Restock: loadRestock, Report: () => loadReport(repDays), Settings: loadSettings };
+const NAV = [["Today","Today",'<path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1.5 2.5h3L15 13h5"/>'],["Chats","Chats",'<path d="M20.5 11.7a8.3 8.3 0 0 1-12.2 7.3L4 20l1.1-4.1a8.3 8.3 0 1 1 15.4-4.2z"/>'],["Restock","Restock",'<path d="M20 8l-8-4.5L4 8v8l8 4.5 8-4.5zM4 8l8 4.5L20 8M12 12.5v8"/>'],["Report","Reports",'<path d="M5 20v-7M12 20V5M19 20v-10"/>'],["Settings","Settings",'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>']];
+let VIEW = "", WAITING = 0;
+const wide = () => matchMedia("(min-width:900px)").matches;
+function show(v) { for (const s of document.querySelectorAll("main > section")) s.classList.toggle("hidden", s.id !== "v" + v); }
+function drawNav() {
+  $("nav").innerHTML = '<div class="brand">WhatsApp Leads<small>Sagar Garments</small></div>' + NAV.map(([k, l, d]) => `<button data-go="${k}" class="${k === VIEW ? "on" : ""}" ${k === VIEW ? 'aria-current="page"' : ""}>${icon(d)}${l}${k === "Chats" && WAITING ? `<i aria-label="${WAITING} waiting">${WAITING > 99 ? "99+" : WAITING}</i>` : ""}</button>`).join("");
 }
-let VIEW = "";
 function go(v) {
   show(v);
   // the first page takes the place of the empty address; every other tab is one Back step
   if (!VIEW) history.replaceState(null, "", "#" + v); else if (location.hash !== "#" + v) { VIEW = v; location.hash = v; }
   VIEW = v;
-  for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.v === v);
-  ({ Today: loadToday, Chats: loadChats, Restock: loadRestock, Report: () => loadReport(7), Settings: loadSettings })[v]();
-  window.scrollTo(0, 0);
+  document.body.classList.remove(...Object.keys(VIEWS).map((k) => "v-" + k)); document.body.classList.add("v-" + v);
+  drawNav(); VIEWS[v](); window.scrollTo(0, 0);
 }
-
 // Phone Back: closes the open chat first, then goes to the tab before.
 window.addEventListener("popstate", () => {
-  if (document.body.classList.contains("chat-open")) { if (!(history.state && history.state.chat)) hideSheet(); return; }
-  if (history.state && history.state.chat) { history.back(); return; }   // step of a chat that is closed already
+  if ($("dlg").open) $("dlg").close();
+  if (CHAT_OPEN && !(history.state && history.state.chat) && !wide()) { hideChat(); }
+  else if (history.state && history.state.chat && !CHAT_OPEN) { history.back(); return; }   // step of a chat that is closed already
   const v = location.hash.replace("#", "");
-  if (VIEW && v && v !== VIEW && document.getElementById("v" + v)) go(v);
+  if (VIEW && VIEWS[v] && v !== VIEW) go(v);
 });
 
+// ---------- one label per chat: what it is about ----------
+const unread = (c) => !!c.last_in_at && (!c.last_out_at || Date.parse(c.last_in_at) > Date.parse(c.last_out_at)) && !["bought", "lost"].includes(c.status);
+const notCustomer = (c) => /^not a customer/i.test(c.summary || "");
+const isWaiting = (c) => unread(c) && !(c.social && !c.needs_human) && !(notCustomer(c) && !c.needs_human);
+function label(c) {
+  if (c.status === "bought") return ["Bought", "g"];
+  if (c.status === "lost") return ["Lost", ""];
+  if (c.bulk) return ["Bulk" + (c.qty ? ", " + c.qty + " pcs" : ""), "o"];
+  if (notCustomer(c)) return ["Not a customer", ""];
+  if (/cannot read|unsupported/i.test(c.summary || "") && !c.wants) return ["Open in app", ""];
+  return ({ pay: ["Payment", "r"], complaint: ["Complaint", "r"], buy: ["Ready to buy", "g"], price: ["Question", ""], size: ["Question", ""] })[c.intent] || null;
+}
+const tag = (l) => l ? `<span class="tag ${l[1]}">${esc(l[0])}</span>` : "";
+const need = (c) => c.summary || c.reason || (c.wants ? "Asked for " + c.wants : "New message");
+const why = (c) => c.reason && c.reason !== c.summary ? c.reason : "";
+const chatRow = (c) => `<button class="row ${isWaiting(c) ? "un" : ""} ${CHAT_OPEN === c.id && wide() ? "sel" : ""}" data-open="${c.id}">${avatar(c.who, c.phone)}<span class="t"><span class="a"><b class="cut">${esc(c.who)}</b>${tag(label(c))}<small>${short(c.at)}</small></span><span class="b cut">${esc(need(c))}</span></span></button>`;
+
 // ---------- TODAY ----------
-function pills(x) {
-  return (x.status ? `<span class="badge b-${x.status}">${ST[x.status] || x.status}</span>` : "") +
-    (x.source === "ad" ? `<span class="badge b-ad">From ad</span>` : "") +
-    (x.repeat ? `<span class="badge b-rep">Returning customer</span>` : "") +
-    (x.bulk ? `<span class="badge b-bulk">Bulk order${x.qty ? " · " + esc(x.qty) + " pcs" : ""}</span>` : "");
+let QUEUE = [], FOLLOW = [], RESTOCK = [], oldOpen = false, todaySeq = 0;
+const who = (x) => { const n = clean(x.who); return !n || /^\+?\d{10,}$/.test(n) ? fmtPhone(x.phone) : n; };
+function toQueue(d) {
+  const seen = new Map();
+  const add = (x, extra) => { if (!seen.has(x.conversation_id)) seen.set(x.conversation_id, Object.assign({ id: x.conversation_id, who: who(x), phone: x.phone, status: x.status, intent: x.intent, summary: x.summary, reason: x.reason, wants: x.wants, draft: x.draft, last_in_at: x.last_in, at: x.last_in }, extra)); };
+  for (const x of d.bulk || []) if (x.waiting) add(x, { bulk: true, qty: x.qty });
+  for (const x of d.needs_you || []) add(x, { needs_human: true });
+  for (const x of d.waiting || []) add(x);
+  // bulk, payments, orders and complaints first; then newest first
+  const w = (c) => c.bulk ? 0 : ["pay", "buy", "complaint"].includes(c.intent) ? 1 : 2;
+  return [...seen.values()].sort((a, b) => w(a) - w(b) || Date.parse(b.at) - Date.parse(a.at));
 }
-function personCard(x, extra) {
-  return `<div class="card">
-    <div class="row"><div class="av">${esc(initials(x.who))}</div><div style="flex:1;min-width:0"><div class="who">${esc(x.who)}</div><div class="mut">${fmtPhone(x.phone)}${x.since ? " · " + esc(x.since) : ""}</div></div>
-      <button class="p-light p-sm" onclick="openChat('${x.conversation_id}')">Open</button></div>
-    <div style="margin-top:8px">${pills(x)}</div>
-    ${x.wants ? `<div style="margin-top:4px"><b>Wants:</b> ${esc(x.wants)}</div>` : ""}
-    ${x.summary ? `<div class="mut" style="margin-top:2px">${esc(x.summary)}</div>` : ""}
-    ${extra || ""}
-  </div>`;
+async function getToday() {
+  const r = await sb.rpc("wa_admin_today");
+  if (!r.error) { QUEUE = toQueue(r.data); FOLLOW = r.data.follow_up || []; RESTOCK = r.data.restock || []; WAITING = QUEUE.length; drawNav(); }
+  return r;
 }
-function restockCard(x) {
-  const text = `Hello 🙏 The ${x.asked_for || "item"}${x.size ? " in size " + x.size : ""} you asked for is back in stock ✅\n${x.now_available || ""} – ₹${x.price}\nOrder: ${x.link}\n- Sagar Garments`;
-  return `<div class="card">
-    <div class="row"><div class="av">${esc(initials(x.who))}</div><div style="flex:1"><div class="who">${esc(x.who)}</div><div class="mut">${fmtPhone(x.phone)}</div></div></div>
-    <div style="margin-top:8px"><b>Asked for:</b> ${esc(x.asked_for)} ${esc(x.size || "")} ${x.colour ? "· " + esc(x.colour) : ""} <span class="mut">(${esc(x.asked)})</span></div>
-    <div><b>Now on website:</b> ${esc(x.now_available)} · ₹${esc(x.price)}</div>
-    <div class="btns"><a class="btn p-wa" href="${waLink(x.phone, text)}" target="_blank" onclick="markNotified('${x.unmet_id}')">Notify on WhatsApp</a></div>
-  </div>`;
-}
-async function loadToday() {
-  const box = document.getElementById("todayBody"); box.innerHTML = `<p class="empty">Loading…</p>`;
-  const { data, error } = await sb.rpc("wa_admin_today");
-  if (error) { box.innerHTML = `<p class="warn">${esc(error.message)}</p>`; return; }
-  document.getElementById("todayAt").textContent = "Updated " + (data.generated_at || "");
-  // only sections that have something; one friendly empty state otherwise
-  const sec = (title, arr, fn) => arr.length ? `<div class="sec">${title} <span class="n">${arr.length}</span></div>` + arr.map(fn).join("") : "";
-  const total = ["bulk","needs_you","waiting","follow_up","restock"].reduce((n, k) => n + (data[k] || []).length, 0);
-  if (!total) { box.innerHTML = `<div class="card" style="text-align:center;padding:28px 16px"><div style="font-size:34px">✓</div><b>You're all caught up</b><p class="mut" style="margin:4px 0 0">New customer chats that need you will show up here.</p></div>`; return; }
+const errorBox = (e, fn) => `<div class="err">${esc(navigator.onLine === false ? "No internet connection." : e.message || "Could not load.")}</div><button class="btn" onclick="${fn}">Try again</button>`;
+const followText = (x) => `Hello 🙏 This is Sagar Garments. You asked about ${x.wants ? x.wants.replace(" · ", ", size ") : "a product"}. Do you still need it? We are happy to help.`;
+async function loadToday(quiet) {
+  const box = $("todayBody"), seq = ++todaySeq;
+  $("todayDate").textContent = new Date().toLocaleDateString("en-GB", { timeZone: IST, weekday: "long", day: "numeric", month: "long" });
+  if (quiet !== true && !box.innerHTML) box.innerHTML = `<p class="empty">Loading…</p>`;
+  const [{ error }] = await Promise.all([getToday(), getSettings()]);
+  if (seq !== todaySeq) return;
+  $("botChip").textContent = !SETTINGS ? "Settings" : SETTINGS.bot_enabled ? "Bot on" : "Bot off";
+  $("botChip").style.cssText = SETTINGS && SETTINGS.bot_enabled ? "background:var(--grnbg);color:var(--green)" : "";
+  if (error) { box.innerHTML = errorBox(error, "loadToday()"); return; }
+  const fresh = QUEUE.filter((c) => daysAgo(c.at) <= 1), old = QUEUE.filter((c) => daysAgo(c.at) > 1), f = fresh[0];
+  const open = oldOpen || !fresh.length;
   box.innerHTML =
-    sec("Bulk orders – check first", data.bulk || [], (x) => personCard(Object.assign({ bulk: true }, x),
-      `${x.waiting ? `<div class="warn">Waiting for your reply</div>` : ""}<div class="btns"><a class="btn p-wa" href="${waLink(x.phone)}" target="_blank">WhatsApp</a>
-       <a class="btn p-light" href="tel:+${x.phone}">Call</a></div>`)) +
-    sec("Needs your reply", data.needs_you || [], (x) => personCard(x,
-      `<div class="warn">${esc(x.reason || "")}</div><div class="btns"><a class="btn p-wa" href="${waLink(x.phone)}" target="_blank">Open in WhatsApp</a></div>`)) +
-    sec("Waiting for reply", data.waiting || [], (x) => personCard(x,
-      (x.draft ? `<div class="draft">${esc(x.draft)}</div>` : "") +
-      `<div class="btns"><a class="btn p-wa" href="${waLink(x.phone, x.draft)}" target="_blank">${x.draft ? "Send suggested reply" : "Open in WhatsApp"}</a></div>`)) +
-    sec("Follow up", data.follow_up || [], (x) => {
-      const t = `Hello 🙏 Just checking about the ${x.wants || "item"} you asked for. Let us know if you'd like it and we'll send it. - Sagar Garments`;
-      return personCard(x, `<div class="mut">Last reply ${esc(x.last_reply)} – no answer from customer yet</div>
-        <div class="btns"><a class="btn p-wa" href="${waLink(x.phone, t)}" target="_blank">Send follow-up</a>
-        <button class="p-light p-sm" onclick="setStatus('${x.conversation_id}','lost',loadToday)">Mark lost</button></div>`);
-    }) +
-    sec("Back in stock – notify", data.restock || [], restockCard);
+    (f ? `<div class="next"><div class="hd">${avatar(f.who, f.phone)}<div class="grow"><b class="cut">${esc(f.who)}</b><small>${waited(f.at) === "just now" ? "Just now" : "Waiting " + waited(f.at)}</small></div>${tag(label(f))}</div><p class="want any">${esc(need(f))}</p>${f.draft ? `<blockquote class="any"><small>Suggested reply</small>${esc(f.draft)}</blockquote>` : ""}<div class="bar"><button class="btn white grow" data-send="${f.id}">${f.draft ? "Send in WhatsApp" : "Open in WhatsApp"}</button><button class="btn ghost" data-open="${f.id}">Open chat</button></div></div>`
+      : `<div class="next"><p class="want" style="font-size:22px;font-weight:700;margin:4px 0">${old.length ? "No new customers waiting" : "Everyone has a reply"}</p><small>${old.length ? "The older chats below still need a reply." : "New customers will show here first."}</small></div>`) +
+    (fresh.length > 1 ? `<h2>Reply next <small>${fresh.length - 1} waiting</small></h2>` + fresh.slice(1).map(chatRow).join("") : "") +
+    (FOLLOW.length ? `<h2>Follow up <small>Asked, then went quiet</small></h2>` + FOLLOW.map((x) => `<div class="item"><button class="row" style="padding:0;border:0" data-open="${x.conversation_id}">${avatar(who(x), x.phone)}<span class="t"><span class="a"><b class="cut">${esc(who(x))}</b><small>${dayName(x.last_out)}</small></span><span class="b cut">${esc(x.wants ? "Asked for " + x.wants : x.summary || "Asked about a product")}</span></span></button><div class="bar"><button class="btn go sm grow" data-remind="${x.conversation_id}">Send reminder</button><button class="btn sm" data-lost="${x.conversation_id}">Not interested</button></div></div>`).join("") : "") +
+    (old.length ? `<button class="fold" id="oldFold" aria-expanded="${open}"><span>Older than 2 days <small>&nbsp;${plural(old.length, "chat")}</small></span>${DOWN}</button>` + (open ? old.map(chatRow).join("") : "") : "") +
+    (RESTOCK.length ? `<h2>Back in stock</h2><button class="row" data-go="Restock"><span class="t"><span class="a"><b>${plural(RESTOCK.length, "customer")} to tell</b></span><span class="b cut">${esc([...new Set(RESTOCK.map((r) => r.now_available || r.asked_for))].join(", "))}</span></span></button>` : "");
+}
+
+// ---------- sending: WhatsApp opens with the text, then the page asks if it was sent ----------
+// (replies typed in the WhatsApp app are not reported to this page, so it has to ask)
+function remember(p) { try { sessionStorage.setItem("wa-sent", JSON.stringify(p)); } catch (e) {} PENDING = p; }
+let PENDING = null;
+try { PENDING = JSON.parse(sessionStorage.getItem("wa-sent") || "null"); } catch (e) {}
+function forget() { try { sessionStorage.removeItem("wa-sent"); } catch (e) {} PENDING = null; $("sent").classList.add("hidden"); }
+function sendTo(p, text) {
+  remember(p);
+  const w = window.open(waLink(p.phone, text), "_blank"); if (!w) location.href = waLink(p.phone, text);
+  setTimeout(askSent, 1200);
+}
+function askSent() {
+  if (!PENDING || document.hidden || !document.body.classList.contains("in-app")) return;
+  $("sent").innerHTML = `<b>Did you send the message to ${esc(PENDING.who)}?</b><div class="bar"><button class="btn go grow" id="sentYes">Yes, sent</button><button class="btn ghost" id="sentNo">Not sent</button></div>`;
+  $("sent").classList.remove("hidden");
+  $("sentNo").onclick = forget;
+  $("sentYes").onclick = () => { const p = PENDING; forget(); if (p.unmet) markNotified(p.unmet); else markReplied(p.id, p.seen, p.followup); };
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && VIEW) { askSent(); refresh(); } });
+async function markReplied(id, seen, followup) {
+  const { data, error } = await sb.rpc("wa_admin_replied", { p_conversation: id, p_seen: seen || new Date().toISOString(), p_followup: !!followup });
+  if (error) return fail(error);
+  if (!data.ok) { toast(data.msg); refresh(); return; }
+  toast(followup ? "Reminder saved" : "Marked as replied", async () => {
+    const u = await sb.rpc("wa_admin_replied_undo", { p_conversation: id, p_undo: data.undo });
+    if (u.error) return fail(u.error); toast("Back in the waiting list"); refresh(true);
+  });
+  refresh(true);
 }
 async function markNotified(id) {
   const { error } = await sb.from("wa_unmet_demand").update({ notified: true, notified_at: new Date().toISOString() }).eq("id", id);
   if (error) return fail(error);
-  toast("Marked as notified");
-  setTimeout(() => { if (location.hash === "#Today") loadToday(); else if (location.hash === "#Restock") loadRestock(); }, 800);
+  toast("Marked as told"); refresh(true);
+}
+// reload what is on screen without a "Loading" flash
+function refresh(force) {
+  if (VIEW === "Today") loadToday(true); else if (VIEW === "Chats") { loadChats(true); getToday(); } else if (VIEW === "Restock") loadRestock(true);
+  if (CHAT_OPEN) force ? openChat(CHAT_OPEN, true) : checkChat();
 }
 
 // ---------- CHATS ----------
-let chatFilter = "open", chatTimer = null;
-// when the customer last messaged (phone's own day = IST)
-const DATES = [["any","Any time"],["today","Today"],["yday","Yesterday"],["week","Last 7 days"],["month","Last 30 days"],["older","Older"]];
-let chatDate = "any";
+let chatTab = "waiting", chatTimer = null, chatSeq = 0, CHATS = [];
+const TABS = [["waiting","Waiting"],["all","All"],["bulk","Bulk"],["bought","Bought"],["lost","Lost"]];
+const CONV_COLS = "id,status,source,is_repeat,is_bulk,bulk_qty,needs_human,handover_reason,summary_kannada,last_intent,last_in_social,last_message_at,last_in_at,last_out_at,wa_customers!inner(id,phone,name,wa_profile_name)";
+const toChat = (c) => { const cu = c.wa_customers || {}; return { id: c.id, who: who({ who: cu.name || cu.wa_profile_name, phone: cu.phone }), phone: cu.phone, status: c.status, intent: c.last_intent, bulk: c.is_bulk, qty: c.bulk_qty, needs_human: c.needs_human, social: c.last_in_social, summary: c.summary_kannada, reason: c.handover_reason, last_in_at: c.last_in_at, last_out_at: c.last_out_at, at: c.last_message_at }; };
+// day limits in Indian time, whatever clock the device has
 function dateRange(k) {
-  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
-  const day = (n) => new Date(d0.getTime() - n * 86400000).toISOString();
+  const d0 = Date.parse(dayKey(Date.now()) + "T00:00:00+05:30"), day = (n) => new Date(d0 - n * 864e5).toISOString();
   return { today: [day(0), null], yday: [day(1), day(0)], week: [day(6), null], month: [day(29), null], older: [null, day(29)] }[k] || [null, null];
 }
-const FILTERS = [["open","Open"],["bulk","Bulk"],["hot","Hot"],["warm","Warm"],["cold","Cold"],["human","Needs you"],["bought","Bought"],["lost","Lost"],["all","All"]];
-const CONV_COLS = "id,status,source,is_repeat,is_bulk,bulk_qty,needs_human,handover_reason,summary_kannada,last_message_at,last_in_at,last_out_at,wa_customers!inner(id,phone,name,wa_profile_name)";
-function debounceChats() { clearTimeout(chatTimer); chatTimer = setTimeout(loadChats, 350); }
-async function loadChats() {
-  document.getElementById("chatChips").innerHTML = FILTERS.map(([k, l]) =>
-    `<button class="chip ${k === chatFilter ? "on" : ""}" onclick="chatFilter='${k}';loadChats()">${l}</button>`).join("");
-  document.getElementById("dateChips").innerHTML = DATES.map(([k, l]) =>
-    `<button class="chip ${k === chatDate ? "on" : ""}" onclick="chatDate='${k}';loadChats()">${l}</button>`).join("");
-  const box = document.getElementById("chatList"); box.innerHTML = `<p class="empty">Loading…</p>`;
-  document.getElementById("chatCount").textContent = "";
-  const [dFrom, dTo] = dateRange(chatDate);
-  const inDate = (c) => (!dFrom || (c.last_in_at && c.last_in_at >= dFrom)) && (!dTo || (c.last_in_at && c.last_in_at < dTo));
-  let q = sb.from("wa_conversations").select(CONV_COLS).order("last_message_at", { ascending: false }).limit(chatDate === "any" ? 100 : 300);
-  if (dFrom) q = q.gte("last_in_at", dFrom);
-  if (dTo) q = q.lt("last_in_at", dTo);
-  if (chatFilter === "open") q = q.in("status", ["hot","warm","cold"]);
-  else if (chatFilter === "human") q = q.eq("needs_human", true);
-  else if (chatFilter === "bulk") q = q.eq("is_bulk", true);
-  else if (chatFilter !== "all") q = q.eq("status", chatFilter);
-  const s = document.getElementById("chatSearch").value.trim();
-  let data, error;
-  if (s) {
-    const digits = s.replace(/\D/g, ""), w = s.replace(/[%,()*]/g, "");
-    if (digits.length >= 4) ({ data, error } = await q.ilike("wa_customers.phone", "%" + digits + "%"));
+async function loadChats(quiet) {
+  const seq = ++chatSeq, box = $("chatList"), s = $("chatSearch").value.trim();
+  $("chatTabs").innerHTML = TABS.map(([k, l]) => `<button class="${k === chatTab ? "on" : ""}" data-tab="${k}" aria-pressed="${k === chatTab}">${l}</button>`).join("");
+  if (quiet !== true) { box.innerHTML = `<p class="empty">Loading…</p>`; $("chatCount").textContent = ""; }
+  if (!WAITING) getToday().then(() => { if (VIEW === "Chats") sub(); });
+  const [from, to] = dateRange($("chatDate").value);
+  const base = () => {
+    let q = sb.from("wa_conversations").select(CONV_COLS).order("last_message_at", { ascending: false }).limit(300);
+    if (from) q = q.gte("last_in_at", from);
+    if (to) q = q.lt("last_in_at", to);
+    if (chatTab === "waiting") q = q.in("status", ["hot","warm","cold"]);
+    else if (chatTab === "bulk") q = q.eq("is_bulk", true);
+    else if (chatTab !== "all") q = q.eq("status", chatTab);
+    return q;
+  };
+  let rows, error;
+  if (!s) ({ data: rows, error } = await base());
+  else {
+    const digits = s.replace(/\D/g, ""), w = s.replace(/[%,()*"\\]/g, " ").trim();
+    if (digits.length >= 4 && !/[a-z]/i.test(s)) ({ data: rows, error } = await base().ilike("wa_customers.phone", "%" + digits.slice(-10) + "%"));
+    else if (!w) rows = [];
     else {
-      // name OR asked product / size
-      const inq = await sb.from("wa_inquiries").select("conversation_id")
-        .or(`product.ilike.%${w}%,category.ilike.%${w}%,brand.ilike.%${w}%,size.ilike.${w}`).limit(300);
-      const ids = [...new Set((inq.data || []).map((r) => r.conversation_id))];
-      const byName = q.or(`name.ilike.%${w}%,wa_profile_name.ilike.%${w}%`, { foreignTable: "wa_customers" });
-      const [a, b] = await Promise.all([byName, ids.length
-        ? sb.from("wa_conversations").select(CONV_COLS).in("id", ids.slice(0, 200)).order("last_message_at", { ascending: false })
-        : Promise.resolve({ data: [] })]);
-      error = a.error || b.error;
-      const seen = new Set(); data = [...(a.data || []), ...(b.data || [])].filter((c) => !seen.has(c.id) && seen.add(c.id))
-        .sort((x, y) => (y.last_message_at > x.last_message_at ? 1 : -1));
+      const inq = await sb.from("wa_inquiries").select("conversation_id").or(`product.ilike."%${w}%",category.ilike."%${w}%",brand.ilike."%${w}%",size.ilike."${w}"`).limit(300);
+      const ids = [...new Set((inq.data || []).map((r) => r.conversation_id))].slice(0, 100);
+      const [a, b] = await Promise.all([base().or(`name.ilike."%${w}%",wa_profile_name.ilike."%${w}%"`, { foreignTable: "wa_customers" }), ids.length ? base().in("id", ids) : { data: [] }]);
+      error = inq.error || a.error || b.error;
+      const seen = new Set(); rows = [...(a.data || []), ...(b.data || [])].filter((c) => !seen.has(c.id) && seen.add(c.id)).sort((x, y) => Date.parse(y.last_message_at) - Date.parse(x.last_message_at));
     }
-  } else ({ data, error } = await q);
-  if (error) { box.innerHTML = `<p class="warn">${esc(error.message)}</p>`; return; }
-  data = data.filter(inDate);
-  document.getElementById("chatCount").textContent = data.length + " chat" + (data.length === 1 ? "" : "s");
-  if (!data.length) { box.innerHTML = `<p class="empty">${chatDate === "any" ? "No chats yet" : "No chats in this time"}</p>`; return; }
-  box.innerHTML = data.map((c) => {
-    const cu = c.wa_customers; const waiting = c.last_in_at && (!c.last_out_at || c.last_in_at > c.last_out_at);
-    const name = cu.name || cu.wa_profile_name || fmtPhone(cu.phone);
-    return `<div class="card" onclick="openChat('${c.id}')" style="cursor:pointer">
-      <div class="row"><div class="av">${esc(initials(name))}</div><div style="flex:1;min-width:0"><div class="row"><span class="who" style="flex:1">${esc(name)}</span><span class="mut">${when(c.last_message_at)}</span></div>
-        <div class="mut">${fmtPhone(cu.phone)}</div></div></div>
-      <div style="margin-top:8px">${waiting ? `<span class="badge b-wait">Waiting for reply</span>` : ""}${pills({ status: c.status, source: c.source, repeat: c.is_repeat, bulk: c.is_bulk, qty: c.bulk_qty })}${c.needs_human ? `<span class="badge b-you">Needs you</span>` : ""}</div>
-      ${c.summary_kannada ? `<div class="mut" style="margin-top:2px">${esc(c.summary_kannada)}</div>` : ""}
-    </div>`;
-  }).join("");
+  }
+  if (seq !== chatSeq) return;
+  if (error) { box.innerHTML = errorBox(error, "loadChats()"); return; }
+  CHATS = rows.map(toChat); if (chatTab === "waiting") CHATS = CHATS.filter(isWaiting);
+  sub(); drawChats();
+}
+const sub = () => { $("chatSub").textContent = WAITING ? plural(WAITING, "customer") + " waiting for a reply" : "Everyone has a reply"; };
+function drawChats() {
+  $("chatCount").textContent = plural(CHATS.length, "chat") + (CHATS.length >= 300 ? " (newest)" : "");
+  let day = "";
+  $("chatList").innerHTML = CHATS.map((c) => { const n = daysAgo(c.at), d = n <= 0 ? "Today" : n === 1 ? "Yesterday" : "Earlier"; const h = d !== day ? `<h2 class="dayh">${d}</h2>` : ""; day = d; return h + chatRow(c); }).join("")
+    || `<p class="empty">${$("chatSearch").value.trim() ? "No chats match your search" : chatTab === "waiting" ? "No one is waiting" : "No chats here"}</p>`;
 }
 
-let CHAT_SEQ = 0, CHAT_OPEN = null, CHAT_SIG = "", CHAT_Y = 0;
+// ---------- ONE CHAT ----------
+let CHAT_OPEN = null, CHAT = null, chatLoad = 0, CHAT_SIG = "", side = "chat", CHAT_Y = 0;
+const STAGE = [["warm","New"],["hot","Interested"],["cold","Quiet"],["bought","Bought"],["lost","Lost"]];
+const REVIEW_TEXT = "Thank you for shopping at Sagar Garments 🙏\nIf you liked our products and service, please give us a quick review on Google. It helps us a lot:";
+const chatSig = (m, d) => (m ? m.created_at : "") + "|" + (d ? d.id : "");
 async function openChat(id, quiet) {
-  const seq = ++CHAT_SEQ;
-  const sh = document.getElementById("sheetBody");
+  const seq = ++chatLoad;
   if (!quiet) {
-    if (!document.body.classList.contains("chat-open")) { CHAT_Y = window.scrollY; history.pushState({ chat: 1 }, ""); }
-    sh.innerHTML = `<p class="empty">Loading…</p>`;
-    document.body.classList.add("chat-open");
-    document.getElementById("sheet").classList.add("on");
-    window.scrollTo(0, 0);
+    if (wide()) { if (VIEW !== "Chats") { chatTab = "all"; CHAT_OPEN = id; go("Chats"); } }
+    else if (!CHAT_OPEN) { CHAT_Y = window.scrollY; history.pushState({ chat: 1 }, ""); }
+    CHAT_OPEN = id; CHAT = null; side = "chat";
+    $("chat").classList.add("on");
+    $("chat").innerHTML = `<header><button class="ic" id="back" data-back aria-label="Back">${icon('<path d="M15 5l-7 7 7 7"/>')}</button></header><p class="empty">Loading…</p>`;
+    if (wide() && VIEW === "Chats") drawChats();
   }
-  CHAT_OPEN = id;
-  const [cv, msgs, inq, drafts] = await Promise.all([
+  const [cv, msgs, inq, dr] = await Promise.all([
     sb.from("wa_conversations").select("*,wa_customers(*)").eq("id", id).single(),
-    sb.from("wa_messages").select("direction,sender,text,media_type,created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(60),
+    sb.from("wa_messages").select("direction,sender,text,media_type,created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(100),
     sb.from("wa_inquiries").select("product,category,brand,size,colour,budget,quantity,is_in_stock,price_on_site,created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(10),
-    sb.from("wa_drafts").select("id,reply_text,mode,status,created_at").eq("conversation_id", id).eq("status", "pending").order("created_at", { ascending: false }).limit(1),
+    sb.from("wa_drafts").select("id,reply_text,created_at").eq("conversation_id", id).eq("status", "pending").order("created_at", { ascending: false }).limit(1),
   ]);
-  if (seq !== CHAT_SEQ) return;
-  if (cv.error) { sh.innerHTML = `<p class="warn">${esc(cv.error.message)}</p>`; return; }
-  const c = cv.data, cu = c.wa_customers;
+  if (seq !== chatLoad) return;
+  const bad = cv.error || msgs.error;
+  if (bad) { if (quiet) return fail(bad); $("chat").insertAdjacentHTML("beforeend", `<div class="pad">${errorBox(bad, `openChat('${id}', true)`)}</div>`); $("chat").querySelector(".empty").remove(); return; }
+  const cu = cv.data.wa_customers;
   const [unmet, orders, site] = await Promise.all([
     sb.from("wa_unmet_demand").select("id,product,category,size,colour,asked_at,notified").eq("customer_id", cu.id).order("asked_at", { ascending: false }),
     sb.from("wa_orders").select("invoice_no,amount,payment_mode,utr,status,created_at").eq("customer_id", cu.id).order("created_at", { ascending: false }),
     sb.rpc("wa_admin_site_orders", { p_phone: cu.phone }),
   ]);
-  if (seq !== CHAT_SEQ) return;   // a newer open/refresh is already drawing
-  const d = (drafts.data || [])[0];
-  CHAT_SIG = chatSig(msgs.data, d);
-  const siteOrders = site && !site.error ? site.data || 0 : 0;
-  const name = cu.name || cu.wa_profile_name || fmtPhone(cu.phone);
-  sh.innerHTML = `
-    <div class="row"><div class="av">${esc(initials(name))}</div><div style="flex:1;min-width:0"><div class="who" style="font-size:18px">${esc(name)}</div>
-      <div class="mut">${fmtPhone(cu.phone)} · first seen ${when(cu.first_seen)} · ${cu.conversation_count} visit${cu.conversation_count == 1 ? "" : "s"}</div></div>
-      <button class="p-light p-sm" onclick="closeSheet()" aria-label="Close">✕</button></div>
-    <div style="margin:10px 0 4px">${pills({ status: c.status, source: c.source, repeat: c.is_repeat, bulk: c.is_bulk, qty: c.bulk_qty })}</div>
-    ${siteOrders ? `<div class="mut">🛍️ Old customer · ${siteOrders} website order${siteOrders == 1 ? "" : "s"}</div>` : ""}
-    ${c.source === "ad" && c.ad_headline ? `<div class="mut">Ad: ${esc(c.ad_headline)}</div>` : ""}
-    ${c.needs_human ? `<div class="warn">${esc(c.handover_reason || "Needs your attention")}</div>` : ""}
-    ${c.summary_kannada ? `<div style="margin-top:8px">${esc(c.summary_kannada)}</div>` : ""}
-    ${d && d.reply_text ? `<div class="draft">${esc(d.reply_text)}</div>` : ""}
-    <div class="btns"><a class="btn p-wa" href="${waLink(cu.phone, d && d.reply_text)}" target="_blank">${d && d.reply_text ? "Send reply in WhatsApp" : "Open in WhatsApp"}</a>
-      <a class="btn p-light" href="tel:+${cu.phone}">Call</a></div>
-
-    <div class="sec">Status</div>
-    <div class="chips">${Object.keys(ST).map((k) => `<button class="chip ${k === c.status ? "on" : ""}" onclick="setStatus('${c.id}','${k}',()=>openChat('${c.id}', true))">${ST[k]}</button>`).join("")}</div>
-    <div class="group">
-      ${c.needs_human ? `<div class="item"><span class="l">Mark as handled</span><button class="p-light p-sm" onclick="clearHuman('${c.id}')">Done</button></div>` : ""}
-      <div class="item"><span class="l">Bulk order</span><input type="checkbox" class="toggle" ${c.is_bulk ? "checked" : ""} onchange="toggleBulk('${c.id}', this.checked)"></div>
-      <div class="item"><div class="l">Google review<div class="help">${cu.review_sent_at ? "Link sent " + when(cu.review_sent_at) : esc(cu.review_note || "Not asked yet")}</div></div><button class="p-light p-sm" onclick="askReview('${cu.id}','${cu.phone}')">${cu.review_sent_at ? "Ask again" : "Ask for review"}</button></div>
-      <div class="item"><span class="l">Not a customer (family / supplier)</span><button class="p-red p-sm" onclick="ignoreFromChat('${cu.phone}', '${esc(cu.name || cu.wa_profile_name || "").replace(/'/g, "")}')">Block</button></div>
-    </div>
-
-    <div class="sec">Asked for</div>
-    ${(inq.data || []).length ? inq.data.map((i) => `<div class="card" style="padding:10px 12px">${esc(i.product || i.category || "-")} ${i.size ? "· <b>" + esc(i.size) + "</b>" : ""} ${i.colour ? "· " + esc(i.colour) : ""} ${i.budget ? "· budget ₹" + esc(i.budget) : ""} ${i.quantity ? "· <b>" + esc(i.quantity) + " pcs</b>" : ""}
-      <div class="mut">${i.is_in_stock === true ? "In stock" : i.is_in_stock === false ? "Out of stock" : ""}${i.is_in_stock != null ? " · " : ""}${when(i.created_at)}</div></div>`).join("") : `<p class="empty">Nothing yet</p>`}
-
-    <div class="sec">Restock requests</div>
-    ${(unmet.data || []).map((u) => `<div class="card" style="padding:10px 12px">${esc(u.product || u.category)} ${esc(u.size || "")} ${esc(u.colour || "")} <div class="mut">${when(u.asked_at)} · ${u.notified ? "Notified" : "Waiting"}</div></div>`).join("") || `<p class="empty">None</p>`}
-    <details class="card"><summary>+ Add restock request</summary>
-      <label>Product</label><input id="uProd" placeholder="e.g. ZEEL rain suit">
-      <div class="row"><div style="flex:1"><label>Size</label><input id="uSize" placeholder="L"></div><div style="flex:1"><label>Colour</label><input id="uCol"></div></div>
-      <div class="btns"><button class="p-dark" style="flex:1" onclick="addUnmet('${c.id}')">Add</button></div></details>
-
-    <div class="sec">Sales</div>
-    ${(orders.data || []).map((o) => `<div class="card" style="padding:10px 12px"><b>₹${esc(o.amount)}</b> · ${esc((o.payment_mode || "").toUpperCase())} ${o.invoice_no ? "· #" + esc(o.invoice_no) : ""} ${o.utr ? "· UTR " + esc(o.utr) : ""} <div class="mut">${when(o.created_at)}</div></div>`).join("") || `<p class="empty">No sales yet</p>`}
-    <details class="card"><summary>+ Record a WhatsApp sale</summary>
-      <div class="row"><div style="flex:1"><label>Bill no.</label><input id="oInv"></div><div style="flex:1"><label>Amount ₹</label><input id="oAmt" type="number" inputmode="decimal"></div></div>
-      <div class="row"><div style="flex:1"><label>Payment</label><select id="oMode"><option value="upi">UPI</option><option value="online">Online</option><option value="cod">COD</option><option value="cash">Cash</option><option value="card">Card</option><option value="other">Other</option></select></div>
-        <div style="flex:1"><label>UTR (optional)</label><input id="oUtr"></div></div>
-      <div class="btns"><button class="p-dark" style="flex:1" onclick="addOrder('${c.id}')">Save sale · mark Bought</button></div></details>
-
-    <div class="sec">Customer details</div>
-    <div class="card"><label style="margin-top:0">Name</label><input id="cName" value="${esc(cu.name || "")}">
-      <label>City</label><input id="cCity" value="${esc(cu.city || "")}">
-      <label>Notes</label><textarea id="cNotes" rows="2">${esc(cu.notes || "")}</textarea>
-      <div class="btns"><button class="p-dark" style="flex:1" onclick="saveCustomer('${cu.id}','${c.id}')">Save</button></div></div>
-
-    <div class="sec">Messages</div>
-    ${(msgs.data || []).slice().reverse().map((m) => `<div class="msg ${m.direction === "in" ? "m-in" : "m-out"}">${esc(m.text || "")}${m.media_type === "unsupported" ? ` <i>[open WhatsApp app to see this message]</i>` : m.media_type ? ` <i>[${esc(m.media_type)}]</i>` : ""}
-      <div class="m-meta">${m.sender === "bot" ? "Bot · " : m.sender === "customer" ? "" : "You · "}${when(m.created_at)}</div></div>`).join("") || `<p class="empty">No messages</p>`}
-  `;
+  if (seq !== chatLoad) return;   // a newer open or refresh is already drawing
+  const d = (dr.data || [])[0], typed = quiet && CHAT && $("rep") && $("rep").value !== (CHAT.draft || "") ? $("rep").value : null;
+  CHAT = Object.assign(toChat(cv.data), { raw: cv.data, cu, msgs: (msgs.data || []).slice().reverse(), inq: inq.data || [], draft: d && d.reply_text || "", unmet: unmet.data || [], orders: orders.data || [], site: site.error ? 0 : site.data || 0 });
+  CHAT_SIG = chatSig((msgs.data || [])[0], d);
+  drawChat(typed);
 }
-function closeSheet() { if (history.state && history.state.chat) history.back(); else hideSheet(); }
-function hideSheet() {
-  CHAT_OPEN = null; CHAT_SEQ++;
-  document.getElementById("sheet").classList.remove("on");
-  document.body.classList.remove("chat-open");
+function drawChat(typed) {
+  const c = CHAT, cu = c.cu, wait = isWaiting(c), body = $("chat").querySelector(".body"), keep = body && $("chat").dataset.k === c.id + side ? body.scrollTop : null;
+  const head = `<header><button class="ic" id="back" data-back aria-label="Back">${icon('<path d="M15 5l-7 7 7 7"/>')}</button>${avatar(c.who, c.phone)}<div class="grow"><b class="cut">${esc(c.who)}</b><small>${fmtPhone(c.phone)}</small></div><a class="ic" href="tel:+${esc(c.phone)}" aria-label="Call">${icon('<path d="M6 3.5h3l1.6 4.4-2 1.6a12 12 0 0 0 5.9 5.9l1.6-2 4.4 1.6v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4 5.7a2 2 0 0 1 2-2.2z"/>')}</a></header>
+    <div class="pad"><div class="seg">${[["chat","Chat"],["info","Customer"]].map(([k, l]) => `<button class="${side === k ? "on" : ""}" data-side="${k}" aria-pressed="${side === k}">${l}</button>`).join("")}</div></div>`;
+  let day = "";
+  const media = { image: "Photo", audio: "Voice message", video: "Video", document: "Document", sticker: "Sticker", contacts: "Contact", location: "Location" };
+  const bubbles = c.msgs.map((m) => { const dn = dayName(m.created_at), h = dn !== day ? `<p class="day">${dn}</p>` : ""; day = dn;
+    const med = m.media_type ? `<em>${media[m.media_type] || "Message"}. Open WhatsApp to see it.</em>` : "";
+    return h + `<div class="m ${m.direction === "in" ? "" : "me"}">${med}${med && m.text ? "\n" : ""}${esc(m.text || "")}<small>${m.sender === "bot" ? "Bot, " : m.direction === "out" ? "You, " : ""}${clock(m.created_at)}</small></div>`; }).join("");
+  const replied = !wait && c.last_out_at && (!c.last_in_at || Date.parse(c.last_out_at) >= Date.parse(c.last_in_at));
+  $("chat").innerHTML = head + (side === "chat" ? `<div class="body"><div class="note any ${wait && (why(c) || c.bulk) ? "o" : ""}"><b>${esc(need(c))}</b>${esc(wait ? why(c) : replied ? "You replied " + full(c.last_out_at) : "")}</div>${bubbles || '<p class="empty">No messages</p>'}</div>
+    <div class="comp">${wait && c.draft || typed != null ? `<label for="rep"><span>Suggested reply</span><small>Tap to change</small></label><textarea id="rep" rows="3">${esc(typed ?? c.draft)}</textarea>` : ""}<div class="bar"><button class="btn go grow" data-send="${c.id}">${wait && c.draft ? "Send in WhatsApp" : "Open in WhatsApp"}</button>${wait ? `<button class="btn" data-done>Replied</button>` : ""}</div></div>`
+  : `<div class="body"><b>Sale progress</b><div class="stage">${STAGE.map(([k, l]) => `<button class="${c.status === k ? "on" : ""}" data-stage="${k}" aria-pressed="${c.status === k}">${l}</button>`).join("")}</div>
+    <small>${esc([c.raw.is_repeat || c.site ? "Returning customer" : "New customer", c.site ? plural(c.site, "website order") : "", c.raw.source === "ad" ? "Came from an ad" + (c.raw.ad_headline ? ": " + c.raw.ad_headline : "") : "", "First message " + dateOf(cu.first_seen)].filter(Boolean).join(" · "))}</small>
+    <h2>Asked for</h2>${c.inq.map((i) => `<div class="f"><div><b>${esc([i.product || i.category || "Product", i.size, i.colour].filter(Boolean).join(", "))}</b><small>${esc([i.quantity ? i.quantity + " pcs" : "", i.budget ? "Budget " + money(i.budget) : "", dayName(i.created_at)].filter(Boolean).join(" · "))}</small></div>${i.is_in_stock === true ? tag(["In stock", "g"]) : i.is_in_stock === false ? tag(["Out of stock", "r"]) : ""}</div>`).join("") || "<small>Nothing yet</small>"}
+    <h2>Sales <button class="btn sm" data-act="sale">Record a sale</button></h2>${c.orders.map((o) => `<div class="f"><div><b>${o.amount == null ? "Amount not known" : money(o.amount)}</b><small>${esc([({ cod: "COD", upi: "UPI", online: "Online", cash: "Cash", card: "Card" })[o.payment_mode] || "", o.invoice_no ? "Bill " + o.invoice_no : "", o.utr ? "UTR " + o.utr : "", dateOf(o.created_at)].filter(Boolean).join(" · "))}</small></div>${o.status === "cancelled" ? tag(["Cancelled", "r"]) : ""}</div>`).join("") || "<small>No sales yet</small>"}
+    <h2>Restock list <button class="btn sm" data-act="unmet">Add item</button></h2>${c.unmet.map((u) => `<div class="f"><div><b>${esc([u.product || u.category || "Product", u.size, u.colour].filter(Boolean).join(", "))}</b><small>${dateOf(u.asked_at)}</small></div>${tag(u.notified ? ["Told", "g"] : ["Waiting", ""])}</div>`).join("") || "<small>Nothing on the list</small>"}
+    <h2>Customer</h2>
+    <div class="f"><div><b>Name, city and notes</b><small>${esc([cu.name, cu.city, cu.notes].filter(Boolean).join(" · ") || "Not added yet")}</small></div><button class="btn sm" data-act="customer">Edit</button></div>
+    <div class="f"><div><b>Bulk order</b><small>Keeps this chat at the top</small></div><button class="sw" role="switch" aria-checked="${!!c.bulk}" aria-label="Bulk order" data-act="bulk"></button></div>
+    <div class="f"><div><b>Google review</b><small>${cu.review_sent_at ? "Asked " + dateOf(cu.review_sent_at) : "Not asked yet"}</small></div><button class="btn sm" data-act="review">${cu.review_sent_at ? "Ask again" : "Ask"}</button></div>
+    <div class="f"><div><b>Not a customer</b><small>Family, supplier or staff</small></div><button class="btn bad sm" data-act="block">Block</button></div></div>`);
+  $("chat").dataset.k = c.id + side;
+  const b = $("chat").querySelector(".body"); b.scrollTop = keep != null && !(side === "chat" && keep === 0) ? keep : side === "chat" ? b.scrollHeight : 0;
+}
+function closeChat() { if (history.state && history.state.chat) history.back(); else hideChat(); }
+function hideChat() {
+  CHAT_OPEN = null; CHAT = null; chatLoad++; $("chat").classList.remove("on"); $("chat").innerHTML = "";
+  if (VIEW === "Chats") loadChats(true); else if (VIEW === "Today") loadToday(true);
   window.scrollTo(0, CHAT_Y);
-  if (location.hash === "#Chats") loadChats();
 }
-function chatSig(msgs, d) { const m = (msgs || [])[0]; return (m ? m.created_at : "") + "|" + (d ? d.id : ""); }
-// open chat: show new messages / new suggested reply by itself (every 15 s, not while typing)
-setInterval(async () => {
-  if (!CHAT_OPEN || document.hidden) return;
-  const a = document.activeElement;
-  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && document.getElementById("sheet").contains(a)) return;
-  const id = CHAT_OPEN;
+// open chat shows new messages and new suggested replies by itself (not while typing)
+async function checkChat() {
+  if (!CHAT_OPEN || !CHAT || document.hidden || $("dlg").open) return;
+  const id = CHAT_OPEN, a = document.activeElement;
+  if (a && a.id === "rep") return;
   const [m, d] = await Promise.all([
     sb.from("wa_messages").select("created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(1),
     sb.from("wa_drafts").select("id").eq("conversation_id", id).eq("status", "pending").order("created_at", { ascending: false }).limit(1),
   ]);
   if (id !== CHAT_OPEN || m.error || d.error) return;
-  if (chatSig(m.data, (d.data || [])[0]) !== CHAT_SIG) { const y = window.scrollY; await openChat(id, true); window.scrollTo(0, y); }
-}, 15000);
-async function setStatus(id, status, after) {
-  const patch = { status }; if (status === "lost" || status === "bought") { patch.closed_at = new Date().toISOString(); patch.needs_human = false; }
-  else patch.closed_at = null;
+  if (chatSig((m.data || [])[0], (d.data || [])[0]) !== CHAT_SIG) openChat(id, true);
+}
+setInterval(checkChat, 15000);
+setInterval(() => { if (!document.hidden && VIEW && !$("dlg").open && !(CHAT_OPEN && !wide()) && !$("chatSearch").matches(":focus")) { if (VIEW === "Today") loadToday(true); else if (VIEW === "Chats") { loadChats(true); getToday(); } } }, 60000);
+
+async function setStatus(id, status) {
+  const patch = { status, closed_at: null };
+  if (status === "lost" || status === "bought") { patch.closed_at = new Date().toISOString(); patch.needs_human = false; }
   const { error } = await sb.from("wa_conversations").update(patch).eq("id", id);
-  if (error) return fail(error); toast("Status: " + ST[status]); after && after();
+  if (error) { fail(error); return false; }
+  toast("Saved: " + STAGE.find((s) => s[0] === status)[1]); refresh(true); return true;
 }
-async function toggleBulk(id, on) {
-  const { error } = await sb.from("wa_conversations").update({ is_bulk: on }).eq("id", id);
-  if (error) return fail(error); toast(on ? "Marked as bulk order" : "Bulk mark removed"); openChat(id, true);
-}
-async function clearHuman(id) {
-  const { error } = await sb.from("wa_conversations").update({ needs_human: false }).eq("id", id);
-  if (error) return fail(error); openChat(id, true);
-}
-async function addUnmet(convId) {
-  const p = uProd.value.trim(); if (!p) return toast("Enter a product name");
-  const { error } = await sb.rpc("wa_admin_mark_unmet", { p_conversation: convId, p_product: p, p_size: uSize.value, p_colour: uCol.value });
-  if (error) return fail(error); toast("Added to restock list"); openChat(convId, true);
-}
-async function addOrder(convId) {
-  const amt = parseFloat(oAmt.value); if (!(amt >= 0)) return toast("Enter the amount");
-  const { error } = await sb.rpc("wa_admin_add_order", { p_conversation: convId, p_invoice: oInv.value, p_amount: amt, p_mode: oMode.value, p_utr: oUtr.value });
-  if (error) return fail(error); toast("Sale saved"); openChat(convId, true);
-}
-async function saveCustomer(cid, convId) {
-  const { error } = await sb.from("wa_customers").update({ name: cName.value.trim() || null, city: cCity.value.trim() || null, notes: cNotes.value.trim() || null }).eq("id", cid);
-  if (error) return fail(error); toast("Saved"); openChat(convId, true);
+const ACT = {
+  async sale() {
+    const c = CHAT, v = await ask({ title: "Record a sale", text: "The chat will be marked as Bought.", ok: "Save sale",
+      html: field("Amount (₹)", "amt", "", 'type="number" inputmode="decimal" min="0" step="any" required') + `<label class="fl" for="d_mode">Payment</label><select class="in" id="d_mode" name="mode"><option value="upi">UPI</option><option value="online">Online</option><option value="cod">COD</option><option value="cash">Cash</option><option value="card">Card</option><option value="other">Other</option></select>` + field("Bill number (optional)", "inv") + field("UTR number (optional)", "utr") });
+    if (!v) return;
+    const { data, error } = await sb.rpc("wa_admin_add_order", { p_conversation: c.id, p_invoice: v.inv, p_amount: parseFloat(v.amt), p_mode: v.mode, p_utr: v.utr });
+    if (error || !data.ok) return fail(error); toast("Sale saved"); refresh(true);
+  },
+  async unmet() {
+    const c = CHAT, v = await ask({ title: "Add to restock list", text: "You will see this customer in Restock when the item is back.", ok: "Add", html: field("Product", "p", "", 'required placeholder="Rain suit"') + field("Size", "s", "", 'placeholder="L"') + field("Colour", "k") });
+    if (!v || !v.p.trim()) return;
+    const { data, error } = await sb.rpc("wa_admin_mark_unmet", { p_conversation: c.id, p_product: v.p.trim(), p_size: v.s, p_colour: v.k });
+    if (error || !data.ok) return fail(error); toast("Added to restock list"); refresh(true);
+  },
+  async customer() {
+    const cu = CHAT.cu, v = await ask({ title: "Customer details", html: field("Name", "name", cu.name) + field("City", "city", cu.city) + area("Notes", "notes", cu.notes) });
+    if (!v) return;
+    const { error } = await sb.from("wa_customers").update({ name: v.name.trim() || null, city: v.city.trim() || null, notes: v.notes.trim() || null }).eq("id", cu.id);
+    if (error) return fail(error); toast("Saved"); refresh(true);
+  },
+  async bulk() {
+    const on = !CHAT.bulk, { error } = await sb.from("wa_conversations").update({ is_bulk: on }).eq("id", CHAT.id);
+    if (error) return fail(error); toast(on ? "Marked as bulk order" : "Bulk mark removed"); refresh(true);
+  },
+  async review() {
+    const cu = CHAT.cu, s = SETTINGS || {};   // window must open inside the tap, so settings are loaded beforehand
+    if (!s.review_url) return toast("Add your Google review link in Settings first");
+    window.open(waLink(cu.phone, (s.review_text || REVIEW_TEXT) + "\n" + s.review_url), "_blank");
+    const { error } = await sb.rpc("wa_admin_review_asked", { p_customer: cu.id });
+    if (error) return fail(error); refresh(true);
+  },
+  block() { blockNumber(CHAT.phone, CHAT.who); },
+};
+async function blockNumber(phone, name) {
+  const v = await ask({ title: phone ? "Block " + name + "?" : "Block a number", text: "The bot will stop saving and answering messages from this number. You still get them in WhatsApp.", ok: "Block", bad: true,
+    html: (phone ? "" : field("Phone number", "phone", "", 'inputmode="tel" required placeholder="98xxxxxxxx"')) + field("Who is this?", "label", "", 'placeholder="Family, supplier or staff"') + (phone ? `<label style="display:flex;gap:12px;align-items:center;min-height:52px;margin-top:8px"><input type="checkbox" name="forget" style="width:22px;height:22px;flex:none"><span>Also delete this chat from this page</span></label>` : "") });
+  if (!v) return;
+  const { data, error } = await sb.rpc("wa_admin_ignore", { p_phone: String(phone || v.phone), p_label: v.label, p_forget: !!v.forget });
+  if (error) return fail(error); if (!data.ok) return toast("That phone number is not correct");
+  toast("Number blocked");
+  if (v.forget) { if (wide()) hideChat(); else closeChat(); getToday(); } else if (VIEW === "Settings") loadIgnore();
 }
 
 // ---------- RESTOCK ----------
-async function loadRestock() {
-  const box = document.getElementById("restockBody"); box.innerHTML = `<p class="empty">Loading…</p>`;
-  const [today, open] = await Promise.all([
-    sb.rpc("wa_admin_today"),
-    sb.from("wa_unmet_demand").select("id,product,category,size,colour,asked_at,source,wa_customers(phone,name,wa_profile_name)").eq("notified", false).order("asked_at", { ascending: false }).limit(300),
-  ]);
-  if (today.error || open.error) { box.innerHTML = `<p class="warn">${esc((today.error || open.error).message)}</p>`; return; }
-  const ready = today.data.restock || [];
-  const readyIds = new Set(ready.map((r) => r.unmet_id));
-  const waiting = (open.data || []).filter((u) => !readyIds.has(u.id));
-  const groups = {};
-  for (const u of waiting) { const k = `${u.product || u.category || "?"} ${u.size || ""}`.trim(); (groups[k] = groups[k] || []).push(u); }
-  box.innerHTML =
-    `<div class="sec">Back in stock – notify <span class="n">${ready.length}</span></div>` +
-    (ready.length ? ready.map(restockCard).join("") : `<p class="empty">Nothing back in stock yet</p>`) +
-    `<div class="sec">Still out of stock <span class="n">${waiting.length}</span></div>` +
-    (Object.keys(groups).length ? Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([k, arr]) => `<div class="card">
-      <div class="row"><b style="flex:1">${esc(k)}</b><span class="badge b-hot">${arr.length} ${arr.length === 1 ? "person" : "people"}</span></div>
-      ${arr.map((u) => { const cu = u.wa_customers || {}; const t = `Hello 🙏 The ${u.product || u.category || "item"}${u.size ? " in size " + u.size : ""} you asked for is back in stock ✅ Visit the shop or order: https://sagargarments.in\n- Sagar Garments`;
-        return `<div class="row" style="margin-top:10px"><div style="flex:1">${esc(cu.name || cu.wa_profile_name || fmtPhone(cu.phone))}<div class="mut">${fmtPhone(cu.phone)} · ${when(u.asked_at)}</div></div>
-          <a class="btn p-wa p-sm" style="flex:0" href="${waLink(cu.phone, t)}" target="_blank" onclick="markNotified('${u.id}')">Notify</a></div>`; }).join("")}
-    </div>`).join("") : `<p class="empty">None</p>`);
+async function loadRestock(quiet) {
+  const box = $("restockBody"); if (quiet !== true) box.innerHTML = `<p class="empty">Loading…</p>`;
+  const [t, o] = await Promise.all([getToday(),
+    sb.from("wa_unmet_demand").select("id,product,category,size,colour,asked_at,wa_customers(phone,name,wa_profile_name)").eq("notified", false).order("asked_at", { ascending: false }).limit(300)]);
+  if (t.error || o.error) { box.innerHTML = errorBox(t.error || o.error, "loadRestock()"); return; }
+  const group = (arr, key) => { const g = new Map(); for (const x of arr) { const k = key(x); g.has(k.toLowerCase()) ? g.get(k.toLowerCase()).list.push(x) : g.set(k.toLowerCase(), { k, list: [x] }); } return [...g.values()].sort((a, b) => b.list.length - a.list.length); };
+  // one customer request can match several website products: show it once
+  const once = new Set(), ready = RESTOCK.filter((r) => !once.has(r.unmet_id) && once.add(r.unmet_id));
+  const rest = (o.data || []).filter((u) => !once.has(u.id));
+  TELL = {};
+  const person = (id, name, phone, at, text) => { TELL[id] = { unmet: id, who: name, phone, text }; return `<div class="f"><div>${esc(name)}<small>${fmtPhone(phone)} · ${esc(at)}</small></div><button class="btn sm ${text ? "go" : ""}" data-tell="${id}">${text ? "Tell" : "Message"}</button></div>`; };
+  box.innerHTML = `<h2 style="margin-top:0">Back in stock</h2>` + (group(ready, (r) => [r.now_available, r.size].filter(Boolean).join(", size ")).map((g) => `<div class="item"><div class="h"><div class="t"><b>${esc(g.k)}</b><small>${money(g.list[0].price)} on your website</small></div>${tag([plural(g.list.length, "person", "people"), "g"])}</div>${g.list.map((x) => person(x.unmet_id, who(x), x.phone, "Asked for " + [x.asked_for, x.size, x.colour].filter(Boolean).join(", "), `Hello 🙏 Good news from Sagar Garments. ${x.now_available}${x.size ? " in size " + x.size : ""} is now in stock.\nPrice: ₹${x.price}\nOrder here: ${x.link}`)).join("")}</div>`).join("") || `<p class="empty" style="padding:14px 0;text-align:start">Nothing has come back in stock yet</p>`) +
+    `<h2>Still out of stock <small>Most wanted first</small></h2>` + (group(rest, (u) => [u.product || u.category || "Product", u.size].filter(Boolean).join(", size ")).map((g) => `<div class="item"><div class="h"><div class="t"><b>${esc(g.k)}</b></div>${tag([plural(g.list.length, "person", "people"), ""])}</div>${g.list.map((u) => { const cu = u.wa_customers || {}; return person(u.id, who({ who: cu.name || cu.wa_profile_name, phone: cu.phone }), cu.phone, "Asked " + dayName(u.asked_at), ""); }).join("")}</div>`).join("") || `<p class="empty" style="padding:14px 0;text-align:start">No one is waiting for an item</p>`);
 }
+let TELL = {};
 
-// ---------- REPORT ----------
+// ---------- REPORTS ----------
+let repDays = 7, repSeq = 0;
+const SRC = { ad: "Instagram or Facebook ad", organic: "Direct message", unknown: "Not known" };
 async function loadReport(days) {
-  document.getElementById("repChips").innerHTML = [[7,"Last 7 days"],[30,"Last 30 days"],[90,"Last 90 days"]].map(([d, l]) =>
-    `<button class="chip ${d === days ? "on" : ""}" onclick="loadReport(${d})">${l}</button>`).join("");
-  const box = document.getElementById("repBody"); box.innerHTML = `<p class="empty">Loading…</p>`;
+  repDays = days; const seq = ++repSeq, box = $("repBody");
+  $("repSeg").innerHTML = [[7,"7 days"],[30,"30 days"],[90,"90 days"]].map(([d, l]) => `<button class="${d === days ? "on" : ""}" data-days="${d}" aria-pressed="${d === days}">${l}</button>`).join("");
+  box.innerHTML = `<p class="empty">Loading…</p>`;
   const { data: d, error } = await sb.rpc("wa_admin_report", { p_days: days });
-  if (error) { box.innerHTML = `<p class="warn">${esc(error.message)}</p>`; return; }
-  const st = d.by_status || {};
-  box.innerHTML = `<p class="sub">${esc(d.from)} – ${esc(d.to)}</p>
-    <div class="stat"><div><b>${d.chats}</b>Chats</div><div><b>${st.bought || 0}</b>Bought</div><div><b>₹${d.sales_total}</b>Sales</div>
-      <div><b>${st.hot || 0}</b>Hot</div><div><b>${st.cold || 0}</b>Cold</div><div><b>${d.repeat_customers}</b>Returning</div></div>
-    <div class="sec">Where customers came from</div>
-    ${(d.by_source || []).map((s) => `<div class="card"><b>${SRC[s.source] || s.source}</b><div class="mut">${s.chats} chats → ${s.bought} bought (${s.chats ? Math.round(100 * s.bought / s.chats) : 0}%) · ₹${s.sales}</div></div>`).join("") || `<p class="empty">No data yet</p>`}
-    <div class="sec">Most asked products</div>
-    <div class="group">${(d.top_products || []).map((p) => `<div class="item"><span class="l">${esc(p.product)}</span><b>${p.asks}</b></div>`).join("") || `<p class="empty">No data yet</p>`}</div>
-    <div class="sec">Most asked sizes</div>
-    <div class="card">${(d.top_sizes || []).map((p) => `<span class="badge">${esc(p.size)} · ${p.asks}</span>`).join("") || "No data yet"}</div>
-    <div class="sec">Lost sales (out of stock)</div>
-    <div class="group">${(d.unmet || []).map((u) => `<div class="item"><span class="l">${esc(u.product)} ${esc(u.size || "")}</span><b>${u.people} ${u.people == 1 ? "person" : "people"}</b></div>`).join("") || `<p class="empty">None</p>`}</div>`;
+  if (seq !== repSeq) return;
+  if (error) { box.innerHTML = errorBox(error, `loadReport(${days})`); return; }
+  const bought = (d.by_status || {}).bought || 0, p = d.prev || {}, cmp = p.chats > 0;
+  $("repTitle").textContent = d.chats ? `${bought} of ${plural(d.chats, "chat")} bought` : "No chats yet";
+  $("repSub").textContent = `${d.from} to ${d.to}`;
+  const diff = (a, b, f = String) => !cmp ? "" : a === b ? "<em>Same</em>" : `<em class="${a > b ? "up" : ""}">${a > b ? "+" : "−"}${f(Math.abs(a - b))}</em>`;
+  const bars = (a, c) => { const max = Math.max(1, ...a.map((x) => x[1])); return a.map(([n, v]) => `<div class="hb"><p><span>${esc(n)}</span><b>${v}</b></p><i style="--w:${100 * v / max}%${c ? ";--c:" + c : ""}"></i></div>`).join("") || "<small>Nothing yet</small>"; };
+  const STOCK = { in: ["In stock", "g"], some: ["Some sizes out", "o"], out: ["Out of stock", "r"], none: ["Not on website", ""] };
+  box.innerHTML = `<div class="kpi"><div><b>${d.chats}</b><span>Chats</span>${diff(d.chats, p.chats)}</div><div><b>${bought}</b><span>Bought</span>${diff(bought, p.bought)}</div><div><b>${money(d.sales_total)}</b><span>Sales</span>${diff(+d.sales_total, +p.sales, money)}</div></div>
+    ${cmp ? `<small>Compared with the ${days} days before</small>` : ""}${d.bought_no_amount ? `<div class="note o" style="margin-top:14px"><b>${plural(d.bought_no_amount, "sale")} without an amount</b>Open the chat, tap Customer, then Record a sale. Then Sales will be correct.</div>` : ""}
+    <h2>From first message to sale</h2>${bars([["Messaged you", d.chats], ["Asked for a product", d.asked], ["Ready to buy", d.ready], ["Bought", bought]], "var(--deep)")}
+    <h2>What customers asked for <small>Times asked</small></h2>${(d.top_products || []).map((x) => `<div class="f"><div><b>${esc(x.product)}</b></div>${tag(STOCK[x.stock])}<b style="min-width:22px;text-align:right">${x.asks}</b></div>`).join("") || "<small>Nothing yet</small>"}
+    <h2>Most asked sizes</h2>${bars((d.top_sizes || []).map((x) => [x.size, x.asks]))}
+    <h2>Sales you missed <small>Out of stock</small></h2>${bars((d.unmet || []).map((x) => [[x.product, x.size].filter(Boolean).join(", "), x.people]), "#c0453b")}
+    <h2>Where they came from</h2>${(d.by_source || []).map((s) => `<div class="f"><div><b>${SRC[s.source] || esc(s.source)}</b><small>${plural(s.chats, "chat")}${+s.sales ? " · " + money(s.sales) : ""}</small></div><b>${s.bought} bought</b></div>`).join("") || "<small>Nothing yet</small>"}`;
 }
 
-// ---------- SETTINGS ----------
-async function loadSettings() {
-  const [{ data: s, error }, st] = await Promise.all([sb.from("wa_settings").select("*").eq("id", 1).single(), sb.rpc("wa_admin_bot_status")]);
-  if (error) return fail(error);
-  sBot.checked = s.bot_enabled; sLevel.value = String(s.reply_level); sCatalog.checked = s.catalog_replies;
-  sTiming.value = s.shop_timing || ""; sAddress.value = s.shop_address || ""; sMaps.value = s.shop_maps_url || "";
-  sOffer.value = s.offer_text || ""; sBrands.value = s.brands_text || ""; sCold.value = s.cold_after_hours;
-  sPause.value = s.owner_pause_minutes ?? 120;
-  sRevAuto.checked = s.review_auto !== false; sRevUrl.value = s.review_url || ""; sRevText.value = s.review_text || "";
-  SETTINGS = s;
-  loadIgnore();
-  showConnect(st.data || {});
+// ---------- SETTINGS (every change is saved at once) ----------
+let SETTINGS = null;
+async function getSettings() { const { data, error } = await sb.from("wa_settings").select("*").eq("id", 1).single(); if (!error) SETTINGS = data; return error; }
+async function patchSettings(patch, msg) {
+  const { error } = await sb.from("wa_settings").update(Object.assign(patch, { updated_at: new Date().toISOString() })).eq("id", 1);
+  if (error) return fail(error); Object.assign(SETTINGS, patch); drawSettings(); toast(msg || "Saved");
 }
-async function saveSettings() {
-  const patch = { bot_enabled: sBot.checked, reply_level: parseInt(sLevel.value, 10), catalog_replies: sCatalog.checked,
-    shop_timing: sTiming.value.trim() || null, shop_address: sAddress.value.trim() || "Goaves Circle, Shahapur, Belagavi 590003",
-    shop_maps_url: sMaps.value.trim() || null, offer_text: sOffer.value.trim(), brands_text: sBrands.value.trim(),
-    cold_after_hours: Math.min(240, Math.max(12, parseInt(sCold.value, 10) || 48)),
-    owner_pause_minutes: Math.min(1440, Math.max(0, parseInt(sPause.value, 10) || 0)),
-    review_auto: sRevAuto.checked, review_url: sRevUrl.value.trim() || null, review_text: sRevText.value.trim() || REVIEW_TEXT, updated_at: new Date().toISOString() };
-  if (patch.review_url && !/^https:\/\//.test(patch.review_url)) return toast("Review link must start with https://");
-  if (patch.reply_level === 2 && !confirm("Auto-reply: the bot will answer safe questions on its own. Continue?")) return;
-  const { error } = await sb.from("wa_settings").update(patch).eq("id", 1);
-  if (error) return fail(error); toast("Saved"); loadSettings();
+const pauseText = (m) => m == 0 ? "Off" : m % 60 ? plural(m, "minute") : plural(m / 60, "hour");
+function drawSettings() {
+  const s = SETTINGS, f = (t, sub, x) => `<div class="f"><div><b>${t}</b><small>${esc(sub)}</small></div>${x}</div>`, ed = (k) => `<button class="btn sm" data-edit="${k}">Edit</button>`, sw = (k, l) => `<button class="sw" role="switch" aria-checked="${!!s[k]}" aria-label="${l}" data-sw="${k}"></button>`;
+  $("setBody").innerHTML = f("Bot", s.bot_enabled ? "Reading new messages and writing replies" : "Off. Messages are still saved.", sw("bot_enabled", "Bot")) +
+    `<h2>How the bot replies</h2><button class="pick ${s.reply_level == 1 ? "on" : ""}" data-level="1" aria-pressed="${s.reply_level == 1}"><b>I send every reply</b><span>The bot writes a reply. You check it and send it.</span></button><button class="pick ${s.reply_level == 2 ? "on" : ""}" data-level="2" aria-pressed="${s.reply_level == 2}"><b>Bot answers simple questions</b><span>Address, timings, brands, offers and sizes. Bargaining, payments, complaints and returns still come to you.</span></button>
+    <h2>Replies</h2>` + f("Add price and stock", "Taken from your website, under each reply", sw("catalog_replies", "Add price and stock")) + f("Pause after I reply", s.owner_pause_minutes ? "Bot stays quiet in that chat for " + pauseText(s.owner_pause_minutes) : "Bot does not pause", ed("pause")) + f("Mark a chat as Quiet", `After ${s.cold_after_hours} hours without an answer`, ed("cold")) + f("Ask for a Google review", "Sent once after a customer buys, if they wrote in the last 23 hours", sw("review_auto", "Ask for a Google review")) + f("Review link and message", s.review_url || "Link not added yet", ed("review")) +
+    `<h2>Shop information</h2><p style="color:var(--mut);font-size:15px">The bot tells customers only what is written here.</p>` + f("Opening hours", s.shop_timing || "Not added yet", ed("hours")) + f("Address and map", [s.shop_address, s.shop_maps_url ? "Map link added" : "Map link missing"].filter(Boolean).join(" · "), ed("address")) + f("Current offer", s.offer_text || "No offer", ed("offer")) + f("Brands and products", s.brands_text || "Not added yet", ed("brands"));
+}
+const link = (u) => !u || /^https:\/\/\S+$/.test(u);
+const EDIT = {
+  hours: () => [{ title: "Opening hours", html: field("Hours", "v", SETTINGS.shop_timing, 'placeholder="Open all days, 10:00 AM to 9:30 PM"') }, (v) => ({ shop_timing: v.v.trim() || null })],
+  address: () => [{ title: "Address and map", html: area("Address", "a", SETTINGS.shop_address, 2) + field("Google Maps link", "m", SETTINGS.shop_maps_url, 'inputmode="url" placeholder="https://maps.app.goo.gl/..."') }, (v) => !v.a.trim() ? "Write the shop address" : !link(v.m.trim()) ? "The map link must start with https://" : { shop_address: v.a.trim(), shop_maps_url: v.m.trim() || null }],
+  offer: () => [{ title: "Current offer", html: area("Offer", "v", SETTINGS.offer_text) }, (v) => ({ offer_text: v.v.trim() })],
+  brands: () => [{ title: "Brands and products", html: area("What you sell", "v", SETTINGS.brands_text, 4) }, (v) => ({ brands_text: v.v.trim() })],
+  review: () => [{ title: "Google review", html: field("Review link", "u", SETTINGS.review_url, 'inputmode="url" placeholder="https://g.page/r/.../review"') + area("Message", "t", SETTINGS.review_text || REVIEW_TEXT, 4) }, (v) => !link(v.u.trim()) ? "The review link must start with https://" : { review_url: v.u.trim() || null, review_text: v.t.trim() || REVIEW_TEXT }],
+  pause: () => [{ title: "Pause after I reply", text: "When you answer a customer yourself, the bot stays quiet in that chat.", html: field("Minutes (0 means no pause)", "v", SETTINGS.owner_pause_minutes, 'type="number" inputmode="numeric" min="0" max="1440" required') }, (v) => ({ owner_pause_minutes: Math.round(+v.v) })],
+  cold: () => [{ title: "Mark a chat as Quiet", text: "When the customer does not answer you.", html: field("Hours (12 to 240)", "v", SETTINGS.cold_after_hours, 'type="number" inputmode="numeric" min="12" max="240" required') }, (v) => ({ cold_after_hours: Math.round(+v.v) })],
+};
+async function editSetting(k) { const [form, make] = EDIT[k](), v = await ask(form); if (!v) return; const p = make(v); if (typeof p === "string") return toast(p); patchSettings(p); }
+async function loadSettings() {
+  const err = await getSettings();
+  if (err) { $("setBody").innerHTML = errorBox(err, "loadSettings()"); return; }
+  drawSettings(); loadIgnore(); window._connTries = 0; refreshConnect();
 }
 async function loadIgnore() {
   const { data, error } = await sb.from("wa_ignore").select("phone,label").order("created_at", { ascending: false });
   if (error) return fail(error);
-  document.getElementById("ignList").innerHTML = (data || []).map((r) =>
-    `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="flex:1">${fmtPhone(r.phone)} ${r.label ? `<span class="mut">· ${esc(r.label)}</span>` : ""}</div>
-      <button class="p-link" onclick="removeIgnore('${r.phone}')">Remove</button></div>`).join("") || `<p class="mut">No blocked numbers</p>`;
-}
-async function addIgnore(phone, label, forget) {
-  const { data, error } = await sb.rpc("wa_admin_ignore", { p_phone: String(phone || ""), p_label: String(label || ""), p_forget: !!forget });
-  if (error) return fail(error); if (!data.ok) return toast("Invalid phone number");
-  ignPhone.value = ""; ignLabel.value = ""; toast("Number blocked"); loadIgnore();
-}
-async function ignoreFromChat(phone, name) {
-  const label = prompt("Who is this? (Family / Supplier / Staff)", name || "");
-  if (label === null) return;
-  const forget = confirm("Also remove their old chats from this list? (Messages stay in your WhatsApp app.)");
-  await addIgnore(phone, label, forget);
-  if (forget) closeSheet();
-}
-async function removeIgnore(phone) {
-  if (!confirm("Let the bot reply to this number again?")) return;
-  const { error } = await sb.from("wa_ignore").delete().eq("phone", phone);
-  if (error) return fail(error); loadIgnore();
-}
-async function resetTelegram() {
-  if (!confirm("Disconnect this Telegram account? Then tap Start in the new Telegram account.")) return;
-  const { error } = await sb.from("wa_settings").update({ telegram_chat_id: null, telegram_name: null }).eq("id", 1);
-  if (error) return fail(error); loadSettings();
+  $("ignList").innerHTML = (data || []).map((r) => `<div class="f"><div><b>${fmtPhone(r.phone)}</b>${r.label ? `<small>${esc(r.label)}</small>` : ""}</div><button class="btn sm" data-unblock="${esc(r.phone)}">Unblock</button></div>`).join("");
 }
 // status badge from the database step log: ok true / null (checking) / false (error)
 function setStep(id, st, isSet, doneOverride) {
@@ -726,11 +671,8 @@ function showConnect(b) {
   const d2 = setStep("stAnthropic", b.st_anthropic, b.anthropic_set);
   const d3 = setStep("stTelegram", b.st_telegram, b.telegram_set, b.telegram_set ? !!b.telegram_linked : undefined);
   const d4 = setStep("stYcloud", b.st_ycloud, b.ycloud_set);
-  [d1, d2, d3, d4].forEach((d, i) => document.getElementById("n" + (i + 1)).classList.toggle("done", d));
   const n = [d1, d2, d3, d4].filter(Boolean).length;
-  document.getElementById("setupCount").textContent = n + " of 4 done";
-  document.getElementById("setupBar").style.width = (n * 25) + "%";
-  document.getElementById("setupTitle").textContent = n === 4 ? "Your bot is connected" : "Connect your WhatsApp bot";
+  document.getElementById("setupTitle").textContent = n === 4 ? "All 4 connected" : n + " of 4 connected. Tap to finish.";
   const tgHelp = document.getElementById("tgHelp");
   if (b.telegram_linked) tgHelp.innerHTML = "Alerts go to <b>" + esc(b.telegram_name || "your Telegram") + "</b>.";
   else if (b.telegram_link) tgHelp.innerHTML = "Last step: tap the button below, then tap <b>Start</b> in Telegram.";
@@ -742,11 +684,11 @@ function showConnect(b) {
   for (const [k, id] of [["st_anthropic","kAnthropic"],["st_telegram","kTelegram"],["st_ycloud","kYcloud"]]) {
     const st = b[k]; const inp = document.getElementById(id);
     if (!inp.getAttribute("data-ph")) inp.setAttribute("data-ph", inp.placeholder);
-    inp.placeholder = (st && st.ok === true) || b[k.replace("st_", "") + "_set"] ? "Saved ✓ – paste to replace" : inp.getAttribute("data-ph");
+    inp.placeholder = (st && st.ok === true) || b[k.replace("st_", "") + "_set"] ? "Saved. Paste a new key to replace it." : inp.getAttribute("data-ph");
   }
   const errs = [["AI", b.st_anthropic], ["Telegram", b.st_telegram], ["WhatsApp", b.st_ycloud]].filter(([, s]) => s && s.ok === false);
   document.getElementById("botStatus").innerHTML =
-    (errs.length ? errs.map(([n, s]) => `<span style="color:#b91c1c">${n}: ${esc(s.msg)}</span>`).join("<br>") + "<br>" : "") +
+    (errs.length ? errs.map(([n, s]) => `<span style="color:var(--red)">${n}: ${esc(s.msg)}</span>`).join("<br>") + "<br>" : "") +
     `Last message: ${esc(b.last_message || "—")} · ${b.messages_today || 0} today`;
   const waiting = [b.st_anthropic, b.st_telegram, b.st_ycloud].some((x) => x && x.ok === null) ||
                   (b.telegram_set && !b.telegram_link && !b.telegram_linked);
@@ -757,25 +699,54 @@ async function refreshConnect() {
   const { data, error } = await sb.rpc("wa_admin_bot_status");
   if (!error) showConnect(data || {});
 }
+
 async function saveKeys() {
   const p = { anthropic: kAnthropic.value.trim(), telegram: kTelegram.value.trim(), ycloud: kYcloud.value.trim() };
   if (!p.anthropic && !p.telegram && !p.ycloud) return toast("Paste at least one key");
   const { data, error } = await sb.rpc("wa_admin_set_keys", { p });
   if (error) return fail(error); if (!data.ok) return toast(data.msg);
   kAnthropic.value = ""; kTelegram.value = ""; kYcloud.value = "";
-  toast("Saved – connecting…"); window._connTries = 0; setTimeout(refreshConnect, 2500);
+  toast("Saved. Connecting…"); window._connTries = 0; setTimeout(refreshConnect, 2500);
 }
-async function reconnect() {
-  const { error } = await sb.rpc("wa_admin_reconnect");
-  if (error) return fail(error); toast("Reconnecting…"); window._connTries = 0; setTimeout(refreshConnect, 2500);
-}
-async function serverCommand() {
-  if (!confirm("Create a new server command? The old one will stop working. Run the new one once on your server.")) return;
-  const { data, error } = await sb.rpc("wa_admin_server_command");
-  if (error) return fail(error);
-  document.getElementById("cmdVal").textContent = data.command; document.getElementById("cmdBox").classList.remove("hidden");
-  toast("Command ready – tap Copy");
-}
+
+// ---------- taps ----------
+const CLICK = {
+  go: (v) => go(v), open: (v) => openChat(v), back: closeChat, tab: (v) => { chatTab = v; loadChats(); }, side: (v) => { const t = $("rep") ? $("rep").value : null; if (side === "chat" && CHAT && t != null && t !== CHAT.draft) CHAT.draft = t; side = v; drawChat(); },
+  send: (id) => { const c = CHAT && CHAT.id === id ? CHAT : QUEUE.find((x) => x.id === id); if (c) sendTo({ id, who: c.who, phone: c.phone, seen: c.last_in_at }, CHAT && CHAT.id === id ? ($("rep") ? $("rep").value.trim() : "") : c.draft); },
+  done: () => markReplied(CHAT.id, CHAT.last_in_at),
+  remind: (id) => { const x = FOLLOW.find((f) => f.conversation_id === id); if (x) sendTo({ id, who: who(x), phone: x.phone, seen: x.last_in, followup: true }, followText(x)); },
+  lost: async (id) => { const x = FOLLOW.find((f) => f.conversation_id === id); if (await ask({ title: "Mark as not interested?", text: who(x) + " will move to Lost. If they write again, the chat comes back.", ok: "Yes" })) setStatus(id, "lost"); },
+  stage: (v) => { if (v !== CHAT.status) setStatus(CHAT.id, v); }, act: (v) => ACT[v](), tell: (id) => { const t = TELL[id]; if (t.text) sendTo({ unmet: id, who: t.who, phone: t.phone }, t.text); else window.open(waLink(t.phone), "_blank"); },
+  days: (v) => loadReport(+v), edit: editSetting, sw: (k) => patchSettings({ [k]: !SETTINGS[k] }),
+  level: async (v) => { if (+v === SETTINGS.reply_level) return; if (+v === 2 && !await ask({ title: "Let the bot answer?", text: "The bot will send answers to simple questions without asking you. You can change this at any time.", ok: "Yes, turn on" })) return; patchSettings({ reply_level: +v }); },
+  unblock: async (p) => { if (!await ask({ title: "Unblock this number?", text: fmtPhone(p) + "\nThe bot will save and answer messages from this number again.", ok: "Unblock" })) return; const { error } = await sb.from("wa_ignore").delete().eq("phone", p); if (error) return fail(error); toast("Unblocked"); loadIgnore(); },
+};
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  for (const k in b.dataset) if (CLICK[k]) {
+    b.disabled = true;   // no double taps
+    try { await CLICK[k](b.dataset[k]); } catch (err) { fail(err); } finally { b.disabled = false; }
+    return;
+  }
+  if (b.id === "oldFold") { oldOpen = b.getAttribute("aria-expanded") !== "true"; const on = oldOpen; b.setAttribute("aria-expanded", on); for (let n = b.nextElementSibling; n && n.matches(".row"); n = b.nextElementSibling) n.remove(); if (on) b.insertAdjacentHTML("afterend", QUEUE.filter((c) => daysAgo(c.at) > 1).map(chatRow).join("")); }
+});
+$("connFold").onclick = () => { const on = $("connBox").classList.toggle("hidden") === false; $("connFold").setAttribute("aria-expanded", on); };
+$("chatSearch").oninput = () => { clearTimeout(chatTimer); chatTimer = setTimeout(loadChats, 350); };
+$("chatDate").onchange = () => loadChats();
+$("cmdCopy").onclick = () => copyText($("cmdVal").textContent);
+$("cmdGet").onclick = async () => {
+  if (!await ask({ title: "Create a new server command?", text: "The old command will stop working. Run the new one once on your server.", ok: "Create" })) return;
+  const { data, error } = await sb.rpc("wa_admin_server_command"); if (error) return fail(error);
+  $("cmdVal").textContent = data.command; $("cmdBox").classList.remove("hidden"); toast("Command ready. Tap Copy.");
+};
+$("tgReset").onclick = async () => {
+  if (!await ask({ title: "Use a different Telegram account?", text: "Alerts to the present account will stop. Then tap Start in the new account.", ok: "Disconnect", bad: true })) return;
+  const { error } = await sb.from("wa_settings").update({ telegram_chat_id: null, telegram_name: null }).eq("id", 1); if (error) return fail(error); loadSettings();
+};
+$("keysSave").onclick = saveKeys;
+$("keysRetry").onclick = async () => { const { error } = await sb.rpc("wa_admin_reconnect"); if (error) return fail(error); toast("Connecting again…"); window._connTries = 0; setTimeout(refreshConnect, 2500); };
+$("ignAdd").onclick = () => blockNumber();
+$("signOut").onclick = logout;
 
 boot();
 </script>
