@@ -240,18 +240,24 @@ Deno.serve(async (req) => {
         }
         return txt;
       };
-      const check = async (host: string, path: string) => {
-        const out: any = { host, steps: [] };
+      const check = async (host: string, path: string, direct = false) => {
+        const out: any = { host, direct, steps: [] };
         let conn: any = null;
         let t0 = Date.now();
         const add = (step: string, ok: boolean, info: string) => { out.steps.push({ step, ok, ms: Date.now() - t0, info: clip(info, 200) }); t0 = Date.now(); };
         try {
-          conn = await within(Deno.connect({ hostname: pu.hostname, port: Number(pu.port || 80) }), 15000, "our server");
-          await conn.write(enc.encode(`CONNECT ${host}:443 HTTP/1.1\r\nHost: ${host}:443\r\n${auth}\r\n`));
-          const head = await readHead(conn, 60000, "tunnel to " + host);
-          const line = head.split("\r\n")[0] || "(empty reply)";
-          if (!/^HTTP\/1\.[01] 200/.test(line)) { add("tunnel", false, "our server said: " + line); return out; }
-          add("tunnel", true, "TCP connection to " + host + ":443 opened");
+          if (direct) {
+            // Straight from Supabase (not through our server): shows whether the host answers anyone at all.
+            conn = await within(Deno.connect({ hostname: host, port: 443 }), 30000, "direct connect to " + host);
+            add("tunnel", true, "TCP connection to " + host + ":443 opened (direct, " + String(conn.remoteAddr?.hostname || "") + ")");
+          } else {
+            conn = await within(Deno.connect({ hostname: pu.hostname, port: Number(pu.port || 80) }), 15000, "our server");
+            await conn.write(enc.encode(`CONNECT ${host}:443 HTTP/1.1\r\nHost: ${host}:443\r\n${auth}\r\n`));
+            const head = await readHead(conn, 60000, "tunnel to " + host);
+            const line = head.split("\r\n")[0] || "(empty reply)";
+            if (!/^HTTP\/1\.[01] 200/.test(line)) { add("tunnel", false, "our server said: " + line); return out; }
+            add("tunnel", true, "TCP connection to " + host + ":443 opened");
+          }
           // @ts-ignore Deno API
           conn = await within(Deno.startTls(conn, { hostname: host }), 60000, "secure handshake with " + host);
           add("tls", true, "secure (TLS) handshake done");
@@ -265,13 +271,20 @@ Deno.serve(async (req) => {
       };
       let serverIp = "";
       try { const r = await pfetch("https://api.ipify.org?format=json", {}, 12000); serverIp = (await r.json()).ip; } catch (e: any) { serverIp = "error: " + clip(e?.message, 80); }
+      // Public DNS answer for the Live host (IPv4 and IPv6), as Supabase sees it.
+      const dns: any = {};
+      for (const t of ["A", "AAAA"] as const) {
+        // @ts-ignore Deno API
+        try { dns[t] = await within(Deno.resolveDns("app.indiapost.gov.in", t), 10000, "DNS " + t); } catch (e: any) { dns[t] = "none (" + clip(e?.message, 60) + ")"; }
+      }
       const results = await Promise.all([
         check("app.indiapost.gov.in", "/beextcustomer/v1/access/login"),
+        check("app.indiapost.gov.in", "/beextcustomer/v1/access/login", true),
         check("test.cept.gov.in", "/beextcustomer/v1/access/login"),
         check("www.indiapost.gov.in", "/"),
       ]);
-      console.log("diag " + JSON.stringify({ serverIp, results }).slice(0, 4000));
-      return json({ ok: true, server_ip: serverIp, at: new Date().toISOString(), results });
+      console.log("diag " + JSON.stringify({ serverIp, dns, results }).slice(0, 4000));
+      return json({ ok: true, server_ip: serverIp, dns, at: new Date().toISOString(), results });
     }
 
     // ---------- Sandbox self-test: runs every API once with a made-up parcel, touches no real order ----------
