@@ -535,10 +535,10 @@ Deno.serve(async (req) => {
       }
       const codes = list.map((o) => String(o.tracking_id || "").toUpperCase()).filter((c) => /^[A-Z]{2}\d{9}IN$/.test(c));
       if (!codes.length) return json({ ok: true, updated: 0, delivered: 0 });
-      // India Post integration document allows up to 500 article numbers per tracking request.
+      // Developer Portal: bulk tracking takes up to 50 article numbers per request.
       const all: any[] = [];
-      for (let i = 0; i < codes.length; i += 500) {
-        const r = await apiJson("/v1/tracking/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bulk: codes.slice(i, i + 500) }) });
+      for (let i = 0; i < codes.length; i += 50) {
+        const r = await apiJson("/v1/tracking/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bulk: codes.slice(i, i + 50) }) });
         if (!r.ok || !Array.isArray(r.j?.data)) return json({ ok: false, error: "Tracking failed: " + clip(r.j?.message || r.text, 160) });
         all.push(...r.j.data);
       }
