@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=27" />
+  <link rel="stylesheet" href="admin.css?v=28" />
   <script src="vendor/supabase-2.120.0.js"></script>
   <script src="nav.js?v=1"></script>
   <script src="desk.js?v=1"></script>
@@ -2788,6 +2788,8 @@ var qrcode = function() {
           <div id="ipTestOut" class="hidden rounded-xl p-3 text-xs font-bold"></div>
           <button type="button" id="ipSelfBtn" onclick="ipSelfTest()" class="w-full bg-indigo-50 border border-indigo-200 text-indigo-900 font-extrabold py-3 rounded-xl text-sm">🧪 Run India Post test (Test mode only, no real order)</button>
           <div id="ipSelfOut" class="hidden rounded-xl p-3 text-xs bg-slate-50 space-y-1"></div>
+          <button type="button" id="ipDiagBtn" onclick="ipDiag()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 font-extrabold py-3 rounded-xl text-sm">🔍 Check connection step by step</button>
+          <div id="ipDiagOut" class="hidden rounded-xl p-3 text-xs bg-slate-50 space-y-1"></div>
           <div class="flex gap-2">
             <button type="button" onclick="downloadCeptCsv()" class="flex-1 bg-slate-100 font-bold py-2 rounded-xl">⬇️ Bulk file (CSV)</button>
             <button type="button" onclick="downloadCeptJson()" class="flex-1 bg-slate-100 font-bold py-2 rounded-xl">⬇️ Bulk file (JSON)</button>
@@ -4984,6 +4986,22 @@ var qrcode = function() {
       }).join("") : `<p class="font-bold">⚠️ ${escHtml((r && r.error) || "No answer")}</p>`) +
         (r && r.barcode ? `<p class="text-slate-500">Test barcode: ${escHtml(r.barcode)}</p>` : "") +
         `<p class="text-slate-500">The full India Post replies are saved on the server for the report to India Post.</p>`;
+    }
+
+    async function ipDiag() {
+      const btn = document.getElementById("ipDiagBtn"), out = document.getElementById("ipDiagOut");
+      btn.disabled = true; btn.textContent = "⏳ Checking… (up to 2 minutes)";
+      out.classList.remove("hidden"); out.innerHTML = "";
+      const r = await ipCall({ action: "diag" });
+      btn.disabled = false; btn.textContent = "🔍 Check connection step by step";
+      if (!r || !r.ok) { out.innerHTML = `<p class="font-bold">⚠️ ${escHtml((r && r.error) || "No answer")}</p>`; return; }
+      const names = { tunnel: "Reach India Post", tls: "Secure handshake", http: "India Post web reply" };
+      const label = { "app.indiapost.gov.in": "LIVE server", "test.cept.gov.in": "TEST server", "www.indiapost.gov.in": "India Post website" };
+      out.innerHTML = `<p class="text-slate-500">Server IP: ${escHtml(r.server_ip)} • ${escHtml(new Date(r.at).toLocaleTimeString())}</p>` + r.results.map(function(h) {
+        return `<p class="font-extrabold pt-1">${escHtml(label[h.host] || h.host)}</p>` + h.steps.map(function(x) {
+          return `<p>${x.ok ? "✅" : "❌"} ${escHtml(names[x.step] || x.step)} <span class="text-slate-500">(${(x.ms / 1000).toFixed(1)} s) ${escHtml(x.info)}</span></p>`;
+        }).join("");
+      }).join("") + `<p class="text-slate-500 pt-1">Send a screenshot of this to Claude.</p>`;
     }
 
     // ----- Do not lose what is typed but not saved yet, when a new order refreshes the admin -----
