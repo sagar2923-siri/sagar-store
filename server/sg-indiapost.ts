@@ -205,13 +205,73 @@ Deno.serve(async (req) => {
         out.message = "Connected to India Post";
       } catch (e: any) {
         out.step = "indiapost";
-        out.message = /reset|refused|timed out|abort|tls|handshake|connect/i.test(String(e?.message))
-          ? "India Post has not opened the door for your server IP yet (IP approval pending)."
-          : String(e?.message || e);
+        const em = String(e?.message || e);
+        out.message = /abort|timed out/i.test(em)
+          ? "India Post did not answer within 25 seconds. Press \"Check connection step by step\" to see where it stops."
+          : /reset|refused|tls|handshake|connect/i.test(em)
+          ? "India Post closed the connection from your server IP (IP not opened yet?)."
+          : em;
         out.detail = clip(String(e?.message || e) + (e?.cause ? " | " + String(e.cause?.message || e.cause) : ""), 300);
         console.log("status login error:", out.detail);
       }
       return json(out);
+    }
+
+    // ---------- Step-by-step connection check (no login password sent, no order touched) ----------
+    // For each India Post host: 1) our server opens a tunnel, 2) India Post answers the secure (TLS) handshake,
+    // 3) India Post's web server replies to a plain request. Shows where it stops and how long each step took.
+    if (action === "diag") {
+      if (!proxyUrl) return json({ ok: false, error: "Server line (PROXY) not saved." });
+      const pu = new URL(String(proxyUrl).trim().replace(/^PROXY=/i, ""));
+      const auth = pu.username ? "Proxy-Authorization: Basic " + btoa(decodeURIComponent(pu.username) + ":" + decodeURIComponent(pu.password)) + "\r\n" : "";
+      const enc = new TextEncoder(), dec = new TextDecoder();
+      const within = <T>(p: Promise<T>, ms: number, what: string) => new Promise<T>((res, rej) => {
+        const t = setTimeout(() => rej(new Error(what + ": no answer in " + Math.round(ms / 1000) + " s")), ms);
+        p.then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); });
+      });
+      const readHead = async (c: any, ms: number, what: string) => {
+        let txt = "";
+        const buf = new Uint8Array(4096);
+        const end = Date.now() + ms;
+        while (!txt.includes("\r\n\r\n") && txt.length < 8000) {
+          const n = await within(c.read(buf), Math.max(1, end - Date.now()), what);
+          if (n === null) break;
+          txt += dec.decode(buf.subarray(0, n));
+        }
+        return txt;
+      };
+      const check = async (host: string, path: string) => {
+        const out: any = { host, steps: [] };
+        let conn: any = null;
+        let t0 = Date.now();
+        const add = (step: string, ok: boolean, info: string) => { out.steps.push({ step, ok, ms: Date.now() - t0, info: clip(info, 200) }); t0 = Date.now(); };
+        try {
+          conn = await within(Deno.connect({ hostname: pu.hostname, port: Number(pu.port || 80) }), 15000, "our server");
+          await conn.write(enc.encode(`CONNECT ${host}:443 HTTP/1.1\r\nHost: ${host}:443\r\n${auth}\r\n`));
+          const head = await readHead(conn, 60000, "tunnel to " + host);
+          const line = head.split("\r\n")[0] || "(empty reply)";
+          if (!/^HTTP\/1\.[01] 200/.test(line)) { add("tunnel", false, "our server said: " + line); return out; }
+          add("tunnel", true, "TCP connection to " + host + ":443 opened");
+          // @ts-ignore Deno API
+          conn = await within(Deno.startTls(conn, { hostname: host }), 60000, "secure handshake with " + host);
+          add("tls", true, "secure (TLS) handshake done");
+          await conn.write(enc.encode(`GET ${path} HTTP/1.1\r\nHost: ${host}\r\nUser-Agent: SagarGarments-check\r\nAccept: */*\r\nConnection: close\r\n\r\n`));
+          const resp = await readHead(conn, 60000, "web reply from " + host);
+          add("http", !!resp, (resp.split("\r\n")[0] || "(no reply)"));
+        } catch (e: any) {
+          add(out.steps.length === 0 ? "tunnel" : out.steps.length === 1 ? "tls" : "http", false, String(e?.message || e));
+        } finally { try { conn && conn.close(); } catch { /* ignore */ } }
+        return out;
+      };
+      let serverIp = "";
+      try { const r = await pfetch("https://api.ipify.org?format=json", {}, 12000); serverIp = (await r.json()).ip; } catch (e: any) { serverIp = "error: " + clip(e?.message, 80); }
+      const results = await Promise.all([
+        check("app.indiapost.gov.in", "/beextcustomer/v1/access/login"),
+        check("test.cept.gov.in", "/beextcustomer/v1/access/login"),
+        check("www.indiapost.gov.in", "/"),
+      ]);
+      console.log("diag " + JSON.stringify({ serverIp, results }).slice(0, 4000));
+      return json({ ok: true, server_ip: serverIp, at: new Date().toISOString(), results });
     }
 
     // ---------- Sandbox self-test: runs every API once with a made-up parcel, touches no real order ----------
@@ -535,10 +595,10 @@ Deno.serve(async (req) => {
       }
       const codes = list.map((o) => String(o.tracking_id || "").toUpperCase()).filter((c) => /^[A-Z]{2}\d{9}IN$/.test(c));
       if (!codes.length) return json({ ok: true, updated: 0, delivered: 0 });
-      // India Post integration document allows up to 500 article numbers per tracking request.
+      // Developer Portal: bulk tracking takes up to 50 article numbers per request.
       const all: any[] = [];
-      for (let i = 0; i < codes.length; i += 500) {
-        const r = await apiJson("/v1/tracking/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bulk: codes.slice(i, i + 500) }) });
+      for (let i = 0; i < codes.length; i += 50) {
+        const r = await apiJson("/v1/tracking/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bulk: codes.slice(i, i + 50) }) });
         if (!r.ok || !Array.isArray(r.j?.data)) return json({ ok: false, error: "Tracking failed: " + clip(r.j?.message || r.text, 160) });
         all.push(...r.j.data);
       }
