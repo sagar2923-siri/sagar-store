@@ -89,6 +89,18 @@ def page(p, vs, img_url):
     bits.append("Cash on Delivery • Delivery across India")
     desc = " • ".join(bits)
     title = name + " – ₹" + price
+    in_stock = any(num(r.get("stock")) > 0 for r in vs) if vs else num(p.get("stock")) > 0
+    avail = "in stock" if in_stock else "out of stock"
+    brand = re.sub(r"\s+", " ", str(p.get("brand") or "Sagar Garments")).strip()
+    # Product facts for Meta (Instagram/Facebook) and Google, in their standard format.
+    ld = json.dumps({
+        "@context": "https://schema.org", "@type": "Product", "name": name, "sku": pid,
+        "image": [img_url], "description": desc, "brand": {"@type": "Brand", "name": brand},
+        "offers": {"@type": "Offer", "url": SITE + "/p/" + pid, "priceCurrency": "INR", "price": price,
+                   "availability": "https://schema.org/" + ("InStock" if in_stock else "OutOfStock"),
+                   "itemCondition": "https://schema.org/NewCondition",
+                   "seller": {"@type": "Organization", "name": "Sagar Garments & Footwear"}},
+    }, ensure_ascii=False).replace("</", "<\\/")
     store_url = SITE + "/?p=" + pid
     share_url = SITE + "/p/" + pid
     e = html.escape
@@ -111,6 +123,11 @@ def page(p, vs, img_url):
 <meta property="og:image:alt" content="{e(name)}">
 <meta property="product:price:amount" content="{e(price)}">
 <meta property="product:price:currency" content="INR">
+<meta property="product:availability" content="{avail}">
+<meta property="product:condition" content="new">
+<meta property="product:brand" content="{e(brand)}">
+<meta property="product:retailer_item_id" content="{e(pid)}">
+<script type="application/ld+json">{ld}</script>
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="refresh" content="0; url=/?p={e(pid)}">
 <script>
