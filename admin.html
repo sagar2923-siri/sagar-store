@@ -11,11 +11,11 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=28" />
+  <link rel="stylesheet" href="admin.css?v=29" />
   <script src="vendor/supabase-2.120.0.js"></script>
   <script src="nav.js?v=1"></script>
   <script src="desk.js?v=1"></script>
-  <link rel="stylesheet" href="desk.css?v=1" media="(min-width: 1024px)" />
+  <link rel="stylesheet" href="desk.css?v=2" media="(min-width: 1024px)" />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body.staff .owner-only { display: none !important; }
@@ -2654,6 +2654,7 @@ var qrcode = function() {
         <button type="button" onclick="goTab('indiapost')" class="owner-only w-full flex items-center gap-3 p-4 text-left bg-orange-50/60"><span class="text-xl">📮</span><span class="flex-1"><b class="block text-sm">India Post</b><span class="text-[11px] text-slate-500">Book parcel • print label • track</span></span><span>›</span></button>
         <button type="button" onclick="openWhatsApp()" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">💬</span><span class="flex-1"><b class="block text-sm">WhatsApp Leads</b><span class="text-[11px] text-slate-500">Follow-ups, AI drafts, restock list, weekly report</span></span><span>›</span></button>
         <button type="button" onclick="goTab('returns')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🔁</span><span class="flex-1"><b class="block text-sm">Returns & Exchanges <span id="retCount" class="text-rose-600"></span></b><span class="text-[11px] text-slate-500">Approve, receive parcel, refund or send new size</span></span><span>›</span></button>
+        <button type="button" onclick="goTab('undelivered')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">⚠️</span><span class="flex-1"><b class="block text-sm">Undelivered parcels <span id="undCount" class="text-rose-600"></span></b><span class="text-[11px] text-slate-500">Not delivered or came back • call or WhatsApp the customer</span></span><span>›</span></button>
         <button type="button" onclick="goTab('leftpay')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🕒</span><span class="flex-1"><b class="block text-sm">Left without paying <span id="leftPayCount" class="text-slate-400"></span></b><span class="text-[11px] text-slate-500">Customers who chose Pay Online but did not pay</span></span><span class="text-slate-300">›</span></button>
         <button type="button" onclick="goTab('alerts')" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🔔</span><span class="flex-1"><b class="block text-sm">Order Alerts</b><span class="text-[11px] text-slate-500">Ringtone + phone notification for new orders</span></span><span>›</span></button>
         <button type="button" onclick="goTab('profile')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">⚙️</span><span class="flex-1"><b class="block text-sm">Store Settings</b><span class="text-[11px] text-slate-500">COD fee, coupon, UPI, India Post, password</span></span><span>›</span></button>
@@ -2672,6 +2673,13 @@ var qrcode = function() {
       <button type="button" onclick="rnOpen()" class="w-full bg-white border border-slate-300 text-[#1b1f4b] font-extrabold py-2.5 rounded-xl text-xs">＋ Add request for a customer</button>
       <input id="retFindBox" type="search" aria-label="Find a return" placeholder="Search name, mobile or order" oninput="retQ=this.value;renderReturns()" class="hidden w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
       <div id="retList" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB: UNDELIVERED PARCELS -->
+    <section id="tabUndelivered" class="hidden p-4 space-y-3">
+      <button type="button" onclick="goBack('more')" class="text-xs font-bold text-[#1b1f4b] bg-white border border-slate-200 rounded-xl px-3 py-2">‹ Back</button>
+      <h2 class="text-base font-extrabold text-[#1b1f4b]">⚠️ Undelivered parcels</h2>
+      <div id="undList" class="space-y-3"></div>
     </section>
 
     <!-- TAB: LEFT WITHOUT PAYING -->
@@ -3530,6 +3538,14 @@ var qrcode = function() {
         <button type="button" onclick="closeAddress()" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
       </div>
     </div>
+    <div id="undSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
+      <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <p class="text-base font-extrabold text-[#1b1f4b]">⚠️ Why was it not delivered? <span id="undId" class="font-mono text-sm"></span></p>
+        <div id="undReasons" class="space-y-2 text-sm font-bold"></div>
+        <button type="button" id="undSave" onclick="saveUndelivered()" class="w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-xl text-sm">Save</button>
+        <button type="button" onclick="document.getElementById('undSheet').classList.add('hidden')" class="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-sm">Back</button>
+      </div>
+    </div>
     <div id="cameBackSheet" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
       <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
         <p class="text-base font-extrabold text-[#1b1f4b]">📦 Parcel came back <span id="cbId" class="font-mono text-sm"></span></p>
@@ -4167,7 +4183,7 @@ var qrcode = function() {
       { id: "singleEditModal", close: function() { closeSingleEditModal(); } },
       { id: "retBig", close: hideBox("retBig") }, { id: "acceptSheet", close: hideBox("acceptSheet") },
       { id: "rejectSheet", close: hideBox("rejectSheet") }, { id: "retRejSheet", close: hideBox("retRejSheet") }, { id: "rnSheet", close: function() { rnClose(); } },
-      { id: "selfShipSheet", close: hideBox("selfShipSheet") }, { id: "courierSheet", close: hideBox("courierSheet") },
+      { id: "undSheet", close: hideBox("undSheet") }, { id: "selfShipSheet", close: hideBox("selfShipSheet") }, { id: "courierSheet", close: hideBox("courierSheet") },
       { id: "addrSheet", close: function() { closeAddress(); } }, { id: "createSheet", close: hideBox("createSheet") }, { id: "askSheet", close: function() { askBack(); } }
     ].concat(isDesk() ? [{ id: "cameBackSheet", close: hideBox("cameBackSheet") }, { id: "keysSheet", close: hideBox("keysSheet") }] : []); // laptop only
     const nav = sgNav({
@@ -4183,10 +4199,10 @@ var qrcode = function() {
     function goBack(fallback) { nav.back(function() { goTab(fallback); }); }
 
     function goTab(t) {
-      if (isStaff() && ["home", "customers", "design", "website", "reports", "profile", "accounts", "staff", "indiapost", "leftpay", "returns"].indexOf(t) !== -1) t = staffHomeTab();
+      if (isStaff() && ["home", "customers", "design", "website", "reports", "profile", "accounts", "staff", "indiapost", "leftpay", "returns", "undelivered"].indexOf(t) !== -1) t = staffHomeTab();
       if (isStaff() && t === "orders" && myRole.orders === "off") t = staffHomeTab();
       if (isStaff() && t === "catalog" && myRole.products === "off") t = staffHomeTab();
-      ["home", "orders", "catalog", "customers", "more", "website", "reports", "design", "profile", "accounts", "staff", "alerts", "indiapost", "leftpay", "returns"].forEach(function(x) {
+      ["home", "orders", "catalog", "customers", "more", "website", "reports", "design", "profile", "accounts", "staff", "alerts", "indiapost", "leftpay", "returns", "undelivered"].forEach(function(x) {
         const sec = document.getElementById("tab" + x.charAt(0).toUpperCase() + x.slice(1));
         if (sec) sec.classList.toggle("hidden", x !== t);
       });
@@ -4194,7 +4210,7 @@ var qrcode = function() {
       if (t === "orders" && curTab !== "orders") { const q = document.getElementById("ordSearch"); if (q.value || orderDay !== "all") { q.value = ""; orderDay = "all"; renderOrders(); } }
       if (curTab === "design" && t !== "design" && designDirty()) askSaveDesign(designPart);
       curTab = t; nav.changed();
-      const navKey = (t === "design" || t === "website") ? "website" : (["profile", "accounts", "staff", "alerts", "indiapost", "reports", "customers", "leftpay", "returns"].indexOf(t) !== -1 ? "more" : t);
+      const navKey = (t === "design" || t === "website") ? "website" : (["profile", "accounts", "staff", "alerts", "indiapost", "reports", "customers", "leftpay", "returns", "undelivered"].indexOf(t) !== -1 ? "more" : t);
       ["home", "orders", "catalog", "website", "more"].forEach(function(x) {
         const btn = document.getElementById("b" + x.charAt(0).toUpperCase() + x.slice(1));
         if (btn) btn.className = "relative flex-1 flex flex-col items-center py-1 " + (x === navKey ? "text-[#ff5722]" : "text-slate-500");
@@ -4209,6 +4225,7 @@ var qrcode = function() {
       if (t === "staff") loadStaff();
       if (t === "alerts") loadAlerts();
       if (t === "returns") { renderReturns(); loadReturns(); }
+      if (t === "undelivered") renderUndelivered();
       if (t === "indiapost") { renderIndiaPost(); ipCheckConn(false); ipLoadSecretState(); }
       window.scrollTo({ top: 0 });
     }
@@ -5153,6 +5170,7 @@ var qrcode = function() {
       renderHomeCmsEditors();
       renderCustomers();
       renderIndiaPost();
+      renderUndelivered();
       refreshAiKeyStatus();
       refreshRzpStatus();
     }
@@ -7062,7 +7080,8 @@ var qrcode = function() {
       const todo = [
         { n: needPayCheck.length, icon: "💰", title: "Check UPI payments", hint: "Check your bank app, then tap \"Payment received\"", filter: "Pending Payment", color: "amber" },
         { n: refundTodo.length, icon: "↩", title: "Money to return", hint: "Refund failed or paid by UPI. Open and finish it", filter: "Closed", color: "rose" },
-        { n: returnsList.filter(retIsTodo).length, icon: "🔁", title: "Returns & Exchanges", hint: "Approve, check the parcel or send money", tab: "returns", color: "rose" }
+        { n: returnsList.filter(retIsTodo).length, icon: "🔁", title: "Returns & Exchanges", hint: "Approve, check the parcel or send money", tab: "returns", color: "rose" },
+        { n: orders.filter(undNeedsYou).length, icon: "⚠️", title: "Undelivered parcels", hint: "Call or WhatsApp the customer before it comes back", tab: "undelivered", color: "rose" }
       ];
       const COLORS = { amber: "bg-amber-50 border-amber-200 text-amber-900", rose: "bg-rose-50 border-rose-200 text-rose-900" };
       const anyTodo = todo.some(function(t) { return t.n > 0; });
@@ -7167,6 +7186,7 @@ var qrcode = function() {
       if (matchesFilter(o, "Confirmed")) info = o.accepted_at ? { kn: "📦 Accepted • Pack it", cls: "bg-emerald-100 text-emerald-800" } : { kn: "🆕 New • Accept it", cls: "bg-sky-100 text-sky-800" };
       if (o.status === "Shipped" && o.delivery_mode === "self") info = { kn: "🛵 Out for delivery", cls: "bg-indigo-100 text-indigo-800" };
       if (o.status === "Shipped" && o.delivery_mode === "courier") info = { kn: "🚚 Shipped • " + (o.delivery_name || "Courier"), cls: "bg-indigo-100 text-indigo-800" };
+      if (o.status === "Shipped" && undProblem(o)) info = { kn: undProblem(o).back ? "⚠️ Coming back" : "⚠️ Not delivered", cls: "bg-rose-100 text-rose-700" };
       if (o.cancelled_by === "came_back") info = { kn: "📦 Parcel came back", cls: "bg-amber-100 text-amber-800" };
       return `<span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full ${info.cls}">${escHtml(info.kn)}</span>`;
     }
@@ -7792,6 +7812,138 @@ var qrcode = function() {
       await refreshAll();
     }
 
+    // ================= UNDELIVERED PARCELS =================
+    // The problem comes from India Post news (ip_events, newest first) or from the owner (ndr, for parcels sent by hand).
+    const UND_REASONS = ["Customer not at home", "Phone not answering", "Address is wrong", "COD money not ready", "Customer refused", "Other problem"];
+    const UND_LATE_DAYS = 7;   // sent this long ago and no news: check it
+    const UND_AGAIN_DAYS = 3;  // contacted this long ago and still not delivered: contact again
+    function undDays(d) { return d ? Math.floor((Date.now() - new Date(d).getTime()) / 86400000) : 0; }
+    function undSent(o) { return !isClosed(o) && o.status !== "Delivered" && (o.status === "Shipped" || !!o.ip_booked_at); }
+    // The owner's note belongs to this sending only, not to an earlier one that was undone
+    function undNote(o) { const n = o.ndr; return n && n.at && (!o.shipped_at || new Date(n.at) >= new Date(o.shipped_at)) ? n : null; }
+    // null = no problem; else { reason, back (coming back to the shop), fails, byHand }
+    function undProblem(o) {
+      if (!undSent(o)) return null;
+      const note = undNote(o), hand = !!(note && note.reason);
+      let back = false, fails = 0, reason = "", tryingAgain = false;
+      (Array.isArray(o.ip_events) ? o.ip_events : []).forEach(function(e) {
+        const code = String(e.code || ""), t = String(e.event || "");
+        if (code === "ITEM_RETURN" || /\breturn|\brto\b/i.test(t)) { back = true; reason = reason || e.reason || ""; }
+        else if (code === "ITEM_NONDELIVER" || e.reason || /non-?\s?deliver|not deliver|un-?deliver|attempt/i.test(t)) { fails++; reason = reason || e.reason || ""; }
+        else if (!fails && /out for delivery/i.test(t)) tryingAgain = true; // newer than the last failed try
+      });
+      if (!back && !hand && (!fails || tryingAgain)) return null;
+      return { back: back, fails: fails + (back ? 1 : 0) + (hand ? 1 : 0), reason: reason || (hand ? note.reason : ""), byHand: hand && !back && (!fails || tryingAgain) };
+    }
+    function undContacted(o, p) {
+      const n = undNote(o);
+      return !!(n && n.contacted_at && (n.fails || 0) >= p.fails && undDays(n.contacted_at) < UND_AGAIN_DAYS);
+    }
+    function undLate(o) {
+      if (!undSent(o) || undProblem(o)) return false;
+      const news = [o.shipped_at || o.ip_booked_at, o.ip_last_event_at].filter(Boolean).map(function(d) { return new Date(d).getTime(); });
+      return news.length > 0 && undDays(Math.max.apply(null, news)) >= UND_LATE_DAYS;
+    }
+    function undNeedsYou(o) { const p = undProblem(o); return p ? !undContacted(o, p) : undLate(o); }
+
+    function undTrackBtn(o, cls) {
+      if (o.delivery_mode === "self") return "";
+      if (o.delivery_mode === "courier") return /^https?:/i.test(o.tracking_link || "") ? `<a href="${escHtml(o.tracking_link)}" target="_blank" rel="noopener" class="${cls}"><span class="text-base">🔍</span>Track</a>` : "";
+      return o.tracking_id ? `<button type="button" onclick="ipTrackOne('${escHtml(o.id)}')" class="${cls}"><span class="text-base">🔍</span>Track</button>` : "";
+    }
+    function undCard(o) {
+      const id = escHtml(o.id), p = undProblem(o), n = undNote(o), done = p && undContacted(o, p);
+      const how = o.delivery_mode === "self" ? "Own delivery" : (o.delivery_mode === "courier" ? (o.delivery_name || "Courier") : "India Post");
+      const sent = o.shipped_at || o.ip_booked_at;
+      const small = "flex-1 flex flex-col items-center gap-0.5 py-2 rounded-xl bg-slate-50 active:bg-slate-100 text-[10px] font-bold text-slate-700";
+      const line = "border font-extrabold py-2 rounded-xl text-xs bg-white ";
+      return `<div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm space-y-2.5 text-xs">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0"><p class="font-extrabold text-sm text-[#1b1f4b] truncate">${escHtml(o.customer_name || "-")}</p>
+            <p class="text-[11px] text-slate-500 truncate">${escHtml(o.city || "")} ${escHtml(o.pincode || "")} • ${id}</p></div>
+          <span class="flex-shrink-0 ${o.payment_method === "COD" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"} font-extrabold px-2 py-0.5 rounded-full text-[10px]">${o.payment_method === "COD" ? "COD " + rupees(o.total_amount) : "Paid"}</span>
+        </div>
+        ${p ? `<p class="font-extrabold text-rose-700">${p.back ? "↩ Coming back to shop" : "⚠️ Not delivered"}${p.reason ? " • " + escHtml(p.reason) : ""}</p>` : `<p class="font-extrabold text-amber-900">⏳ No news for ${UND_LATE_DAYS}+ days. Track it, or ask the customer.</p>`}
+        <p class="text-[11px] text-slate-500">${escHtml(how)}${o.tracking_id ? ` • <span class="font-mono">${escHtml(o.tracking_id)}</span>` : ""}${sent ? " • Sent " + fmtDate(sent) : ""}</p>
+        <div class="flex gap-1.5">
+          <a href="tel:${escHtml(o.phone)}" class="${small}"><span class="text-base">📞</span>Call</a>
+          <button type="button" onclick="sendWaUndelivered('${id}')" class="${small}"><span class="text-base">💬</span>WhatsApp</button>
+          ${undTrackBtn(o, small)}
+        </div>
+        ${p ? (done ? `<p class="text-[11px] font-bold text-emerald-800">✓ Contacted ${fmtDate(n.contacted_at)} • <button type="button" onclick="undSetContacted('${id}', false)" class="text-slate-500 underline">Undo</button></p>`
+          : `<button type="button" onclick="undSetContacted('${id}', true)" class="w-full bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-sm">✓ Contacted${n && n.contacted_at ? " again" : ""}</button>`) : ""}
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="markDelivered('${id}')" class="${line}border-slate-300 text-slate-800">✅ Delivered</button>
+          ${p ? (o.status === "Shipped" ? `<button type="button" onclick="openCameBack('${id}')" class="${line}border-amber-400 text-amber-900">📦 Came back to shop</button>` : "") : `<button type="button" onclick="openUndelivered('${id}')" class="${line}border-rose-300 text-rose-700">⚠️ Not delivered</button>`}
+        </div>
+        ${p && p.byHand ? `<button type="button" onclick="clearUndelivered('${id}')" class="text-[11px] font-bold text-slate-500 underline">↩ Marked by mistake? Remove from this list</button>` : ""}
+      </div>`;
+    }
+    function renderUndelivered() {
+      const box = document.getElementById("undList"); if (!box) return;
+      const bad = orders.filter(undProblem), todo = bad.filter(undNeedsYou), wait = bad.filter(function(o) { return !undNeedsYou(o); });
+      const late = orders.filter(undLate);
+      const back = orders.filter(function(o) { return o.cancelled_by === "came_back" && undDays(o.cancelled_at) < 90; });
+      const cnt = document.getElementById("undCount");
+      if (cnt) cnt.textContent = todo.length + late.length ? "(" + (todo.length + late.length) + ")" : "";
+      const cod = bad.filter(function(o) { return o.payment_method === "COD"; }).reduce(function(a, o) { return a + Number(o.total_amount || 0); }, 0);
+      const part = function(title, list) { return list.length ? `<h3 class="text-xs font-extrabold text-slate-500 pt-1">${title} (${list.length})</h3>` + list.map(undCard).join("") : ""; };
+      box.innerHTML = (cod ? `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs font-bold text-amber-900">💵 COD money stuck in these parcels: <span class="text-sm font-extrabold">${rupees(cod)}</span></div>` : "") +
+        (bad.length || late.length ? "" : `<div class="bg-white rounded-2xl border border-slate-100 p-6 text-center text-sm text-slate-500 font-bold">${dataLoaded ? "🎉 No undelivered parcels" : "Orders are not loaded yet."}</div>`) +
+        part("Contact the customer", todo) + part("Check these", late) + part("Contacted, waiting", wait) +
+        (back.length ? `<details class="bg-white rounded-2xl border border-slate-100 shadow-sm"><summary class="p-3.5 text-xs font-extrabold text-[#1b1f4b] cursor-pointer">📦 Came back in the last 90 days (${back.length})</summary>
+          <div class="px-3.5 pb-3.5 divide-y divide-slate-100 text-xs">${back.map(function(o) {
+            return `<div class="flex justify-between gap-2 py-2"><div class="min-w-0"><p class="font-bold truncate">${escHtml(o.customer_name || "-")}</p><p class="text-[11px] text-slate-500">${escHtml(o.id)} • ${fmtDate(o.cancelled_at)}${o.ndr && o.ndr.reason ? " • " + escHtml(o.ndr.reason) : ""}</p></div>
+              <p class="font-extrabold flex-shrink-0">${o.payment_method === "COD" ? "COD " : "Paid "}${rupees(o.total_amount)}</p></div>`;
+          }).join("")}</div></details>` : "");
+    }
+
+    let undSel = "";
+    function openUndelivered(id) {
+      undSel = id;
+      document.getElementById("undId").textContent = id;
+      document.getElementById("undReasons").innerHTML = UND_REASONS.map(function(t, i) {
+        return `<label class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5"><input type="radio" name="undR" value="${escHtml(t)}" ${i === 0 ? "checked" : ""} /> ${escHtml(t)}</label>`;
+      }).join("");
+      document.getElementById("undSheet").classList.remove("hidden");
+      deskFocus("undSave");
+    }
+    // Only a parcel that is still on the way can be changed, so an old screen cannot touch a finished order.
+    async function undSaveNote(id, note) {
+      const { data, error } = await sb.from("sg_orders").update({ ndr: note }).eq("id", id).not("status", "in", "(Delivered,Cancelled,Expired)").select("id");
+      const good = !error && data && data.length;
+      if (!good) alert("❌ Could not save " + id + ". " + (error ? error.message : "This order has already changed. Please check it again."));
+      await refreshAll();
+      return !!good;
+    }
+    async function saveUndelivered() {
+      const reason = (document.querySelector("input[name=undR]:checked") || {}).value || UND_REASONS[0];
+      const btn = document.getElementById("undSave"); btn.disabled = true;
+      const good = await undSaveNote(undSel, { reason: reason, at: new Date().toISOString() });
+      btn.disabled = false;
+      document.getElementById("undSheet").classList.add("hidden");
+      if (good) { goTab("undelivered"); toastMsg("Saved. Now contact the customer."); }
+    }
+    async function undSetContacted(id, yes) {
+      const o = orders.find(function(x) { return x.id === id; }), p = o && undProblem(o);
+      if (!p) return;
+      const now = new Date().toISOString(), n = undNote(o) || { at: now };
+      await undSaveNote(id, Object.assign({}, n, { contacted_at: yes ? now : null, fails: yes ? p.fails : 0 }));
+    }
+    async function clearUndelivered(id) {
+      if (await undSaveNote(id, null)) toastMsg("Removed from this list.");
+    }
+    function sendWaUndelivered(id) {
+      const o = orders.find(function(x) { return x.id === id; }); if (!o) return;
+      const p = undProblem(o), cod = o.payment_method === "COD";
+      const msg = "Hello " + (o.customer_name || "") + ",\nThis is *Sagar Garments & Footwear* about your order *" + o.id + "*" + (o.tracking_id ? " (tracking " + o.tracking_id + ")" : "") + ".\n\n" +
+        (!p ? "Did you receive your parcel? Please reply *YES* or *NO*."
+          : p.back ? "The parcel could not be delivered and is coming back to us.\nDo you still want it? Please reply *YES* or *NO*."
+          : "The parcel could not be delivered to you. Please send us:\n1. A good day and time for delivery\n2. Your correct address and phone number" + (cod ? "\n\nPlease keep *₹" + o.total_amount + "* ready for Cash on Delivery." : "")) +
+        "\n\nThank you 🙏";
+      window.open("https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(msg), "_blank");
+    }
+
     async function toggleUpiVerified(id, val) {
       if (!sb) return;
       if (val && !(await askSheet("Payment received?\nHave you checked the money arrived in your bank / UPI app?", { ok: "Yes, money arrived" }))) return;
@@ -8013,7 +8165,10 @@ var qrcode = function() {
           next = `<div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-2">
             ${o.delivery_mode === "courier" ? `<p class="text-[11px] font-bold text-indigo-900">🚚 ${escHtml(o.delivery_name || "Courier")} • Tracking <span class="font-mono">${escHtml(o.tracking_id || "-")}</span>${/^https?:/i.test(o.tracking_link || "") ? ` • <a href="${escHtml(o.tracking_link)}" target="_blank" rel="noopener" class="underline">Track</a>` : ""}</p>` : o.delivery_mode === "self" ? `<p class="text-[11px] font-bold text-indigo-900">🛵 Out for delivery with ${escHtml(o.delivery_name || "")} • <a href="tel:${escHtml(o.delivery_phone || "")}" class="underline">${escHtml(o.delivery_phone || "")}</a></p>` : `<p class="text-[11px] font-bold text-indigo-900">On the way • Barcode <span class="font-mono">${escHtml(o.tracking_id || "-")}</span></p>`}
             ${canShip() ? `<button type="button" onclick="markDelivered('${id}')" class="w-full bg-[#1b1f4b] text-white font-extrabold py-2.5 rounded-xl text-sm">✅ Mark delivered</button>` : ""}
-            ${isOwner() ? `<button type="button" onclick="openCameBack('${id}')" class="w-full bg-white border border-amber-400 text-amber-900 font-extrabold py-2 rounded-xl text-xs">📦 Parcel came back to shop</button>` : ""}
+            ${isOwner() ? `<div class="grid grid-cols-2 gap-2">
+              ${undProblem(o) ? `<button type="button" onclick="goTab('undelivered')" class="bg-white border border-rose-300 text-rose-700 font-extrabold py-2 rounded-xl text-xs">⚠️ See problem</button>` : `<button type="button" onclick="openUndelivered('${id}')" class="bg-white border border-rose-300 text-rose-700 font-extrabold py-2 rounded-xl text-xs">⚠️ Not delivered</button>`}
+              <button type="button" onclick="openCameBack('${id}')" class="bg-white border border-amber-400 text-amber-900 font-extrabold py-2 rounded-xl text-xs">📦 Came back to shop</button>
+            </div>` : ""}
             ${isOwner() ? `<button type="button" onclick="undoStep('${id}')" class="text-[11px] font-bold text-slate-500 underline">↩ Pressed by mistake? Not sent yet</button>` : ""}
           </div>`;
         } else if (o.status === "Delivered") {
