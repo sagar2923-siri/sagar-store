@@ -67,7 +67,7 @@ body { padding-bottom: 24px; }
 #createProductCard { max-width: 680px; }
 #multiSelectPanel { max-width: 860px; }
 #tabProfile, #tabDesign, #tabMore, #tabAlerts, #tabStaff { max-width: 860px; }
-#tabReports, #tabAccounts, #tabIndiapost, #tabWebsite, #tabReturns, #tabLeftpay { max-width: 1100px; }
+#tabReports, #tabAccounts, #tabIndiapost, #tabWebsite, #tabReturns, #tabLeftpay, #tabUndelivered { max-width: 1100px; }
 #customersContainer { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
 #customersContainer > * { margin-top: 0 !important; }
 #customersContainer > :only-child { max-width: 520px; }
