@@ -4396,6 +4396,16 @@ var qrcode = function() {
     function designCfg() { const d = storeSettings && storeSettings.design_json; return (d && typeof d === "object") ? d : {}; }
     // ===== Google (SEO): texts from admin + product data for Google =====
     let seoBase = null;
+    // The return rule for Google, the same as refund.html and rxOptions: money back only when Return is On in the
+    // admin and the product is not an offer / "exchange only" one. Size exchange is explained on the linked page.
+    function returnPolicyLd(p) {
+      const c = rxCfg(), d = designCfg();
+      const offer = [].concat(d.clearance || [], d.exchange_only || []).map(String).indexOf(String(p.id)) !== -1;
+      const out = { "@type": "MerchantReturnPolicy", applicableCountry: "IN", merchantReturnLink: "https://sagargarments.in/refund.html" };
+      if (!c || !c.ret_on || offer) return Object.assign(out, { returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted" });
+      return Object.assign(out, { returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: rxDays(c.ret_days),
+        returnMethod: "https://schema.org/ReturnByMail", returnFees: "https://schema.org/ReturnFeesCustomerResponsibility" });
+    }
     function setMeta(sel, attr, val) { const el = document.querySelector(sel); if (el && val) el.setAttribute(attr, val); }
     function applySeo() {
       const s = designCfg().seo || {};
@@ -4417,7 +4427,7 @@ var qrcode = function() {
             itemCondition: "https://schema.org/NewCondition", seller: { "@id": "https://sagargarments.in/#store" },
             shippingDetails: { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "INR" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "IN" },
               deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 5, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: 3, maxValue: 10, unitCode: "DAY" } } }, // same days as shipping.html
-            hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", merchantReturnLink: "https://sagargarments.in/refund.html" } } };
+            hasMerchantReturnPolicy: returnPolicyLd(p) } };
       };
       const list = allProducts.filter(function(p) { return p.img && Number(p.price) > 0; }).slice(0, 40);
       // A product link tells Google about that one product; the home page lists them all.
