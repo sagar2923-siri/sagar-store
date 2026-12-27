@@ -978,6 +978,11 @@ begin
             d.reply_text, coalesce(nullif(p->>'wa_message_id',''), 'api-' || d.id::text), now())
     on conflict (wa_message_id) do nothing;
     update public.wa_conversations set last_out_at = now(), last_message_at = now() where id = cv.id;
+  elsif d.mode = 'auto' then
+    -- (27-12) an automatic reply that WhatsApp refused becomes a normal draft for the owner,
+    -- so the chat never ends up with no answer from anyone
+    update public.wa_drafts set status = 'pending', mode = 'draft',
+           error = left('Auto send failed: ' || coalesce(p->>'error','send failed'), 500) where id = d.id;
   else
     update public.wa_drafts set status = 'failed', error = left(coalesce(p->>'error','send failed'), 500) where id = d.id;
   end if;
