@@ -4689,8 +4689,16 @@ var qrcode = function() {
         return;
       }
       // Do not deduct inventory until India Post confirms the booking.
-      const r = await ipCall({ action: "book", order_id: o.id, service: ipSh.svc, weight: ipSh.weight, l: ipSh.l, b: ipSh.b, h: ipSh.h,
-        mode: ipSh.mode, pickup_date: ipSh.pdate, pickup_slot: ipSh.pslot });
+      const req = { action: "book", order_id: o.id, service: ipSh.svc, weight: ipSh.weight, l: ipSh.l, b: ipSh.b, h: ipSh.h,
+        mode: ipSh.mode, pickup_date: ipSh.pdate, pickup_slot: ipSh.pslot };
+      let r = await ipCall(req);
+      // India Post already has this barcode (an earlier try got no answer): the owner checks, we never book again by ourselves.
+      if (!r.ok && r.used && r.barcode) {
+        const there = await askSheet("Is this parcel already booked?\nIndia Post says barcode " + r.barcode + " is already used.\n\nOpen the India Post app or portal and look for " + r.barcode + " with the name " + o.customer_name + ".", { ok: "✅ Yes, it is there", no: "No, it is not there" });
+        if (there === true) r = await ipCall(Object.assign({ confirm_booked: r.barcode }, req));
+        else if (there === false && (await askSheet("Book with a new barcode?\nDo this only if you looked and " + r.barcode + " is NOT there. Otherwise this parcel is booked two times.", { ok: "Book with new barcode", danger: true })) === true) r = await ipCall(Object.assign({ new_barcode: r.barcode }, req));
+        else r = { ok: false, error: "Not booked again. Check barcode " + r.barcode + " in the India Post app first." };
+      }
       if (!r.ok) {
         if (btn) { btn.disabled = false; btn.textContent = "✅ Book & Print Label"; }
         return alert("❌ " + (r.error || "Booking failed"));
@@ -7828,8 +7836,9 @@ var qrcode = function() {
       const note = undNote(o), hand = !!(note && note.reason);
       let back = false, fails = 0, reason = "", tryingAgain = false;
       (Array.isArray(o.ip_events) ? o.ip_events : []).forEach(function(e) {
+        if (e.bc && e.bc !== o.tracking_id) return; // news of an earlier barcode
         const code = String(e.code || ""), t = String(e.event || "");
-        if (code === "ITEM_RETURN" || /\breturn|\brto\b/i.test(t)) { back = true; reason = reason || e.reason || ""; }
+        if (e.rts === true || code === "ITEM_RETURN" || /\breturn|\brto\b/i.test(t)) { back = true; reason = reason || e.reason || ""; }
         else if (code === "ITEM_NONDELIVER" || e.reason || /non-?\s?deliver|not deliver|un-?deliver|attempt/i.test(t)) { fails++; reason = reason || e.reason || ""; }
         else if (!fails && /out for delivery/i.test(t)) tryingAgain = true; // newer than the last failed try
       });

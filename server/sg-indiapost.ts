@@ -65,6 +65,12 @@ function splitAddr(o: any): [string, string, string] {
   return [fld(parts[0], fld(o.city, "NEAR POST OFFICE")), fld(parts[1]), fld(parts[2])];
 }
 
+const BC_RE = /^[A-Z]{2}\d{9}IN$/;
+// Orders that India Post news may move to Delivered (never a cancelled one).
+const CAN_DELIVER = ["Confirmed", "Accepted", "New Order", "Shipped"];
+// Return to sender: India Post marks these scans rts: true.
+const isBack = (e: any) => e?.rts === true || /return(ed|ing)?\s+to\s+sender|\brto\b|\brts\b/i.test(String(e?.event || ""));
+
 // India Post product codes
 const SERVICES: Record<string, { article: string; tariffPath: string; tariffCode: string; labelService: string }> = {
   SP: { article: "SP_INLAND_PARCEL", tariffPath: "/v1/speed-post/tariffs", tariffCode: "SP", labelService: "SP" },
@@ -112,7 +118,10 @@ Deno.serve(async (req) => {
     const t = setTimeout(() => ctl.abort(), ms);
     try {
       // @ts-ignore Deno fetch client option
-      return await fetch(target, { ...init, client, signal: ctl.signal });
+      const r = await fetch(target, { ...init, client, signal: ctl.signal });
+      // Read the reply inside the time limit too, so a half-sent answer cannot hang.
+      const buf = await r.arrayBuffer();
+      return new Response(buf.byteLength ? buf : null, { status: r.status, headers: r.headers });
     } finally { clearTimeout(t); }
   };
 
@@ -388,6 +397,8 @@ Deno.serve(async (req) => {
       const o = await loadOrder(body.order_id);
       if (o.status === "Cancelled" || o.status === "Expired") return json({ ok: false, error: "This order is cancelled." });
       if (o.tracking_id && o.ip_booked_at) return json({ ok: true, already: true, barcode: o.tracking_id });
+      if (o.tracking_id) return json({ ok: false, error: "This order already has tracking number " + o.tracking_id + "." });
+      if (o.status === "Shipped" || o.status === "Delivered") return json({ ok: false, error: "This order is already " + o.status.toLowerCase() + "." });
       if (o.payment_method !== "COD" && !o.payment_verified) return json({ ok: false, error: "Payment not received yet. Confirm payment first." });
       const svcKey = String(body.service || cfg.default_service || "BP") === "SP" ? "SP" : "BP";
       const weight = Math.max(1, Math.round(Number(body.weight) || 500));
@@ -435,7 +446,40 @@ Deno.serve(async (req) => {
 
       // India Post requires a unique barcode from the allotted customer series.
       // COD parcels use the COD series (prefix EZ) when one is saved in Setup; otherwise the main series.
-      let barcode = String(body.barcode || o.ip_try_barcode || "").toUpperCase().replace(/\s/g, "");
+      // One order keeps ONE barcode until India Post clearly answers, so pressing Book again can never book it twice.
+      const noAnswer = "India Post did not answer clearly. The parcel may already be booked. Wait 1 minute, then press Book again: the same barcode is used, so it cannot be booked twice.";
+      const saveBooked = async (bc: string, tariffAmt: unknown) => {
+        const upd: any = {
+          tracking_id: bc, ip_service: svcKey, ip_weight_g: weight,
+          ip_tariff: tariffAmt, ip_booked_at: new Date().toISOString(),
+          ip_last_event: "Booked (data sent to India Post)", ip_last_event_at: new Date().toISOString(),
+          ip_try_barcode: null, dim_l: l, dim_b: b, dim_h: h,
+          ip_mode: mode, ip_pickup: mode === "PICKUP" ? `${body.pickup_date} ${pickupSlot}` : null,
+        };
+        const u = await svc.from("sg_orders").update(upd).eq("id", o.id).is("ip_booked_at", null);
+        if (u.error) return json({ ok: false, uncertain: true, barcode: bc, error: "Booked with India Post (" + bc + ") but could not save: " + u.error.message + ". Press Book again: it will not be booked twice." });
+        return json({ ok: true, barcode: bc, tariff: tariffAmt });
+      };
+      // Is this barcode already in India Post's system for this customer's PIN?
+      const findBooked = async (bc: string) => {
+        try {
+          const t = await apiJson("/v1/tracking/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bulk: [bc] }) });
+          const d = (Array.isArray(t.j?.data) ? t.j.data : []).map((x: any) => x?.booking_details || {})
+            .find((x: any) => String(x.article_number || "").toUpperCase() === bc && digits(x.destination_pincode) === pin);
+          return d || null;
+        } catch { return null; }
+      };
+      let barcode = String(o.ip_try_barcode || "").toUpperCase().replace(/\s/g, "");
+      let fresh = false;
+      // The owner looked in the India Post portal and answered (only for the exact barcode that was asked about).
+      if (body.confirm_booked || body.new_barcode) {
+        if (!barcode || String(body.confirm_booked || body.new_barcode) !== barcode) return json({ ok: false, error: "This order changed. Close and open it again." });
+        if (body.confirm_booked) return await saveBooked(barcode, null);
+        const c = await svc.from("sg_orders").update({ ip_try_barcode: null }).eq("id", o.id).eq("ip_try_barcode", barcode).is("ip_booked_at", null).select("id");
+        if (c.error || !c.data?.length) return json({ ok: false, error: "This order changed. Close and open it again." });
+        barcode = "";
+      }
+      await login(); // no number is taken while India Post is not reachable
       const codPrefix = String(cfg.cod_series_prefix || "").toUpperCase();
       const useCodSeries = isCod && /^[A-Z]{2}$/.test(codPrefix);
       const prefix = useCodSeries ? codPrefix : String(cfg.series_prefix || "").toUpperCase();
@@ -447,8 +491,11 @@ Deno.serve(async (req) => {
         if (se) return json({ ok: false, error: "Barcode error: " + se.message });
         if (serial === null || Number(serial) < 0) return json({ ok: false, error: "India Post allotted " + (useCodSeries ? "COD " : "") + "barcode range is missing or exhausted. Update the approved range in Setup." });
         barcode = makeBarcode(prefix, Number(serial));
-        const savedTry = await svc.from("sg_orders").update({ ip_try_barcode: barcode }).eq("id", o.id);
+        // Only one phone/laptop can claim the order; the other one must not send a second booking.
+        const savedTry = await svc.from("sg_orders").update({ ip_try_barcode: barcode }).eq("id", o.id).is("ip_try_barcode", null).is("ip_booked_at", null).select("id");
         if (savedTry.error) return json({ ok: false, error: "Could not save reserved barcode: " + savedTry.error.message });
+        if (!savedTry.data?.length) return json({ ok: false, error: "This order is being booked on another phone or tab. Wait 1 minute and check it again." });
+        fresh = true;
       }
       if (!/^[A-Z]{2}\d{9}IN$/.test(barcode)) return json({ ok: false, error: "Barcode format is invalid." });
 
@@ -503,36 +550,48 @@ Deno.serve(async (req) => {
         fd.append("file", new Blob([JSON.stringify(payload)], { type: "application/json" }), "booking-" + clip(o.id, 40) + ".json");
         return await apiJson("/process-articles-file/" + customerId, { method: "POST", body: fd });
       };
-      let r = await send();
-      // The guide lists both "BUSINESS_PARCEL" and "BP" as article type. If the long name is refused, try the short one.
-      if (!r.j?.valid_articles?.[0] && /article type must be/i.test(JSON.stringify(r.j || r.text))) {
-        article.article_type = svcKey;
+      let r: any;
+      try {
         r = await send();
+        // The guide lists both "BUSINESS_PARCEL" and "BP" as article type. If the long name is refused, try the short one.
+        if (!r.j?.valid_articles?.[0] && /article type must be/i.test(JSON.stringify(r.j || r.text))) {
+          article.article_type = svcKey;
+          r = await send();
+        }
+      } catch (e: any) {
+        console.log("book no answer:", o.id, barcode, clip(e?.message, 200));
+        return json({ ok: false, uncertain: true, barcode, error: noAnswer });
       }
       const valid = r.j?.valid_articles?.[0];
       if (!r.ok || !valid) {
         const errs = r.j?.error_articles?.[0]?.errors || r.j?.errors?.map((e: any) => e.msg) || [r.j?.message || r.text || ("HTTP " + r.status)];
-        const msg = clip((Array.isArray(errs) ? errs.join("; ") : String(errs)), 300);
-        // A barcode India Post refuses as used/invalid should not be tried again.
-        if (/barcode|article/i.test(msg) && /exist|used|duplicate|invalid|range/i.test(msg)) {
-          await svc.from("sg_orders").update({ ip_try_barcode: null }).eq("id", o.id);
+        const msg = clip((Array.isArray(errs) ? errs.map((x: any) => typeof x === "string" ? x : JSON.stringify(x)).join("; ") : String(errs)), 300);
+        if (/duplicate|already/i.test(msg)) {
+          // A number taken a moment ago for this order was never sent before, so another parcel has it: use the next one.
+          if (fresh) {
+            await svc.from("sg_orders").update({ ip_try_barcode: null }).eq("id", o.id).eq("ip_try_barcode", barcode);
+            return json({ ok: false, error: "Barcode " + barcode + " is already used by another parcel. Nothing was booked. Press Book again to use the next number." });
+          }
+          // Sent before without an answer: most likely our own first try went through. Never take a new number by ourselves.
+          const found = await findBooked(barcode);
+          if (found) return await saveBooked(barcode, found.tariff ?? null);
+          return json({ ok: false, used: true, barcode, error: "India Post says barcode " + barcode + " is already used. This parcel may be booked already." });
+        }
+        // Server trouble or an unreadable reply does not tell us whether the parcel was booked.
+        if (r.status >= 500 || (r.ok && !r.j?.error_articles?.length)) {
+          console.log("book unclear:", o.id, barcode, r.status, msg);
+          return json({ ok: false, uncertain: true, barcode, error: noAnswer });
+        }
+        // A number India Post does not accept at all should not be tried again.
+        if (/barcode/i.test(msg) && /invalid|range|series|allot/i.test(msg)) {
+          await svc.from("sg_orders").update({ ip_try_barcode: null }).eq("id", o.id).eq("ip_try_barcode", barcode);
         }
         return json({ ok: false, error: "India Post did not accept: " + msg });
       }
       // Barcode India Post gave back (field name differs between versions of the guide).
-      const gotBc = String(valid.barcode_no || valid.barcode || valid.article_number || valid.article_no || barcode || "").toUpperCase().replace(/\s/g, "");
-      if (!/^[A-Z]{2}\d{9}IN$/.test(gotBc)) return json({ ok: false, error: "India Post accepted the parcel but sent no barcode. Reply: " + clip(JSON.stringify(valid), 250) });
-      barcode = gotBc;
-      const upd: any = {
-        tracking_id: barcode, status: o.status, ip_service: svcKey, ip_weight_g: weight,
-        ip_tariff: valid.calculated_tariff ?? null, ip_booked_at: new Date().toISOString(),
-        ip_last_event: "Booked (data sent to India Post)", ip_last_event_at: new Date().toISOString(),
-        ip_try_barcode: null, dim_l: l, dim_b: b, dim_h: h,
-        ip_mode: mode, ip_pickup: mode === "PICKUP" ? `${body.pickup_date} ${pickupSlot}` : null,
-      };
-      const u = await svc.from("sg_orders").update(upd).eq("id", o.id);
-      if (u.error) return json({ ok: false, error: "Booked with India Post (" + barcode + ") but could not save: " + u.error.message });
-      return json({ ok: true, barcode, tariff: valid.calculated_tariff ?? null });
+      const gotBc = String(valid.barcode_no || valid.barcode || valid.article_number || valid.article_no || barcode).toUpperCase().replace(/\s/g, "");
+      if (!BC_RE.test(gotBc)) return json({ ok: false, uncertain: true, barcode, error: "India Post accepted the parcel but sent a wrong barcode. Reply: " + clip(JSON.stringify(valid), 250) });
+      return await saveBooked(gotBc, valid.calculated_tariff ?? null);
     }
 
     if (action === "label") {
@@ -603,8 +662,10 @@ Deno.serve(async (req) => {
       let list: any[] = [];
       if (body.order_id) list = [await loadOrder(body.order_id)];
       else {
-        const { data } = await svc.from("sg_orders").select("id,tracking_id,status,ip_booked_at").not("ip_booked_at", "is", null).not("tracking_id", "is", null).limit(500);
-        list = data || [];
+        // Every parcel still on the way: booked here, or barcode typed by hand. Other couriers and own delivery are left out.
+        const q = await svc.from("sg_orders").select("id,tracking_id,status,delivery_mode").in("status", CAN_DELIVER).not("tracking_id", "is", null).order("created_at", { ascending: false }).limit(1000);
+        if (q.error) return json({ ok: false, error: "Could not read orders: " + q.error.message });
+        list = (q.data || []).filter((o: any) => o.delivery_mode !== "self" && o.delivery_mode !== "courier");
       }
       const codes = list.map((o) => String(o.tracking_id || "").toUpperCase()).filter((c) => /^[A-Z]{2}\d{9}IN$/.test(c));
       if (!codes.length) return json({ ok: true, updated: 0, delivered: 0 });
@@ -623,11 +684,18 @@ Deno.serve(async (req) => {
         const ev = Array.isArray(item.tracking_details) ? item.tracking_details.slice() : [];
         ev.sort((a: any, b: any) => (String(b.date) + " " + String(b.time || "")).localeCompare(String(a.date) + " " + String(a.time || "")));
         const last = ev[0];
-        const upd: any = { ip_events: ev.slice(0, 40) };
-        if (last) { upd.ip_last_event = clip(`${last.event}${last.office ? " • " + last.office : ""}`, 160); upd.ip_last_event_at = last.date || null; }
-        const isDelivered = !!item?.booking_details?.delivery_confirmed_on || /^delivered$/i.test(String(item?.del_status?.del_status || "")) || (last && /^item delivered|^delivered/i.test(String(last.event)));
-        if (isDelivered && o.status !== "Delivered") { upd.status = "Delivered"; delivered++; }
-        await svc.from("sg_orders").update(upd).eq("id", o.id);
+        if (!ev.length) continue; // no scans yet: keep what is saved
+        // Coming back / given back to the shop is never "Delivered".
+        const back = ev.some(isBack);
+        const upd: any = { ip_events: ev.slice(0, 40).map((e: any) => ({ ...e, bc: code })) };
+        if (last) { upd.ip_last_event = clip(`${last.event}${back ? " (return to shop)" : ""}${last.office ? " • " + last.office : ""}`, 160); upd.ip_last_event_at = last.date || null; }
+        const isDelivered = !back && (!!item?.booking_details?.delivery_confirmed_on || /^delivered$/i.test(String(item?.del_status?.del_status || "")) || (last && /^item delivered|^delivered/i.test(String(last.event))));
+        const s1 = await svc.from("sg_orders").update(upd).eq("id", o.id);
+        if (s1.error) { console.log("track save error:", o.id, s1.error.message); continue; }
+        if (isDelivered) {
+          const s2 = await svc.from("sg_orders").update({ status: "Delivered" }).eq("id", o.id).in("status", CAN_DELIVER).select("id");
+          if (s2.data?.length) delivered++;
+        }
         updated++;
       }
       return json({ ok: true, updated, delivered, events: body.order_id ? (all[0]?.tracking_details || []) : undefined });
