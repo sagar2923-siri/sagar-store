@@ -3,7 +3,7 @@
 // While it is empty nothing is loaded and nothing is sent.
 // Never send a customer's name, phone or address here: Google does not allow it.
 (function () {
-  const GA_ID = "";
+  const GA_ID = "G-XYC3WE2SBN";
   const live = /^G-[A-Z0-9]+$/.test(GA_ID) && /(^|\.)sagargarments\.in$/.test(location.hostname);
   window.dataLayer = window.dataLayer || [];
   function gtag() { window.dataLayer.push(arguments); }
