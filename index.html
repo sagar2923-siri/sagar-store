@@ -20,6 +20,7 @@
     }
     setCanonical(new URLSearchParams(location.search).get("p"));
   </script>
+  <script src="/ga.js"></script>
   <meta name="geo.region" content="IN-KA" />
   <meta name="geo.placename" content="Belagavi" />
   <meta name="theme-color" content="#f7f4ef" />
@@ -4994,6 +4995,7 @@ var qrcode = function() {
       openLayer("productModal");
       try { history.replaceState(history.state, "", location.pathname + "?p=" + encodeURIComponent(p.id)); } catch (e) {}
       seoProduct(p);
+      gaEvent("view_item", [p], p.price);
     }
 
     function closeProductModal() {
@@ -5156,6 +5158,7 @@ var qrcode = function() {
       }
 
       updateCartBadge();
+      gaEvent("add_to_cart", [{ id: modalProduct.id, name: modalProduct.name, variant: variantLabel, price: price, qty: 1 }], price);
       if (quiet) return true;
       modalAdded = true;
       const ab = document.getElementById("mAddToCartBtn");
@@ -5323,6 +5326,7 @@ var qrcode = function() {
       if (coStep === "pay" && !document.getElementById("cartCheckoutPart").classList.contains("hidden")) return setCoStep("review");
       setCartStep("bag");
     }
+    function itemsValue(list) { return list.reduce(function(s, i) { return s + Number(i.price) * Number(i.qty); }, 0); }
     function setCartStep(step) {
       const co = step === "checkout";
       if (co && !coList().length) return;
@@ -5343,7 +5347,7 @@ var qrcode = function() {
       const scroller = document.querySelector("#cartModal > div");
       if (scroller) scroller.scrollTop = 0;
       if (co) { syncCheckoutLogin(); try { syncCheckoutAddress(); } catch (e) {} }
-      if (co) setCoStep("review");
+      if (co) { setCoStep("review"); gaEvent("begin_checkout", coList(), itemsValue(coList())); }
     }
 
     function openCartDrawer() {
@@ -5431,7 +5435,7 @@ var qrcode = function() {
       if (!onlinePay) return;
       store("sg_pending_pay", { orderId: onlinePay.orderId, name: onlinePay.name, phone: onlinePay.phone, total: onlinePay.total,
         deadline: onlinePay.deadline, clearBag: !!onlinePay.clearBag, placedAt: Date.now(),
-        items: (items || []).map(function(i) { return { id: String(i.id), sku: String(i.sku || ""), qty: Number(i.qty) || 1 }; }) });
+        items: (items || []).map(function(i) { return { id: String(i.id), sku: String(i.sku || ""), qty: Number(i.qty) || 1, name: i.name, variant: i.variant, price: Number(i.price) || 0 }; }) });
     }
     function clearPendingPay() { localStorage.removeItem("sg_pending_pay"); }
     function itemsKey(list) { return (list || []).map(function(i) { return String(i.sku || i.id) + ":" + Number(i.qty); }).sort().join("|"); }
@@ -5501,6 +5505,7 @@ var qrcode = function() {
       // "Send order on WhatsApp" only after the online payment is done (an unpaid order is not a real order yet)
       document.getElementById("okWa").classList.toggle("hidden", st !== "paid");
       const amt = onlinePay ? "₹" + onlinePay.total : "";
+      if (st === "paid" && onlinePay && !onlinePay.paid) { const pp = pendingPay(); gaEvent("purchase", pp && pp.orderId === onlinePay.orderId ? pp.items : [], onlinePay.total, { transaction_id: onlinePay.orderId, payment_type: "ONLINE" }); }
       if (st === "soldout" || st === "timeup" || st === "paid") clearPendingPay();
       if (st === "soldout") {
         if (onlinePay) onlinePay.soldOut = true;
@@ -5913,6 +5918,8 @@ var qrcode = function() {
 
       store("sg_profile", d);
       fillFields("p");
+      // An online order counts as a sale only after the money arrives (setOnlineState "paid").
+      if (payMethod !== "ONLINE") gaEvent("purchase", coItemsList, confirmedTotal, { transaction_id: confirmedOrderId, payment_type: payMethod });
       if (payMethod !== "ONLINE") store("sg_my_orders", [{ id: confirmedOrderId, total: confirmedTotal, pay: payMethod, items: itemsSummary, date: new Date().toLocaleDateString("en-IN") }].concat(load("sg_my_orders", [])).slice(0, 20));
 
       // Online: keep the bag until the money arrives (a customer who leaves without paying keeps their bag).
