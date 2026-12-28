@@ -19,23 +19,6 @@ jobs:
           echo "Supabase answered: $code"
           test "$code" = "200"
       - uses: actions/checkout@v4
-      # Google: list every product page in sitemap.xml (updates when products change).
-      - name: Update sitemap for Google
-        run: |
-          curl -s "https://gfvyasgyceysfprvxysj.supabase.co/rest/v1/sg_products?select=id&order=id" \
-            -H "apikey: sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU" > /tmp/p.json
-          jq -e 'type=="array"' /tmp/p.json >/dev/null || { echo "Could not read products"; exit 0; }
-          {
-            echo '<?xml version="1.0" encoding="UTF-8"?>'
-            echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-            echo '  <url><loc>https://sagargarments.in/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>'
-            for pg in shipping refund terms privacy contact; do echo "  <url><loc>https://sagargarments.in/$pg.html</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>"; done
-            jq -r '.[].id | @uri' /tmp/p.json | while read id; do echo "  <url><loc>https://sagargarments.in/?p=$id</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>"; done
-            echo '</urlset>'
-          } > sitemap.xml
-          if git diff --quiet sitemap.xml; then echo "Sitemap unchanged"; exit 0; fi
-          git config user.name "store-bot"; git config user.email "store-bot@users.noreply.github.com"
-          git add sitemap.xml && git commit -m "Update sitemap" && git push || true
       # GitHub stops daily jobs after 60 days with no changes, so leave a tiny note about every 3 weeks.
       - name: Heartbeat note
         run: |
