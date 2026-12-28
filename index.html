@@ -9,12 +9,14 @@
   <meta name="keywords" content="Sagar Garments, Sagar Garments Belagavi, Sagar Garments Belgaum, mens wear Belgaum, mens wear Belagavi, mens wear Shahapur Belagavi, mens clothing shop Belgaum, TechnoSport Belagavi, mens jeans Belgaum, mens jackets Belagavi, track pants Belgaum, sportswear Belgaum, T-shirts, shirts, hoodies, rainwear" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <script>
-    // Canonical URL for Google: the home page, or the product's own page when the link is a product (?p=...).
+    // Canonical URL for Google: the home page, or the product's own page (/p/ID, made by product_pages.py) when the
+    // link is a product (?p=...). ?p= itself is this same store file for every product, so Google called those copies.
     // Set only here: Google asks not to write one value in the HTML and change it later.
+    function productPageUrl(id) { return "https://sagargarments.in/p/" + encodeURIComponent(id); }
     function setCanonical(id) {
       let l = document.querySelector('link[rel="canonical"]');
       if (!l) { l = document.createElement("link"); l.rel = "canonical"; document.head.appendChild(l); }
-      l.href = "https://sagargarments.in/" + (id ? "?p=" + encodeURIComponent(id) : "");
+      l.href = id ? productPageUrl(id) : "https://sagargarments.in/";
     }
     setCanonical(new URLSearchParams(location.search).get("p"));
   </script>
@@ -4213,11 +4215,12 @@ var qrcode = function() {
     }
     // Share one product on WhatsApp with a short link: https://sagargarments.in/p/<ID>
     // That page shows the product's own photo, name and price in the WhatsApp preview,
-    // then opens this product in the store (?c= keeps the colour the customer was looking at).
+    // then opens this product in the store (?c= keeps the colour the customer was looking at, ?s=1 is a share without one).
+    // Without ?c= or ?s= the page stays open: that is the product page Google shows in search.
     // wa.me/?text= (no phone number) lets the person pick any chat; the old version opened the shop's own chat.
     function productShareUrl(p, colour) {
       const colours = Array.from(new Set(parseArr(p.variants_json, []).map(function(v) { return v.color; }).filter(Boolean)));
-      return "https://sagargarments.in/p/" + encodeURIComponent(p.id) + (colour && colours.length > 1 ? "?c=" + encodeURIComponent(colour) : "");
+      return productPageUrl(p.id) + (colour && colours.length > 1 ? "?c=" + encodeURIComponent(colour) : "?s=1");
     }
     function shareCurrentProduct() {
       const p = modalProduct;
@@ -4416,13 +4419,12 @@ var qrcode = function() {
       setMeta('meta[property="og:description"]', "content", s.description);
       if (storeSettings.logo_url) setMeta('meta[property="og:image"]', "content", storeSettings.logo_url);
       seoBase = { title: document.title, desc: (document.querySelector('meta[name="description"]') || {}).content || "" };
-      const base = location.origin + location.pathname;
       const prod = function(p) {
         return { "@type": "Product", name: p.name, image: p.img, sku: String(p.id),
           brand: { "@type": "Brand", name: p.brand || "Sagar Garments" }, category: p.category || "Menswear",
           description: String(p.description || p.name).split("\n").join(" ").slice(0, 300),
-          url: base + "?p=" + encodeURIComponent(p.id),
-          offers: { "@type": "Offer", priceCurrency: "INR", price: Number(p.price), url: base + "?p=" + encodeURIComponent(p.id),
+          url: productPageUrl(p.id),
+          offers: { "@type": "Offer", priceCurrency: "INR", price: Number(p.price), url: productPageUrl(p.id),
             availability: Number(p.stock ?? 0) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
             itemCondition: "https://schema.org/NewCondition", seller: { "@id": "https://sagargarments.in/#store" },
             shippingDetails: { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "INR" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "IN" },
@@ -4448,6 +4450,7 @@ var qrcode = function() {
       if (deepLinkDone || !allProducts.length) return; deepLinkDone = true;
       const q = new URLSearchParams(location.search), id = q.get("p");
       if (id && allProducts.some(function(x) { return String(x.id) === id; })) { pendingModalColour = q.get("c") || ""; openProductModal(id); }
+      else if (id) setCanonical(""); // a deleted product's link shows the home page, so tell Google it is the home page
     }
 
     function applyDesignTexts() {
