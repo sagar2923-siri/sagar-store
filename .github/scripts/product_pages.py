@@ -181,6 +181,7 @@ def page(p, vs, img_url, design, others):
 <meta property="product:price:currency" content="INR">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icons/store-apple-180.png">
+<script src="/ga.js"></script>
 <script type="application/ld+json">{ld}</script>
 <style>
 body{{margin:0;background:#f7f4ef;color:#171717;font:15px/1.5 system-ui,sans-serif}}
