@@ -3,11 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Sagar Garments & Footwear Belagavi | Men's Shirts, T-Shirts, Jeans & Footwear</title>
-  <meta name="description" content="Shop premium men's shirts, T-shirts, jeans and footwear online from Sagar Garments & Footwear, Shahapur, Belagavi. Best prices, delivery across India, Cash on Delivery available." />
-  <meta name="keywords" content="Sagar Garments, Sagar Garments Belagavi, men's clothing Belagavi, menswear shop Belgaum, shirts, t-shirts, jeans, footwear, Shahapur Belagavi, buy men's clothes online, COD" />
+  <title>Sagar Garments | Men's Wear Shop in Belagavi (Belgaum)</title>
+  <meta name="title" content="Sagar Garments | Men's Wear Shop in Belagavi (Belgaum)" />
+  <meta name="description" content="Men's wear shop at Goaves Circle, Shahapur, Belagavi. Jeans, T-shirts, shirts, jackets, track pants and TechnoSport. All-India delivery, UPI and COD." />
+  <meta name="keywords" content="Sagar Garments, Sagar Garments Belagavi, Sagar Garments Belgaum, mens wear Belgaum, mens wear Belagavi, mens wear Shahapur Belagavi, mens clothing shop Belgaum, TechnoSport Belagavi, mens jeans Belgaum, mens jackets Belagavi, track pants Belgaum, sportswear Belgaum, T-shirts, shirts, hoodies, rainwear" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
-  <link rel="canonical" href="https://sagargarments.in/" />
+  <script>
+    // Canonical URL for Google: the home page, or the product's own page (/p/ID, made by product_pages.py) when the
+    // link is a product (?p=...). ?p= itself is this same store file for every product, so Google called those copies.
+    // Set only here: Google asks not to write one value in the HTML and change it later.
+    function productPageUrl(id) { return "https://sagargarments.in/p/" + encodeURIComponent(id); }
+    function setCanonical(id) {
+      let l = document.querySelector('link[rel="canonical"]');
+      if (!l) { l = document.createElement("link"); l.rel = "canonical"; document.head.appendChild(l); }
+      l.href = id ? productPageUrl(id) : "https://sagargarments.in/";
+    }
+    setCanonical(new URLSearchParams(location.search).get("p"));
+  </script>
   <meta name="geo.region" content="IN-KA" />
   <meta name="geo.placename" content="Belagavi" />
   <meta name="theme-color" content="#f7f4ef" />
@@ -18,41 +30,133 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Sagar Garments" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Sagar Garments & Footwear" />
+  <meta property="og:site_name" content="Sagar Garments" />
   <meta property="og:url" content="https://sagargarments.in/" />
   <meta property="og:locale" content="en_IN" />
-  <meta property="og:title" content="Sagar Garments & Footwear Belagavi | Premium Men's Wear" />
-  <meta property="og:description" content="Shop T-shirts, shirts, jeans and footwear online. Delivery across India • Cash on Delivery available • Belagavi store." />
+  <meta property="og:title" content="Sagar Garments | Men's Wear Shop in Belagavi (Belgaum)" />
+  <meta property="og:description" content="Men's jeans, T-shirts, shirts, jackets, track pants and TechnoSport sportswear. Shop at Goaves Circle, Shahapur, Belagavi (Belgaum). Delivery across India, UPI and Cash on Delivery." />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Sagar Garments | Men's Wear Shop in Belagavi (Belgaum)" />
+  <meta name="twitter:description" content="Men's jeans, T-shirts, shirts, jackets, track pants and TechnoSport sportswear. Shop at Goaves Circle, Shahapur, Belagavi (Belgaum). Delivery across India, UPI and Cash on Delivery." />
+  <meta name="twitter:image" content="https://gfvyasgyceysfprvxysj.supabase.co/storage/v1/object/public/sg-media/logo/1796780544552_vhu9sm.jpg" />
   <script type="application/ld+json" id="ldStore">{
     "@context": "https://schema.org",
-    "@type": "ClothingStore",
-    "@id": "https://sagargarments.in/#store",
-    "name": "Sagar Garments & Footwear",
-    "description": "Premium men's wear and footwear store in Shahapur, Belagavi. Shirts, T-shirts, jeans and footwear with delivery across India.",
-    "url": "https://sagargarments.in/",
-    "logo": "https://gfvyasgyceysfprvxysj.supabase.co/storage/v1/object/public/sg-media/logo/1796780544552_vhu9sm.jpg",
-    "image": "https://gfvyasgyceysfprvxysj.supabase.co/storage/v1/object/public/sg-media/logo/1796780544552_vhu9sm.jpg",
-    "telephone": "+91-9740403332",
-    "priceRange": "₹₹",
-    "currenciesAccepted": "INR",
-    "paymentAccepted": "Cash, UPI, Credit Card, Debit Card, Net Banking",
-    "address": {
-      "@type": "PostalAddress",
-      "streetAddress": "Goaves Circle, Shahapur",
-      "addressLocality": "Belagavi",
-      "addressRegion": "Karnataka",
-      "postalCode": "590003",
-      "addressCountry": "IN"
-    },
-    "areaServed": "IN",
-    "contactPoint": { "@type": "ContactPoint", "telephone": "+91-9740403332", "contactType": "customer service", "availableLanguage": ["English", "Kannada", "Hindi"] }
+    "@graph": [
+      {
+        "@type": "ClothingStore",
+        "@id": "https://sagargarments.in/#store",
+        "name": "Sagar Garments",
+        "alternateName": [
+          "Sagar Garment",
+          "Sagar Garments Belagavi",
+          "Sagar Garments Belgaum",
+          "Sagar Garments & Footwear"
+        ],
+        "description": "Men's wear store in Shahapur, Belagavi (Belgaum): jeans, T-shirts, shirts, jackets, hoodies, track pants, rainwear, footwear and TechnoSport sportswear, with delivery across India.",
+        "url": "https://sagargarments.in/",
+        "logo": "https://gfvyasgyceysfprvxysj.supabase.co/storage/v1/object/public/sg-media/logo/1796780544552_vhu9sm.jpg",
+        "image": "https://gfvyasgyceysfprvxysj.supabase.co/storage/v1/object/public/sg-media/logo/1796780544552_vhu9sm.jpg",
+        "telephone": "+91-9740403332",
+        "priceRange": "₹₹",
+        "currenciesAccepted": "INR",
+        "paymentAccepted": "UPI, Cash on Delivery, Cash, Credit Card, Debit Card, Net Banking",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Krishi Bhavan, Goaves Circle, near Dak Bangla and Priyanka Hotel, Shahapur",
+          "addressLocality": "Belagavi",
+          "addressRegion": "Karnataka",
+          "postalCode": "590003",
+          "addressCountry": "IN"
+        },
+        "areaServed": [
+          {
+            "@type": "City",
+            "name": "Belagavi"
+          },
+          {
+            "@type": "City",
+            "name": "Belgaum"
+          },
+          {
+            "@type": "Country",
+            "name": "India"
+          }
+        ],
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "telephone": "+91-9740403332",
+          "contactType": "customer service",
+          "availableLanguage": [
+            "English",
+            "Kannada",
+            "Hindi"
+          ]
+        },
+        "hasOfferCatalog": {
+          "@type": "OfferCatalog",
+          "name": "Men's wear at Sagar Garments Belagavi",
+          "itemListElement": [
+            {
+              "@type": "OfferCatalog",
+              "name": "Men's Jeans",
+              "description": "Denim, baggy, slim fit and regular fit jeans"
+            },
+            {
+              "@type": "OfferCatalog",
+              "name": "Men's T-Shirts & Shirts",
+              "description": "Cotton, polo, dry-fit and sports T-shirts, and shirts"
+            },
+            {
+              "@type": "OfferCatalog",
+              "name": "Men's Jackets & Hoodies",
+              "description": "Casual jackets, sports jackets, winterwear and hoodies"
+            },
+            {
+              "@type": "OfferCatalog",
+              "name": "Track Pants & Joggers",
+              "description": "Men's track pants, joggers and lowers"
+            },
+            {
+              "@type": "OfferCatalog",
+              "name": "Complete TechnoSport Activewear & Sportswear Collection",
+              "description": "TechnoSport T-shirts, track pants, jackets, shorts and boxers"
+            },
+            {
+              "@type": "OfferCatalog",
+              "name": "Branded Rainwear",
+              "description": "Monsoon rainwear from Zeel, Duckback, Boss and REAL"
+            }
+          ]
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://sagargarments.in/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Where can I buy men's jeans, jackets, track pants, and original TechnoSport sportswear in Belagavi (Belgaum)?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Visit Sagar Garments at Krishi Bhavan, Goaves Circle, near Dak Bangla and Priyanka Hotel, Shahapur, Belagavi (Belgaum) – 590003. We sell men's jeans, T-shirts, shirts, jackets, hoodies, track pants, rainwear and the TechnoSport sportswear range. Call or WhatsApp 9740403332."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Sagar Garments deliver jeans, T-shirts, jackets, and sportswear online across India?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Order on sagargarments.in and we send your parcel anywhere in India by India Post. You can pay online by UPI or choose Cash on Delivery (COD)."
+            }
+          }
+        ]
+      }
+    ]
   }</script>
   <meta property="og:image" content="https://gfvyasgyceysfprvxysj.supabase.co/storage/v1/object/public/sg-media/logo/1796780544552_vhu9sm.jpg" />
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="dns-prefetch" href="//gfvyasgyceysfprvxysj.supabase.co">
   <link rel="preconnect" href="https://gfvyasgyceysfprvxysj.supabase.co" crossorigin>
-  <link rel="stylesheet" href="store.css?v=19" />
+  <link rel="stylesheet" href="store.css?v=20" />
   <!-- Device fonts avoid blocking first paint on external font downloads. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -103,6 +207,7 @@
     .col-tile.col-on { border-color: #1c1f24; }
     .col-tile .col-tick { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; border-radius: 9999px; background: #1c1f24; color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; }
     .col-tile.col-none img { opacity: .4; }
+    .col-offer { position: absolute; top: 4px; left: 4px; background: #e11d48; color: #fff; font-size: 8px; font-weight: 800; line-height: 1; padding: 3px; border-radius: 4px; }
     .card-sw { width: 24px; height: 24px; border-radius: 9999px; overflow: hidden; border: 1.5px solid #d6cfc3; padding: 0; flex-shrink: 0; background: #efe7da; }
     .card-sw img { width: 100%; height: 100%; object-fit: cover; }
     .card-sw.sw-on { border-color: #1c1f24; box-shadow: 0 0 0 1.5px #1c1f24; }
@@ -2436,7 +2541,7 @@ var qrcode = function() {
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
       <div onclick="resetHomeFilters();showView('home')" class="cursor-pointer min-w-0 flex-1 flex items-center justify-center gap-2">
-        <img id="storeLogo" src="" alt="Logo" class="hidden h-12 sm:h-16 w-auto max-w-[64px] sm:max-w-[84px] object-contain flex-shrink-0 rounded-md" />
+        <img id="storeLogo" src="" alt="Sagar Garments Belagavi logo" class="hidden h-12 sm:h-16 w-auto max-w-[64px] sm:max-w-[84px] object-contain flex-shrink-0 rounded-md" />
         <div class="min-w-0 text-center">
           <div id="storeBrandTitle" class="serif-brand gold-text font-bold text-[15px] sm:text-2xl leading-[1.15]" style="text-wrap:balance">SAGAR GARMENTS & FOOTWEAR</div>
           <div class="flex items-center justify-center gap-1 mt-1 whitespace-nowrap text-[8px] sm:text-[10px] tracking-[0.22em] text-neutral-500 font-semibold"><span class="h-px w-3 bg-[#a8782c]"></span><span id="storeTagline">PREMIUM MEN'S WEAR</span><span class="h-px w-3 bg-[#a8782c]"></span></div>
@@ -2485,13 +2590,13 @@ var qrcode = function() {
       <!-- TRUST ROW -->
       <section id="trustRow" class="lux-card rounded-2xl px-2 py-3 grid grid-cols-4 gap-1 text-[11px] sm:text-xs leading-tight">
         <div class="flex flex-col sm:flex-row items-center gap-1.5 text-center sm:text-left"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a8782c" stroke-width="1.5"><path d="M1 6h13v10H1zM14 10h4l3 3v3h-7z"/><circle cx="5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg><span><span id="trT0">Pan India</span><br/><span id="trS0">Delivery</span></span></div>
-        <div class="flex flex-col sm:flex-row items-center gap-1.5 text-center sm:text-left"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a8782c" stroke-width="1.5"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg><span><span id="trT1">Easy</span><br/><span id="trS1">Exchange</span></span></div>
+        <div class="flex flex-col sm:flex-row items-center gap-1.5 text-center sm:text-left"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a8782c" stroke-width="1.5"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg><span><span id="trT1">Size</span><br/><span id="trS1">Exchange</span></span></div>
         <div class="flex flex-col sm:flex-row items-center gap-1.5 text-center sm:text-left"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a8782c" stroke-width="1.5"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span><span id="trT2">Quality</span><br/><span id="trS2">Assured</span></span></div>
         <a id="trustWaLink" href="https://wa.me/919740403332" target="_blank" rel="noopener" class="flex flex-col sm:flex-row items-center gap-1.5 text-center sm:text-left"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#a8782c" stroke-width="1.5"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19c0 1.5-2 2.5-5 2.5"/></svg><span><span id="trT3">Support</span><br/><span id="trS3" class="text-[10px] text-neutral-500">on WhatsApp</span></span></a>
       </section>
 
       <!-- 2. CATEGORIES -->
-      <section class="space-y-3">
+      <section id="catsSection" class="space-y-3">
         <div class="flex items-end justify-between gap-2">
           <div><h2 data-i18n="shopCat" class="text-xl sm:text-2xl font-extrabold">Shop by Category</h2>
             <div id="activeFilterLabel" class="text-[11px] font-bold text-[#a8782c]"></div></div>
@@ -2527,6 +2632,13 @@ var qrcode = function() {
         </div>
         <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-2.5 gap-y-4"></div>
       </section>
+
+      <!-- 5. ABOUT THE SHOP (heading and questions for Google and customers; keep the same words in ldStore above) -->
+      <section id="aboutShop" class="lux-card rounded-2xl p-4 space-y-3 text-sm text-neutral-700">
+        <h1 class="text-xl font-extrabold leading-snug text-neutral-900">Sagar Garments Belagavi — Men's Jeans, T-Shirts, Jackets, Track Pants &amp; TechnoSport Sportswear</h1>
+        <details class="border-t border-neutral-200 pt-3"><summary class="cursor-pointer font-bold text-neutral-900">Where can I buy men's jeans, jackets, track pants, and original TechnoSport sportswear in Belagavi (Belgaum)?</summary><p class="pt-2 leading-relaxed">Visit Sagar Garments at Krishi Bhavan, Goaves Circle, near Dak Bangla and Priyanka Hotel, Shahapur, Belagavi (Belgaum) – 590003. We sell men's jeans, T-shirts, shirts, jackets, hoodies, track pants, rainwear and the TechnoSport sportswear range. Call or WhatsApp 9740403332.</p></details>
+        <details class="border-t border-neutral-200 pt-3"><summary class="cursor-pointer font-bold text-neutral-900">Does Sagar Garments deliver jeans, T-shirts, jackets, and sportswear online across India?</summary><p class="pt-2 leading-relaxed">Yes. Order on sagargarments.in and we send your parcel anywhere in India by India Post. You can pay online by UPI or choose Cash on Delivery (COD).</p></details>
+      </section>
     </div>
 
   </div>
@@ -2555,7 +2667,7 @@ var qrcode = function() {
   <!-- CUSTOMER PROFILE VIEW -->
   <div id="viewMe" class="hidden max-w-3xl mx-auto pb-8 bg-[#faf7f0] min-h-screen">
     <div class="px-5 py-5 border-b border-neutral-100 flex items-center justify-between">
-      <button onclick="showView('home')" class="text-2xl" aria-label="Back">‹</button>
+      <button onclick="SGNAV.back(function(){showView('home')})" class="text-2xl" aria-label="Back">‹</button>
       <h2 class="font-bold text-xl">My Profile</h2>
       <span class="text-xl">♡　♧</span>
     </div>
@@ -2584,7 +2696,7 @@ var qrcode = function() {
   <!-- MY PAGE SUB PAGES (orders / wishlist / address) -->
   <div id="viewMeSub" class="hidden max-w-3xl mx-auto pb-28 bg-[#faf7f0] text-neutral-900 min-h-screen">
     <div class="sticky top-0 z-20 bg-[#f7f4ef] text-neutral-900 px-4 py-3 flex items-center gap-3 border-b gold-line">
-      <button type="button" onclick="showView('me')" class="w-9 h-9 rounded-full border border-neutral-300 text-xl leading-none" aria-label="Back">‹</button>
+      <button type="button" onclick="SGNAV.back(function(){showView('me')})" class="w-9 h-9 rounded-full border border-neutral-300 text-xl leading-none" aria-label="Back">‹</button>
       <h2 id="meSubTitle" class="serif-brand gold-text font-bold text-lg">My Orders</h2>
     </div>
     <section id="profileOrdersSection" class="hidden px-4 pt-5 space-y-3">
@@ -2655,12 +2767,12 @@ var qrcode = function() {
       <div class="max-w-6xl mx-auto px-4 py-10 space-y-6 text-xs">
         <div class="grid grid-cols-3 gap-3 border-b border-white/10 pb-6">
           <div><div class="label">India Post</div><div class="text-neutral-400 mt-1">Pan-India Delivery</div></div>
-          <div><div class="label">Easy Exchange</div><div class="text-neutral-400 mt-1">Size Fit Support</div></div>
+          <div><div class="label" id="ftExcT">Size Exchange</div><div class="text-neutral-400 mt-1" id="ftExcS">See our policy</div></div>
           <div><div class="label">Direct Care</div><div class="text-neutral-400 mt-1">Belagavi Store</div></div>
         </div>
         <div class="space-y-2">
           <h2 class="serif-brand text-white text-lg font-bold">Store Policies & Customer Care</h2>
-          <p id="storePoliciesText" class="text-neutral-400 leading-relaxed whitespace-pre-line">India Post Dispatch (2–5 Days) • Size Exchange Support within 7 Days (Unworn with Tags) • WhatsApp Support: 9740403332</p>
+          <p id="storePoliciesText" class="text-neutral-400 leading-relaxed whitespace-pre-line">India Post delivery across India. For exchange and return rules, see our Return, Exchange &amp; Refund policy below.</p>
         </div>
         <a id="waSupportLink" href="https://wa.me/919740403332" target="_blank" rel="noopener" class="inline-block bg-white text-neutral-900 rounded-full font-extrabold text-xs px-6 py-3">WhatsApp Store Support</a>
         <nav class="flex flex-wrap gap-x-4 gap-y-2 text-neutral-300 underline underline-offset-2">
@@ -2670,7 +2782,7 @@ var qrcode = function() {
           <a href="privacy.html">Privacy Policy</a>
           <a href="contact.html">Contact Us</a>
         </nav>
-        <div class="label text-neutral-500">SAGAR GARMENTS & FOOTWEAR • Goaves Circle, Shahapur, Belagavi • 590003</div>
+        <p class="text-neutral-400 leading-relaxed">Sagar Garments | Men's Jeans, T-Shirts, Jackets, Track Pants &amp; TechnoSport Sportswear | Krishi Bhavan, Goaves Circle, near Dak Bangla &amp; Priyanka Hotel, Shahapur, Belagavi (Belgaum) – 590003, Karnataka, India.</p>
       </div>
     </footer>
   </main>
@@ -2681,7 +2793,7 @@ var qrcode = function() {
     <div class="relative bg-white w-full max-w-md rounded-t-2xl p-4 pb-5 space-y-4 max-h-[88vh] overflow-y-auto">
       <button type="button" onclick="closeLayers()" class="absolute top-2 right-2 w-9 h-9 rounded-full bg-neutral-100 text-xl leading-none" aria-label="Close">×</button>
       <div class="flex gap-3">
-        <img id="qaImg" src="" alt="" class="w-[72px] h-24 object-cover bg-neutral-100 flex-shrink-0" />
+        <img id="qaImg" src="" alt="Product photo, Sagar Garments Belagavi" class="w-[72px] h-24 object-cover bg-neutral-100 flex-shrink-0" />
         <div class="min-w-0">
           <div id="qaName" class="text-sm font-semibold leading-snug line-clamp-2 pr-8"></div>
           <div class="flex items-baseline gap-1.5 mt-1.5"><span id="qaPrice" class="text-lg font-bold"></span><span id="qaMrp" class="text-xs line-through text-neutral-400"></span><span id="qaOff" class="text-xs font-bold text-orange-600"></span></div>
@@ -2689,7 +2801,7 @@ var qrcode = function() {
         </div>
       </div>
       <div id="qaSizeBlock" class="space-y-2">
-        <div class="flex items-center justify-between"><div class="text-sm font-bold">Size: <span id="qaSizeLbl" class="font-normal"></span></div><button type="button" id="qaChartLink" onclick="openSizeChart()" class="hidden text-xs font-bold text-neutral-900 underline underline-offset-2">Size Chart</button></div>
+        <div class="flex items-center justify-between"><div class="text-sm font-bold">Size<span id="qaSizeSys" class="font-normal"></span>: <span id="qaSizeLbl" class="font-normal"></span></div><button type="button" id="qaChartLink" onclick="openSizeChart()" class="hidden text-xs font-bold text-neutral-900 underline underline-offset-2">Size Chart</button></div>
         <div id="qaSizes" class="flex flex-wrap gap-2"></div>
         <div id="qaSizeMeas" class="hidden text-[11px] text-neutral-600"></div>
       </div>
@@ -2715,7 +2827,7 @@ var qrcode = function() {
       </div>
 
       <div id="mGalleryBox" class="space-y-2">
-        <img id="mMainImg" src="" class="block mx-auto w-full max-w-[calc(70vh*0.75)] aspect-[3/4] object-cover bg-neutral-100 border" />
+        <img id="mMainImg" src="" alt="Product photo, Sagar Garments Belagavi" class="block mx-auto w-full max-w-[calc(70vh*0.75)] aspect-[3/4] object-cover bg-neutral-100 border" />
         <div id="mThumbList" class="flex gap-2 overflow-x-auto pb-1"></div>
       </div>
 
@@ -2733,7 +2845,7 @@ var qrcode = function() {
       </div>
 
       <div id="mSizesBlock" class="space-y-1.5">
-        <div class="flex items-center justify-between"><div class="text-xs font-bold text-neutral-700">Select Size:</div><button type="button" id="mChartLink" onclick="openSizeChart()" class="hidden text-xs font-bold text-neutral-900 underline underline-offset-2">Size Chart</button></div>
+        <div class="flex items-center justify-between"><div class="text-xs font-bold text-neutral-700">Select Size<span id="mSizeSys" class="font-normal"></span>:</div><button type="button" id="mChartLink" onclick="openSizeChart()" class="hidden text-xs font-bold text-neutral-900 underline underline-offset-2">Size Chart</button></div>
         <div id="mSizesList" class="flex flex-wrap gap-1.5"></div>
         <div id="mSizeMeas" class="hidden text-[11px] text-neutral-600"></div>
       </div>
@@ -2776,6 +2888,13 @@ var qrcode = function() {
       <div id="askText" class="text-sm text-neutral-700 whitespace-pre-line"></div>
       <button type="button" id="askOk" class="w-full bg-neutral-950 text-white font-bold py-3 rounded-full text-sm"></button>
       <button type="button" id="askNo" class="w-full border border-neutral-300 text-neutral-800 font-bold py-2.5 rounded-full text-sm"></button>
+    </div>
+  </div>
+  <!-- RETURN / EXCHANGE SHEET -->
+  <div id="rxSheet" class="fixed inset-0 bg-black/60 z-[70] hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this)rxClose()">
+    <div class="relative bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 pb-6 max-h-[90vh] overflow-y-auto">
+      <button type="button" onclick="rxClose()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-neutral-100 text-xl leading-none" aria-label="Close">×</button>
+      <div id="rxBody" class="space-y-4"></div>
     </div>
   </div>
   <div id="sizeChartSheet" class="fixed inset-0 bg-black/60 z-[60] hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this)closeSizeChart()">
@@ -2905,8 +3024,8 @@ var qrcode = function() {
       </div>
 
       <div class="checkout-place-order sticky bottom-0 bg-white pt-2 pb-1">
-        <button type="button" onclick="placeOrder()" class="w-full bg-neutral-950 hover:bg-neutral-800 text-white font-bold py-4 rounded-full text-base shadow-lg">
-          Place Order <span id="placeOrderAmt"></span>
+        <button id="placeOrderBtn" type="button" onclick="placeOrder()" class="w-full bg-neutral-950 hover:bg-neutral-800 text-white font-bold py-4 rounded-full text-base shadow-lg">
+          <span id="placeOrderLbl">Place Order</span> <span id="placeOrderAmt"></span>
         </button>
       </div>
       </div>
@@ -2946,7 +3065,7 @@ var qrcode = function() {
   <!-- INSTALL APP BANNER -->
   <div id="installBar" class="hidden fixed inset-x-0 z-40 px-3" style="bottom:calc(64px + env(safe-area-inset-bottom))">
     <div class="max-w-xl mx-auto rounded-2xl bg-[#1c1f24] shadow-2xl shadow-black/30 p-3 flex items-center gap-3 text-white">
-      <img src="icons/store-192.png" alt="" class="w-11 h-11 rounded-xl flex-shrink-0" />
+      <img src="icons/store-192.png" alt="Sagar Garments Belagavi app icon" class="w-11 h-11 rounded-xl flex-shrink-0" />
       <div class="flex-1 min-w-0"><b class="block text-sm">Get the Sagar Garments app</b>
         <span id="installHint" class="block text-[11px] text-neutral-300">Faster shopping • Order updates • Free</span></div>
       <button type="button" id="installBtn" onclick="installApp()" class="bg-white text-neutral-900 rounded-full px-4 py-2 text-xs font-extrabold flex-shrink-0">INSTALL</button>
@@ -2995,6 +3114,7 @@ var qrcode = function() {
     </div>
   </div>
 
+  <script src="nav.js?v=1"></script>
   <script>
     const SUPABASE_URL = "https://gfvyasgyceysfprvxysj.supabase.co";
     const SUPABASE_KEY = "sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU";
@@ -3024,6 +3144,8 @@ var qrcode = function() {
         } catch (e) { console.error("Supabase initialization failed:", e); }
       }
       if (sb) {
+        // Logged out in another tab, or the login ended: remove the private details here too.
+        sb.auth.onAuthStateChange(function(ev) { if (ev === "SIGNED_OUT") forgetCustomer(); });
         sb.auth.getSession().then(({data}) => {
           const user = data?.session?.user;
           if (user?.phone) {
@@ -3098,7 +3220,7 @@ var qrcode = function() {
       coupon_percent: 5,
       upi_id: "paytmqr6oqoeg@ptys",
       banner_text_kn: "Free Shipping Across India • Cash on Delivery Available (+₹99)",
-      store_policies: "India Post Dispatch (2–5 Days) • Size Exchange Support within 7 Days (Unworn with Tags) • WhatsApp Support: 9740403332"
+      store_policies: ""
     };
 
     let allProducts = [];
@@ -3170,12 +3292,11 @@ var qrcode = function() {
       renderMyPage();
     }
 
+    const VIEW_IDS = { home: "viewHome", cats: "viewCats", offers: "viewOffers", me: "viewMe", sub: "viewMeSub" };
     function showView(view) {
       if (view !== "home") offersOnly = false;
-      [["home","viewHome"],["cats","viewCats"],["offers","viewOffers"],["me","viewMe"],["sub","viewMeSub"]].forEach(function(x) {
-        const on = x[0] === view;
-        document.getElementById(x[1]).classList.toggle("hidden", !on);
-      });
+      Object.keys(VIEW_IDS).forEach(function(k) { document.getElementById(VIEW_IDS[k]).classList.toggle("hidden", k !== view); });
+      SGNAV.changed();
       if (view !== "home" || !offersOnly) setNav(view === "sub" ? "me" : view);
       const ft = document.getElementById("storeFooter"); if (ft) ft.classList.toggle("hidden", view !== "home");
       const mf = document.getElementById("miniFooter"); if (mf) mf.classList.toggle("hidden", view === "home");
@@ -3186,10 +3307,10 @@ var qrcode = function() {
     }
 
     function renderAllCats() {
-      const all = [{ name: t("all"), linkType: "category", linkValue: "All" }].concat(homeCategories);
+      const all = [{ name: t("all"), linkType: "category", linkValue: "All" }].concat(homeCategories.filter(function(c) { return tileHasProducts(c.linkType, c.linkValue || c.name); }));
       document.getElementById("allCatsGrid").innerHTML = all.map(function(c) {
         return `<button type="button" onclick="showView('home');handleCmsAction('${escHtml(c.linkType || 'category')}', '${escHtml(c.linkValue || c.name)}')" class="lux-tile rounded-2xl overflow-hidden text-left">
-          ${c.img ? `<img src="${c.img}" alt="" class="w-full aspect-square object-cover bg-[#efe7da]" />` : `<div class="w-full aspect-square serif-brand gold-text text-3xl font-bold flex items-center justify-center">All</div>`}
+          ${c.img ? `<img src="${c.img}" alt="Men's ${escHtml(c.name)} – Sagar Garments Belagavi" class="w-full aspect-square object-cover bg-[#efe7da]" />` : `<div class="w-full aspect-square serif-brand gold-text text-3xl font-bold flex items-center justify-center">All</div>`}
           <div class="text-sm font-bold p-2 text-neutral-900">${escHtml(c.name)}</div>
         </button>`;
       }).join("");
@@ -3313,6 +3434,9 @@ var qrcode = function() {
       if (after) after(); else { showView("me"); await openProfileOrders(); }
     }
     function onCustomerLoggedIn(phone) {
+      const before = load("sg_login", "");
+      if (before && before !== phone) forgetCustomer(true); // another customer on the same phone
+      store("sg_login", phone);
       const p = load("sg_profile", {});
       document.getElementById("profileGreeting").textContent = "Hello, " + ((p.First || p.Name) ? (p.First || p.Name) + " • " : "") + "+91 " + phone;
       document.getElementById("profileLoginBtn").classList.add("hidden");
@@ -3345,10 +3469,11 @@ var qrcode = function() {
       const { data: sessionData } = await sb.auth.getSession();
       const phone = sessionData?.session?.user?.phone;
       if (!phone) return;
-      let { data, error } = await sb.from("sg_orders").select("id,total_amount,payment_method,payment_verified,status,items,created_at,tracking_id,accepted_at,refund_status,refund_amount,cancel_reason,delivery_mode,delivery_name,delivery_phone,shipped_at,delivered_at").eq("phone", phone.replace(/\D/g, "").slice(-10)).order("created_at", { ascending: false }).limit(30);
+      let { data, error } = await sb.from("sg_orders").select("id,total_amount,payment_method,payment_verified,status,items,created_at,tracking_id,accepted_at,refund_status,refund_amount,cancel_reason,tracking_link,delivery_mode,delivery_name,delivery_phone,shipped_at,delivered_at,items_json").eq("phone", phone.replace(/\D/g, "").slice(-10)).order("created_at", { ascending: false }).limit(30);
       if (error) { document.getElementById("myOrdersList").innerHTML = '<p class="text-sm text-red-600">Unable to load orders. Please try again.</p>'; return; }
       data = (data || []).filter(function(o) { return !(o.payment_method === "ONLINE" && !o.payment_verified); });
-      store("sg_my_orders", (data || []).map(o => ({ id:o.id,total:o.total_amount,pay:o.payment_method,paid:!!o.payment_verified,status:o.status,items:o.items,tracking:o.tracking_id||"",accepted:!!o.accepted_at,refund:o.refund_status||"",refundAmt:o.refund_amount,reason:o.cancel_reason||"",dMode:o.delivery_mode||"",dName:o.delivery_name||"",dPhone:o.delivery_phone||"",createdAt:o.created_at,acceptedAt:o.accepted_at,shippedAt:o.shipped_at,deliveredAt:o.delivered_at,date:o.created_at ? new Date(o.created_at).toLocaleDateString("en-IN") : "" })));
+      store("sg_my_orders", (data || []).map(o => ({ id:o.id,total:o.total_amount,pay:o.payment_method,paid:!!o.payment_verified,status:o.status,items:o.items,tracking:o.tracking_id||"",link:o.tracking_link||"",accepted:!!o.accepted_at,refund:o.refund_status||"",refundAmt:o.refund_amount,reason:o.cancel_reason||"",dMode:o.delivery_mode||"",dName:o.delivery_name||"",dPhone:o.delivery_phone||"",createdAt:o.created_at,acceptedAt:o.accepted_at,shippedAt:o.shipped_at,deliveredAt:o.delivered_at,lines:o.status === "Delivered" && Array.isArray(o.items_json) ? o.items_json : [],date:o.created_at ? new Date(o.created_at).toLocaleDateString("en-IN") : "" })));
+      await loadMyReturns();
       renderMyPage();
     }
     async function openProfileOrders() {
@@ -3364,34 +3489,59 @@ var qrcode = function() {
       document.getElementById(id).classList.remove("hidden");
     }
     function showProfileWishlist() { openMeSub("profileWishlistSection", "My Wishlist"); }
-    function showProfileAddress() { openMeSub("profileAddressSection", "My Address"); }
+    function showProfileAddress() {
+      if (!loggedInPhone()) { openProfileLogin({ after: showProfileAddress }); return; }
+      openMeSub("profileAddressSection", "My Address");
+    }
     function hideProfileSections() { ["profileOrdersSection","profileWishlistSection","profileAddressSection"].forEach(id=>document.getElementById(id).classList.add("hidden")); }
+    // Mobile number of the customer logged in on this phone ("" when nobody is).
+    function loggedInPhone() {
+      try {
+        const ss = JSON.parse(localStorage.getItem("sb-gfvyasgyceysfprvxysj-auth-token") || "null");
+        const u = ss && (ss.user || (ss.currentSession && ss.currentSession.user));
+        return String((u && u.phone) || "").replace(/\D/g, "").slice(-10);
+      } catch (e) { return ""; }
+    }
+    // Remove the customer's private details (address, number, orders) from this phone. Bag and wishlist stay.
+    // keepCheckout: leave what is typed in the checkout form.
+    function forgetCustomer(keepCheckout) {
+      try { ["sg_profile","sg_my_orders","sg_login"].forEach(function(k) { localStorage.removeItem(k); }); } catch (e) {}
+      myReturns = [];
+      (keepCheckout ? ["p"] : ["p","c"]).forEach(function(x) {
+        P_FIELDS.forEach(function(f) { el(x + f).value = ""; });
+        el(x + "PostOffice").length = 1; // only "Select Post Office" stays
+        el(x + "PostOffice").classList.add("hidden");
+        el(x + "PostWrap").classList.add("hidden");
+        el(x + "PinMsg").textContent = "";
+        pinAsked[x] = "";
+      });
+      el("pFeedback").textContent = "";
+      el("trackPhoneInput").value = "";
+      el("trackOrderIdInput").value = "";
+      el("trackResultBox").textContent = "Enter your Order ID and mobile number to see the status.";
+      el("profileOtpPhone").value = "";
+      if (!keepCheckout) {
+        el("cPhone").readOnly = false;
+        el("cPhoneChange").classList.add("hidden");
+        el("cAddrCard").innerHTML = "";
+        showAddrForm(true);
+      }
+      el("profileGreeting").textContent = "Welcome to Sagar Garments";
+      el("profileLoginBtn").classList.remove("hidden");
+      el("profileLogoutBtn").classList.add("hidden");
+      const open = ["profileOrdersSection","profileAddressSection"].some(function(id) { return !el(id).classList.contains("hidden"); });
+      if (open) { hideProfileSections(); if (!el("viewMeSub").classList.contains("hidden")) showView("me"); }
+      renderMyPage();
+    }
     async function logoutProfile() {
       if (sb) {
         const { error } = await sb.auth.signOut();
-        if (error) { alert("Logout failed. Please try again."); return; }
+        // No internet: take the login off this phone anyway.
+        if (error) { try { localStorage.removeItem("sb-gfvyasgyceysfprvxysj-auth-token"); } catch (e) {} }
       }
-      // Clear the previous customer's private address from this device on logout.
-      try { localStorage.removeItem("sg_profile"); } catch (e) {}
-      P_FIELDS.forEach(function(f) {
-        const field = document.getElementById("p" + f);
-        if (!field) return;
-        field.value = "";
-        if (field.tagName === "SELECT") field.selectedIndex = 0;
-      });
-      ["pPinMsg","pFeedback"].forEach(function(id) {
-        const node = document.getElementById(id);
-        if (node) node.textContent = "";
-      });
-      const postOffice = document.getElementById("pPostOffice");
-      if (postOffice) postOffice.classList.add("hidden");
-      document.getElementById("pPostWrap").classList.add("hidden");
-      document.getElementById("profileGreeting").textContent = "Welcome to Sagar Garments";
-      document.getElementById("profileLoginBtn").classList.remove("hidden");
-      document.getElementById("profileLogoutBtn").classList.add("hidden");
+      forgetCustomer();
       hideProfileSections();
       showView("me");
-      renderMyPage();
     }
     function openContactUs() { window.location.href = "https://wa.me/919740403332?text=" + encodeURIComponent("Hello Sagar Garments, I need help."); }
     function openFaq() { alert("For product, size, delivery or return questions, please contact Sagar Garments on WhatsApp: 9740403332."); }
@@ -3563,6 +3713,7 @@ var qrcode = function() {
     }
     // The shop's own message box (instead of the browser's "sagargarments.in says" popup)
     let askQueue = Promise.resolve();
+    let askBack = function() {}; // phone Back while a question is open
     function askSheet(text, opts) {
       const run = function() { return askSheetNow(text, opts); };
       const p = askQueue.then(run, run);
@@ -3585,6 +3736,7 @@ var qrcode = function() {
       no.classList.toggle("hidden", !!opts.noCancel);
       box.classList.remove("hidden");
       return new Promise(function(res) {
+        askBack = function() { box.classList.add("hidden"); res(!!opts.noCancel); };
         ok.onclick = function() { box.classList.add("hidden"); res(true); };
         no.onclick = function() { box.classList.add("hidden"); res(false); };
       });
@@ -3623,6 +3775,7 @@ var qrcode = function() {
           <div>${escHtml(o.items)}</div>
           ${myOrderSteps(o)}
           ${myOrderExtra(o)}
+          ${rxOrderHtml(o)}
           <button type="button" onclick="checkMyOrder('${escHtml(o.id)}', this)" class="font-bold underline underline-offset-4 py-1">${t("checkStatus")}</button>
           <div></div>
         </div>`;
@@ -3638,7 +3791,7 @@ var qrcode = function() {
 
       const b = BUSINESS_INFO;
       document.getElementById("meLegal").textContent = [
-        storeSettings.store_policies,
+        policyLine(),
         b.legal_name && "Legal name: " + b.legal_name,
         b.address && "Address: " + b.address,
         b.gstin && "GSTIN: " + b.gstin,
@@ -3680,14 +3833,14 @@ var qrcode = function() {
       const amt = "₹" + Number(o.refundAmt || o.total);
       if (o.status === "Cancelled") {
         if (o.refund === "pending" || o.refund === "processed") return `<p class="bg-emerald-50 border border-emerald-200 text-emerald-900 p-2"><b>💸 Refund of ${amt} ${o.refund === "processed" ? "sent" : "started"}.</b> ${REFUND_MSG}</p>`;
-        if (o.refund === "failed") return contactSellerHtml(o, "Order cancelled. Your refund of " + amt + " is being sent again by the shop.");
+        if (o.refund === "failed") return contactSellerHtml(o, "Order cancelled. Your refund of " + amt + " will be sent by the shop.");
         if (o.refund === "manual") return `<p class="bg-amber-50 border border-amber-200 text-amber-900 p-2">Order cancelled. The shop will send ${amt} back to your UPI.</p>`;
         return "";
       }
       if (o.status === "Expired" || o.status === "Delivered") return "";
       if ((o.status === "Shipped" || o.status === "Delivered") && o.dMode === "courier") return `<div class="bg-neutral-50 border border-neutral-200 p-2 space-y-1"><p class="font-bold">🚚 Shipped by ${escHtml(o.dName || "courier")}</p>
         <p>Tracking number: <b class="font-mono">${escHtml(o.tracking)}</b> <button type="button" onclick="copyText('${escHtml(o.tracking)}', this)" class="underline font-bold ml-1">Copy</button></p>
-        <p class="text-neutral-500">Track it on the ${escHtml(o.dName || "courier")} website or app with this number.</p></div>`;
+        ${/^https?:\/\//i.test(o.link || "") ? `<a href="${escHtml(o.link)}" target="_blank" rel="noopener" class="block border border-neutral-900 py-2 text-center font-bold">📍 Track my parcel</a>` : `<p class="text-neutral-500">Track it on the ${escHtml(o.dName || "courier")} website or app with this number.</p>`}</div>`;
       if (o.status === "Shipped" && o.dMode === "self") return `<div class="bg-emerald-50 border border-emerald-200 p-2 space-y-1.5"><p class="font-bold text-emerald-900">🛵 Out for delivery with ${escHtml(o.dName)}</p>
         <a href="tel:+91${escHtml(o.dPhone)}" class="block border border-neutral-900 py-2 text-center font-bold">📞 Call ${escHtml(o.dName)} (${escHtml(o.dPhone)})</a></div>`;
       if (myCanCancel(o)) return `<button type="button" onclick="cancelMyOrder('${escHtml(o.id)}', this)" class="w-full border border-red-600 text-red-700 font-bold py-2">✕ Cancel order</button>`;
@@ -3710,6 +3863,268 @@ var qrcode = function() {
       else if (res.refund === "failed") alert("✅ Order cancelled.\n\nThe refund could not start right now. The shop will send it again soon.");
       else if (res.refund === "manual") alert("✅ Order cancelled.\n\nThe shop will send ₹" + Number(res.amount) + " back to your UPI.");
       else alert("✅ Order cancelled.");
+      await loadCustomerOrders();
+    }
+
+    // =========================================================
+    // RETURN (money back) and EXCHANGE (other size)
+    // On/Off and days come from the admin (design_json.returns). The server checks every rule again.
+    // =========================================================
+    let myReturns = [];
+    let rx = null;
+    const RX_REASONS = { size: "Size does not fit", dislike: "I did not like it", damaged: "Item is damaged", wrong: "Wrong item or size was sent" };
+    async function loadMyReturns() {
+      const { data, error } = await sb.from("sg_returns").select("*").order("created_at", { ascending: false }).limit(50);
+      myReturns = error ? [] : (data || []);
+    }
+    function rxCfg() { const c = designCfg().returns; return (c && typeof c === "object") ? c : null; }
+    // One place for the short policy text on the home page and in My Page. Days and On/Off come from
+    // the admin (Store Settings > Return & Exchange), the same as refund.html. Post times are the same as shipping.html.
+    function dayText(n) { n = rxDays(n); return n + (n === 1 ? " day" : " days"); }
+    function policyLine() {
+      const c = rxCfg(), out = ["We send your order by India Post within 2–5 working days. Delivery takes 3–10 days after that."];
+      if (c) {
+        out.push(c.exc_on ? "Size exchange within " + dayText(c.exc_days) + " of delivery (unused, with tags)." : "Size exchange is not available now.");
+        out.push(c.ret_on ? "Return for money back within " + dayText(c.ret_days) + " of delivery." : "No money-back return if you change your mind.");
+        out.push("Damaged or wrong item: tell us within 48 hours of delivery.");
+      }
+      return out.join("\n");
+    }
+    function exchangeBadge() { // [title, sub] for the row under the banner and the footer
+      const c = rxCfg();
+      if (!c) return ["Size", "Exchange"];
+      return c.exc_on ? [rxDays(c.exc_days) + "-Day", "Size Exchange"] : ["Wrong item?", "We replace it"];
+    }
+    function rxDays(n) { return Math.min(30, Math.max(1, Number(n) || 7)); }
+    function rxShop() { return rxCfg()?.address || "SAGAR GARMENTS\nCTS NO.1814, KRISHIK SAMAJ COMPLEX\nBELAGAVI, KARNATAKA - 590003\nMobile: 9740403332"; }
+    function rxDate(d) { return new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); }
+    function rxVariants(it) {
+      const p = allProducts.find(function(x) { return String(x.id) === String(it.id); });
+      const vars = p ? parseArr(p.variants_json, []) : [];
+      const same = function(v) { return String(v.sku || "").toLowerCase() === String(it.sku || "").toLowerCase(); };
+      const mine = vars.find(same);
+      const price = function(v) { return Number(v.price || p.price || 0); };
+      return {
+        p: p, mine: mine,
+        left: mine ? Number(mine.stock || 0) : (p && !vars.length ? Number(p.stock || 0) : 0),
+        sizes: vars.filter(function(v) { return !mine || String(v.color || "") === String(mine.color || ""); }).map(function(v) {
+          return { sku: v.sku, size: v.size, own: v === mine, stock: Number(v.stock || 0), ok: !mine || price(v) === price(mine) };
+        })
+      };
+    }
+    // What the customer may ask for this item now: { exchange: [reasons], return: [reasons] }
+    function rxOptions(o, idx) {
+      const c = rxCfg(), it = o.lines[idx], out = { exchange: [], return: [], offer: false };
+      if (!c || !o.deliveredAt) return out;
+      const age = Date.now() - new Date(o.deliveredAt).getTime(), day = 864e5;
+      const d = designCfg();
+      out.offer = [].concat(d.clearance || [], d.exchange_only || []).map(String).indexOf(String(it.id)) !== -1;
+      if (c.exc_on && age < rxDays(c.exc_days) * day) out.exchange.push("size");
+      if (c.ret_on && !out.offer && age < rxDays(c.ret_days) * day) out.return.push("size", "dislike");
+      if (age < 2 * day) {
+        const v = rxVariants(it);
+        if (v.left > 0) out.exchange.push("damaged", "wrong");
+        if (v.left <= 0 || (c.ret_on && !out.offer)) out.return.push("damaged", "wrong");
+      }
+      return out;
+    }
+    function rxOrderHtml(o) {
+      if (o.status !== "Delivered" || !Array.isArray(o.lines) || !o.lines.length) return "";
+      const rows = o.lines.map(function(it, i) {
+        const reqs = myReturns.filter(function(r) { return r.order_id === o.id && r.item_no === i; });
+        const used = reqs.reduce(function(n, r) { return n + (["Rejected", "Cancelled"].indexOf(r.status) === -1 ? Number(r.qty) : 0); }, 0);
+        const left = Number(it.qty || 1) - used, op = rxOptions(o, i);
+        const btn = function(kind, label, cls) { return op[kind].length && left > 0 ? `<button type="button" onclick="rxOpen('${escHtml(o.id)}', ${i}, '${kind}')" class="flex-1 ${cls} font-bold py-2.5 rounded-full">${label}</button>` : ""; };
+        const btns = btn("exchange", "Exchange size", "bg-neutral-950 text-white") + btn("return", "Return", "border border-neutral-900");
+        if (!btns && !reqs.length) return "";
+        return `<div class="border-t border-neutral-200 pt-2 space-y-2">
+          ${o.lines.length > 1 ? `<p class="font-bold">${escHtml(it.name)} <span class="font-normal text-neutral-500">${escHtml(it.variant || "")}</span></p>` : ""}
+          ${reqs.map(rxStatusHtml).join("")}
+          ${btns ? `<div class="flex gap-2">${btns}</div>${op.offer ? `<p class="text-neutral-500">Offer item: exchange only, no money refund.</p>` : ""}` : ""}
+        </div>`;
+      }).join("");
+      return rows;
+    }
+    function rxStatusHtml(r) {
+      const isRet = r.kind === "return", name = isRet ? "Return" : "Exchange";
+      const box = function(cls, title, text, extra) {
+        return `<div class="${cls} border p-3 rounded-lg space-y-2"><p class="font-bold">${name}: ${title}</p>${text ? `<p>${text}</p>` : ""}${extra || ""}<p class="text-[10px] opacity-70 font-mono">${escHtml(r.id)}</p></div>`;
+      };
+      const cancel = `<button type="button" onclick="rxCancel('${escHtml(r.id)}')" class="underline font-bold py-1">Cancel request</button>`;
+      const amt = "₹" + Number(r.refund_amount || 0), want = escHtml(r.new_variant || "");
+      const post = r.shop_pays_post && r.post_amount ? (r.post_paid_at ? "Postage ₹" + Number(r.post_amount) + " is paid to your UPI." : "We will send your postage ₹" + Number(r.post_amount) + " to " + escHtml(r.upi_id || "your UPI") + " after the parcel reaches us.") : "";
+      const amber = "bg-amber-50 border-amber-200 text-amber-950", green = "bg-emerald-50 border-emerald-200 text-emerald-950", grey = "bg-neutral-50 border-neutral-200 text-neutral-700";
+      if (r.status === "Requested") return box(amber, "waiting for the shop", (isRet ? "Refund " + amt : "New size " + want) + ". Please do not send the parcel yet. You will see our label here after we approve.", cancel);
+      if (r.status === "Approved") return box(green, "approved", "Stick our label on the parcel and hand it in at your India Post office.",
+        `<div class="flex gap-2"><button type="button" onclick="rxLabel('${escHtml(r.id)}')" class="flex-1 bg-neutral-950 text-white font-bold py-2.5 rounded-full">See label</button>
+         <button type="button" onclick="rxPosted('${escHtml(r.id)}')" class="flex-1 border border-neutral-900 bg-white font-bold py-2.5 rounded-full">I posted it</button></div>${cancel}`);
+      if (r.status === "Sent") return box(amber, "parcel on the way to us", "Tracking: <b class=\"font-mono\">" + escHtml(r.post_tracking) + "</b>. " + post);
+      if (r.status === "Received") return box(amber, "parcel reached us", (isRet ? "We are checking it. Your money (" + amt + ") will be sent by " + rxDate(+new Date(r.received_at) + 10 * 864e5) + "." : "We are checking it. Your new size will be sent soon.") + (post ? " " + post : ""));
+      if (r.status === "Rejected") return box(grey, "not accepted", "Reason: " + escHtml(r.shop_note || "Please contact us"));
+      if (r.status === "Cancelled") return box(grey, "cancelled", "");
+      if (isRet) {
+        if (r.refund_status === "failed") return box(amber, "refund on the way", "We are sending your refund of " + amt + ". Please contact us if you do not get it.");
+        if (r.refund_status === "manual") return box(green, "refund sent", amt + " was sent to your UPI" + (r.upi_id ? " (" + escHtml(r.upi_id) + ")" : "") + "." + (post ? " " + post : ""));
+        return box(green, r.refund_status === "processed" ? "refund sent" : "refund started", amt + ". " + REFUND_MSG + (post ? " " + post : ""));
+      }
+      return box(green, "new size sent", want + ". Tracking: <b class=\"font-mono\">" + escHtml(r.new_tracking || "") + "</b>" + (post ? ". " + post : ""));
+    }
+
+    function rxClose() { document.getElementById("rxSheet").classList.add("hidden"); }
+    function rxShow(html) {
+      document.getElementById("rxBody").innerHTML = html;
+      const sh = document.getElementById("rxSheet"); sh.classList.remove("hidden"); sh.firstElementChild.scrollTop = 0;
+    }
+    const RX_INPUT = "w-full border border-neutral-300 rounded-lg px-3 py-3 text-base bg-white";
+    function rxStep(n, title, text) {
+      return `<div class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-neutral-950 text-white text-sm font-bold flex items-center justify-center">${n}</span><div class="min-w-0"><p class="text-sm font-bold">${title}</p><p class="text-xs text-neutral-600">${text}</p></div></div>`;
+    }
+    // First screen: tells politely that the customer posts the parcel themselves.
+    function rxOpen(orderId, idx, kind) {
+      const o = load("sg_my_orders", []).find(function(x) { return x.id === orderId; });
+      if (!o) return;
+      rx = { o: o, idx: idx, it: o.lines[idx], kind: kind, op: rxOptions(o, idx), reason: "", sku: "", photos: [], qty: 1, upi: "", note: "" };
+      const ret = kind === "return";
+      rxShow(`<div class="pr-10"><p class="text-lg font-bold">${ret ? "Return this item" : "Exchange this item"}</p><p class="text-xs text-neutral-500">${escHtml(rx.it.name)} ${escHtml(rx.it.variant || "")}</p></div>
+        <p class="text-sm text-neutral-800">We are happy to help. Please note that we do not have home pickup. This is how it works:</p>
+        <div class="space-y-3">
+          ${rxStep(1, "We give you our shipping label", "After we approve, the label comes in My Orders.")}
+          ${rxStep(2, "You stick it on the parcel", "Pack the item unused, unwashed and with its tags.")}
+          ${rxStep(3, "You hand it in at India Post", "Please take it to your nearest post office yourself.")}
+          ${ret ? rxStep(4, "We check it and send your money", "Within 7 to 10 days after the parcel reaches us.") : rxStep(4, "We send the new size", "After the parcel reaches us and we check it.")}
+        </div>
+        <p class="text-xs bg-neutral-100 rounded-lg p-3 text-neutral-700">${ret ? "You pay the postage at the post office. If the item was damaged or wrong, we pay it back to you." : "Exchange is free. You pay the postage at the post office, and we pay it back to your UPI. Keep the receipt."}</p>
+        <button type="button" onclick="rxForm()" class="w-full bg-neutral-950 text-white font-bold py-3.5 rounded-full text-sm">OK, I will post it</button>
+        <button type="button" onclick="rxClose()" class="w-full text-neutral-600 font-bold py-1 text-sm">Not now</button>`);
+    }
+    function rxForm() {
+      const ret = rx.kind === "return", fault = rx.reason === "damaged" || rx.reason === "wrong", v = rxVariants(rx.it), max = Number(rx.it.qty || 1);
+      let sizes = "";
+      if (!ret && rx.reason) {
+        const free = v.sizes.some(function(z) { return z.stock >= rx.qty && z.ok && (fault || !z.own); });
+        if (v.sizes.length && !free) sizes = `<p class="text-sm bg-amber-50 border border-amber-200 rounded-lg p-3">Sorry, no other size is in stock now. <a class="underline font-bold" target="_blank" rel="noopener" href="${waLink("Hello, I need an exchange for order " + rx.o.id)}">Ask us on WhatsApp</a></p>`;
+        else if (v.sizes.length) sizes = `<div class="space-y-2"><p class="text-sm font-bold">${fault ? "Which size should we send?" : "Which size do you need?"}</p><div class="flex flex-wrap gap-2">${v.sizes.map(function(z) {
+          const can = z.stock >= rx.qty && z.ok && (fault || !z.own);
+          return `<button type="button" ${can ? `onclick="rxSet('sku', '${escHtml(z.sku)}')"` : "disabled"} class="min-w-[52px] px-3 py-2.5 rounded-lg border text-sm font-bold ${rx.sku === z.sku ? "bg-neutral-950 text-white border-neutral-950" : can ? "border-neutral-400" : "border-neutral-200 text-neutral-300 line-through"}">${escHtml(z.size)}</button>`;
+        }).join("")}</div></div>`;
+      }
+      rxShow(`<div class="pr-10"><p class="text-lg font-bold">${ret ? "Return" : "Exchange"}</p><p class="text-xs text-neutral-500">${escHtml(rx.it.name)} ${escHtml(rx.it.variant || "")}</p></div>
+        <div class="space-y-2"><p class="text-sm font-bold">What is the reason?</p>${rx.op[rx.kind].map(function(k) {
+          return `<button type="button" onclick="rxSet('reason', '${k}')" class="w-full text-left px-3 py-3 rounded-lg border text-sm ${rx.reason === k ? "border-neutral-950 bg-neutral-100 font-bold" : "border-neutral-300"}">${rx.reason === k ? "● " : "○ "}${RX_REASONS[k]}</button>`;
+        }).join("")}</div>
+        ${max > 1 ? `<div class="space-y-2"><p class="text-sm font-bold">How many pieces?</p><div class="flex gap-2">${Array.from({ length: Math.min(max, 10) }, function(_, i) { return `<button type="button" onclick="rxSet('qty', ${i + 1})" class="w-11 py-2.5 rounded-lg border text-sm font-bold ${rx.qty === i + 1 ? "bg-neutral-950 text-white" : "border-neutral-400"}">${i + 1}</button>`; }).join("")}</div></div>` : ""}
+        ${sizes}
+        ${fault ? `<div class="space-y-2"><p class="text-sm font-bold">Photo of the problem</p><div class="flex gap-2">${rx.photos.map(function(u, i) { return `<button type="button" onclick="rx.photos.splice(${i},1);rxForm()" class="relative" aria-label="Remove photo"><img src="${u}" alt="" class="w-16 h-20 object-cover rounded-lg border" /><span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-neutral-950 text-white text-xs">×</span></button>`; }).join("")}
+          ${rx.photos.length < 3 ? `<label class="w-16 h-20 rounded-lg border-2 border-dashed border-neutral-400 flex items-center justify-center text-2xl text-neutral-500">+<input type="file" accept="image/*" class="hidden" onchange="rxAddPhoto(this)" aria-label="Add photo" /></label>` : ""}</div></div>` : ""}
+        ${ret && rx.o.pay !== "ONLINE" ? `<label class="block space-y-2"><span class="block text-sm font-bold">Your UPI ID for the refund</span><input class="${RX_INPUT}" value="${escHtml(rx.upi)}" oninput="rx.upi=this.value" placeholder="name@okaxis" autocapitalize="off" /></label>` : ""}
+        ${ret && rx.o.pay === "ONLINE" ? `<p class="text-xs text-neutral-600">The money goes back to the account you paid from.</p>` : ""}
+        <label class="block space-y-2"><span class="block text-sm font-bold">Anything else? <span class="font-normal text-neutral-500">(optional)</span></span><textarea rows="2" maxlength="300" class="${RX_INPUT}" oninput="rx.note=this.value">${escHtml(rx.note)}</textarea></label>
+        <p id="rxErr" class="text-sm text-red-700 font-bold" role="alert"></p>
+        <button type="button" id="rxGo" onclick="rxSend()" class="w-full bg-neutral-950 text-white font-bold py-3.5 rounded-full text-sm">Send request</button>`);
+    }
+    function rxSet(k, val) {
+      const top = document.getElementById("rxSheet").firstElementChild.scrollTop;
+      rx[k] = val;
+      if (k !== "sku") {
+        rx.sku = "";
+        if (rx.reason === "damaged" || rx.reason === "wrong") { const m = rxVariants(rx.it).sizes.find(function(z) { return z.own && z.stock >= rx.qty; }); if (m) rx.sku = m.sku; }
+      }
+      rxForm(); document.getElementById("rxSheet").firstElementChild.scrollTop = top;
+    }
+    // Makes the photo small (about 300 KB) so it sends fast on mobile data.
+    function rxShrink(file) {
+      return new Promise(function(res, rej) {
+        const u = URL.createObjectURL(file), im = new Image();
+        im.onerror = function() { URL.revokeObjectURL(u); rej(new Error("photo")); };
+        im.onload = function() {
+          let w = Math.min(1100, im.naturalWidth), out = "";
+          for (let i = 0; i < 6; i++) {
+            const c = document.createElement("canvas"); c.width = w; c.height = Math.max(1, Math.round(im.naturalHeight * w / im.naturalWidth));
+            const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+            out = c.toDataURL("image/jpeg", 0.7);
+            if (out.length < 400000) break;
+            w = Math.round(w * 0.75);
+          }
+          URL.revokeObjectURL(u); res(out);
+        };
+        im.src = u;
+      });
+    }
+    async function rxAddPhoto(inp) {
+      if (!inp.files[0]) return;
+      try { rx.photos.push(await rxShrink(inp.files[0])); rxForm(); } catch (e) { document.getElementById("rxErr").textContent = "This photo could not be opened. Please try another one."; }
+    }
+    async function rxCall(fn, args, btnId, label) {
+      const b = document.getElementById(btnId), err = document.getElementById("rxErr");
+      err.textContent = ""; b.disabled = true; b.textContent = "Please wait…";
+      const { data, error } = await sb.rpc(fn, args);
+      b.disabled = false; b.textContent = label;
+      if (error || !data || !data.ok) { err.textContent = (data && data.message) || "Could not send. Please check your internet and try again."; return null; }
+      return data;
+    }
+    async function rxSend() {
+      const err = document.getElementById("rxErr"), ret = rx.kind === "return", fault = rx.reason === "damaged" || rx.reason === "wrong";
+      if (!rx.reason) return err.textContent = "Please choose the reason.";
+      if (!ret && rxVariants(rx.it).sizes.length && !rx.sku) return err.textContent = "Please choose the size.";
+      if (fault && !rx.photos.length) return err.textContent = "Please add a photo.";
+      if (ret && rx.o.pay !== "ONLINE" && !rx.upi.trim()) return err.textContent = "Please enter your UPI ID.";
+      const d = await rxCall("sg_return_create", { p_order_id: rx.o.id, p_item_no: rx.idx, p_qty: rx.qty, p_kind: rx.kind, p_reason: rx.reason, p_note: rx.note, p_new_sku: rx.sku, p_upi: rx.upi, p_photos: fault ? rx.photos : [] }, "rxGo", "Send request");
+      if (!d) return;
+      rxShow(`<div class="text-center space-y-3 pt-4"><p class="text-4xl">✅</p><p class="text-lg font-bold">Request sent</p>
+        <p class="text-sm text-neutral-700">Please wait for our approval. <b>Do not post the parcel yet.</b> Our shipping label will come in My Orders. Stick it on the parcel and hand it in at India Post.</p>
+        <button type="button" onclick="rxClose()" class="w-full bg-neutral-950 text-white font-bold py-3.5 rounded-full text-sm">OK</button></div>`);
+      await loadCustomerOrders();
+    }
+    async function rxCancel(id) {
+      if (!(await askSheet("You can ask again later if there is still time.", { title: "Cancel this request?", ok: "Yes, cancel", no: "No, keep it", danger: true }))) return;
+      const { data, error } = await sb.rpc("sg_return_cancel", { p_id: id });
+      if (error || !data || !data.ok) alert((data && data.message) || "Could not cancel. Please try again.");
+      await loadCustomerOrders();
+    }
+
+    function rxLabelInner(r) {
+      return `<div style="font-size:11px;letter-spacing:.04em">${r.kind === "return" ? "RETURN" : "EXCHANGE"} PARCEL</div>
+        <div style="font-size:24px;font-weight:800;font-family:monospace">${escHtml(r.id)}</div>
+        <div style="border-top:2px solid #111;margin-top:8px;padding-top:8px"><b>TO:</b><div style="font-size:17px;font-weight:700;white-space:pre-line;line-height:1.35">${escHtml(rxShop())}</div></div>
+        <div style="border-top:1px dashed #111;margin-top:10px;padding-top:8px"><b>FROM:</b> ${escHtml(r.customer_name || "")}<br>Mobile: ${escHtml(String(r.phone || "").slice(-10))}<br>Order: ${escHtml(r.order_id)}</div>`;
+    }
+    function rxLabel(id) {
+      const r = myReturns.find(function(x) { return x.id === id; }); if (!r) return;
+      rxShow(`<div class="pr-10"><p class="text-lg font-bold">Our shipping label</p></div>
+        <div style="border:2px solid #111;padding:14px;font-size:13px;color:#111;background:#fff">${rxLabelInner(r)}</div>
+        <button type="button" onclick="rxPrint('${escHtml(id)}')" class="w-full bg-neutral-950 text-white font-bold py-3.5 rounded-full text-sm">Print label</button>
+        <p class="text-sm"><b>No printer?</b> Write the same address and the number <b class="font-mono">${escHtml(r.id)}</b> on paper and stick it on the parcel.</p>
+        <p class="text-sm">Pay the postage at the post office and keep the receipt. Then open My Orders and tap <b>I posted it</b>.</p>`);
+    }
+    function rxPrint(id) {
+      const r = myReturns.find(function(x) { return x.id === id; });
+      const w = window.open("", "_blank");
+      if (!w) return alert("Please allow pop-ups to print, or write the label by hand.");
+      w.document.write(`<!DOCTYPE html><title>Label ${escHtml(r.id)}</title><body style="font-family:Arial,sans-serif;margin:10mm"><div style="width:100mm;border:2px solid #111;padding:5mm;font-size:13px;box-sizing:border-box">${rxLabelInner(r)}</div></body>`);
+      w.document.close(); w.focus(); setTimeout(function() { w.print(); }, 300);
+    }
+    function rxPosted(id) {
+      const r = myReturns.find(function(x) { return x.id === id; }); if (!r) return;
+      rx = { id: id, receipt: "" };
+      rxShow(`<div class="pr-10"><p class="text-lg font-bold">I posted the parcel</p><p class="text-xs text-neutral-500">You find these on the India Post receipt.</p></div>
+        <label class="block space-y-2"><span class="block text-sm font-bold">Tracking number</span><input id="rxTrack" class="${RX_INPUT} uppercase" placeholder="CX123456789IN" autocapitalize="characters" /></label>
+        ${r.shop_pays_post ? `<label class="block space-y-2"><span class="block text-sm font-bold">Postage you paid (₹)</span><input id="rxPaid" type="number" inputmode="numeric" class="${RX_INPUT}" placeholder="85" /></label>
+        <label class="block space-y-2"><span class="block text-sm font-bold">Photo of the receipt</span><input type="file" accept="image/*" onchange="rxReceipt(this)" class="block w-full text-sm" /></label>
+        <img id="rxRecImg" alt="" class="hidden h-28 rounded-lg border" />
+        <label class="block space-y-2"><span class="block text-sm font-bold">Your UPI ID</span><input id="rxUpi" class="${RX_INPUT}" value="${escHtml(r.upi_id || "")}" placeholder="name@okaxis" autocapitalize="off" /><span class="block text-xs text-neutral-600">We send the postage here after the parcel reaches us.</span></label>` : ""}
+        <p id="rxErr" class="text-sm text-red-700 font-bold" role="alert"></p>
+        <button type="button" id="rxGo" onclick="rxSendPosted()" class="w-full bg-neutral-950 text-white font-bold py-3.5 rounded-full text-sm">Save</button>`);
+    }
+    async function rxReceipt(inp) {
+      if (!inp.files[0]) return;
+      try { rx.receipt = await rxShrink(inp.files[0]); const im = document.getElementById("rxRecImg"); im.src = rx.receipt; im.classList.remove("hidden"); }
+      catch (e) { document.getElementById("rxErr").textContent = "This photo could not be opened. Please try another one."; }
+    }
+    async function rxSendPosted() {
+      const val = function(i) { const e = document.getElementById(i); return e ? e.value.trim() : ""; };
+      const d = await rxCall("sg_return_posted", { p_id: rx.id, p_tracking: val("rxTrack"), p_post_amount: Number(val("rxPaid")) || null, p_upi: val("rxUpi"), p_receipt: rx.receipt }, "rxGo", "Save");
+      if (!d) return;
+      rxClose(); alert("✅ Thank you. We will tell you here when the parcel reaches us.");
       await loadCustomerOrders();
     }
 
@@ -3768,12 +4183,10 @@ var qrcode = function() {
           }
           storeSettings = Object.assign({}, storeSettings, settings);
           // Home page design saved from the admin panel
-          heroBanners = parseArr(settings.hero_banners_json, []).filter(Boolean);
-          if (!heroBanners.length) heroBanners = DEFAULT_BANNERS.slice();
-          homeCategories = parseArr(settings.home_categories_json, []).filter(Boolean);
-          if (!homeCategories.length) homeCategories = DEFAULT_CATEGORIES.slice();
-          topBrands = parseArr(settings.top_brands_json, []).filter(Boolean);
-          if (!topBrands.length) topBrands = DEFAULT_BRANDS.slice();
+          // An empty list saved by the shop stays empty; the samples are only for a shop that never saved one
+          heroBanners = parseArr(settings.hero_banners_json, DEFAULT_BANNERS.slice()).filter(Boolean);
+          homeCategories = parseArr(settings.home_categories_json, DEFAULT_CATEGORIES.slice()).filter(Boolean);
+          topBrands = parseArr(settings.top_brands_json, DEFAULT_BRANDS.slice()).filter(Boolean);
         }
         storeLoading = false;
         renderAllStoreSections();
@@ -3802,11 +4215,12 @@ var qrcode = function() {
     }
     // Share one product on WhatsApp with a short link: https://sagargarments.in/p/<ID>
     // That page shows the product's own photo, name and price in the WhatsApp preview,
-    // then opens this product in the store (?c= keeps the colour the customer was looking at).
+    // then opens this product in the store (?c= keeps the colour the customer was looking at, ?s=1 is a share without one).
+    // Without ?c= or ?s= the page stays open: that is the product page Google shows in search.
     // wa.me/?text= (no phone number) lets the person pick any chat; the old version opened the shop's own chat.
     function productShareUrl(p, colour) {
       const colours = Array.from(new Set(parseArr(p.variants_json, []).map(function(v) { return v.color; }).filter(Boolean)));
-      return "https://sagargarments.in/p/" + encodeURIComponent(p.id) + (colour && colours.length > 1 ? "?c=" + encodeURIComponent(colour) : "");
+      return productPageUrl(p.id) + (colour && colours.length > 1 ? "?c=" + encodeURIComponent(colour) : "?s=1");
     }
     function shareCurrentProduct() {
       const p = modalProduct;
@@ -3822,6 +4236,39 @@ var qrcode = function() {
     }
 
     // ---- phone Back button closes the open window instead of leaving the site ----
+    // Every page (Offers, My Page, a category…) and open box is one Back step: see nav.js
+    const SGNAV = sgNav({
+      view: function() {
+        const v = ["home", "cats", "offers", "me", "sub"].find(function(x) { return !document.getElementById(VIEW_IDS[x]).classList.contains("hidden"); }) || "home";
+        if (v === "sub") return { v: v, s: ["profileOrdersSection", "profileWishlistSection", "profileAddressSection"].find(function(i) { return !document.getElementById(i).classList.contains("hidden"); }) || "" };
+        if (v === "offers") return { v: v, f: offersFilter };
+        if (v === "home") return { v: v, c: activeCategoryFilter, b: activeBrandFilter || "", o: offersOnly, k: clearanceOnly, q: !!document.getElementById("searchInput").value.trim() };
+        return { v: v };
+      },
+      apply: function(x) {
+        if (x.v === "sub") {
+          if (x.s === "profileWishlistSection") return showProfileWishlist();
+          if (x.s === "profileAddressSection" && loggedInPhone()) return showProfileAddress();
+          if (x.s === "profileOrdersSection" && document.getElementById("profileLoginBtn").classList.contains("hidden")) return openMeSub(x.s, "My Orders");
+          return showView("me");
+        }
+        if (x.v === "offers") offersFilter = x.f || null;
+        showView(x.v);
+        if (x.v !== "home") return;
+        activeCategoryFilter = x.c || "All"; activeBrandFilter = x.b || ""; offersOnly = !!x.o; clearanceOnly = !!x.k;
+        if (!x.q) document.getElementById("searchInput").value = "";
+        renderCategoryCards(); renderTopBrands(); applyFilters();
+      },
+      layers: [
+        { id: "productModal", close: function() { closeProductModal(); } }, { id: "quickAddSheet", close: function() { hideLayers(); } },
+        { id: "cartModal", close: function() { hideLayers(); } },
+        { id: "coPayPart", open: function() { return ["cartModal", "cartCheckoutPart", "coPayPart"].every(function(i) { return !document.getElementById(i).classList.contains("hidden"); }); }, close: function() { cartBack(); } },
+        { id: "trackModal", close: function() { hideLayers(); } }, { id: "successModal", close: function() { hideLayers(); } },
+        { id: "sizeChartSheet", close: function() { closeSizeChart(); } }, { id: "profileLoginModal", close: function() { closeProfileLogin(); } },
+        { id: "rxSheet", close: function() { rxClose(); } }, { id: "askSheet", close: function() { askBack(); } }
+      ],
+      watch: ["coPayPart", "cartCheckoutPart"]
+    });
     const LAYERS = ["productModal","cartModal","trackModal","successModal","quickAddSheet"];
     function hideLayers() {
       const wasProduct = !document.getElementById("productModal").classList.contains("hidden");
@@ -3831,13 +4278,9 @@ var qrcode = function() {
     function openLayer(id) {
       hideLayers();
       document.getElementById(id).classList.remove("hidden");
-      if (!(history.state && history.state.layer)) history.pushState({ layer: true }, "");
+      SGNAV.now();
     }
-    function closeLayers() {
-      hideLayers();
-      if (history.state && history.state.layer) history.back();
-    }
-    window.addEventListener("popstate", hideLayers);
+    function closeLayers() { hideLayers(); }
 
     // New photos are saved as NAME_m.webp (big) + NAME_t.webp (small). Small lists use the small one.
     function thumbUrl(u) { u = String(u || ""); return /_m\.(webp|jpg)$/.test(u) ? u.replace(/_m\.(webp|jpg)$/, "_t.$1") : u; }
@@ -3865,7 +4308,7 @@ var qrcode = function() {
       document.getElementById("codFeeLabel").textContent = codFeeNow() > 0 ? "(+₹" + codFeeNow() + ")" : "(No extra fee)";
       syncOnlinePayOption();
       document.getElementById("displayUpiId").textContent = storeSettings.upi_id || "paytmqr6oqoeg@ptys";
-      document.getElementById("storePoliciesText").textContent = storeSettings.store_policies || localStorage.getItem("sg_store_policies") || "India Post Dispatch (2–5 Days) • Size Exchange Support within 7 Days • WhatsApp Support: 9740403332";
+      document.getElementById("storePoliciesText").textContent = policyLine();
 
       const cleanWa = String(storeSettings.whatsapp_no || "919740403332").replace(/\D/g, "");
       document.getElementById("waSupportLink").href = `https://wa.me/${cleanWa}`;
@@ -3899,10 +4342,10 @@ var qrcode = function() {
       box.innerHTML = `
         <div class="relative ${b.img ? "aspect-[4/5]" : "h-[300px]"} sm:aspect-auto sm:h-[480px] flex items-center overflow-hidden bg-gradient-to-br from-[#2b3238] via-[#22282d] to-[#1c1f24]" ontouchstart="heroTouchX=event.touches[0].clientX" ontouchend="heroSwipe(event.changedTouches[0].clientX)">
           ${b.img ? `<img src="${b.img}" alt="" aria-hidden="true" class="hidden sm:block absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-35 pointer-events-none" />
-            <img src="${b.img}" alt="" onclick="${act}" class="absolute inset-0 w-full h-full object-cover cursor-pointer sm:inset-auto sm:top-0 sm:h-full sm:w-auto sm:aspect-[4/5] ${showTxt ? "sm:right-[6%]" : "sm:left-1/2 sm:-translate-x-1/2"} sm:shadow-2xl sm:shadow-black/40" />${showTxt ? `<div class="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-transparent sm:via-black/30 pointer-events-none"></div>` : ""}` : ""}
+            <img src="${b.img}" alt="${escHtml(b.title_en || b.title_kn || "Men's Jeans, T-Shirts, Jackets, Track Pants and TechnoSport")} – Sagar Garments Belagavi" onclick="${act}" class="absolute inset-0 w-full h-full object-cover cursor-pointer sm:inset-auto sm:top-0 sm:h-full sm:w-auto sm:aspect-[4/5] ${showTxt ? "sm:right-[6%]" : "sm:left-1/2 sm:-translate-x-1/2"} sm:shadow-2xl sm:shadow-black/40" />${showTxt ? `<div class="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-transparent sm:via-black/30 pointer-events-none"></div>` : ""}` : ""}
           <div class="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-10 space-y-3 ${showTxt ? "" : "pointer-events-none"}">
             ${showTxt && b.tag ? `<div class="inline-block border border-white/50 text-white text-[11px] sm:text-xs font-bold tracking-[0.2em] uppercase px-3 py-1 rounded-full">${escHtml(b.tag)}</div>` : ""}
-            ${showTxt && (b.title_en || b.title_kn) ? `<h1 class="serif-hero text-[34px] sm:text-6xl leading-[1.02] max-w-[75%] sm:max-w-xl">${escHtml(b.title_en || b.title_kn)}</h1>` : ""}
+            ${showTxt && (b.title_en || b.title_kn) ? `<h2 class="serif-hero text-[34px] sm:text-6xl leading-[1.02] max-w-[75%] sm:max-w-xl">${escHtml(b.title_en || b.title_kn)}</h2>` : ""}
             ${showTxt && b.sub ? `<p class="text-sm sm:text-base text-white/80 max-w-[75%] sm:max-w-md">${escHtml(b.sub)}</p>` : ""}
             ${showTxt && b.btn ? `<button type="button" onclick="${act}" class="pointer-events-auto mt-2 inline-flex items-center gap-2 rounded-full bg-white text-neutral-900 px-6 py-3 text-sm font-bold">${escHtml(String(b.btn).replace(/\s*→\s*$/, ""))} <span>→</span></button>` : ""}
           </div>
@@ -3956,6 +4399,16 @@ var qrcode = function() {
     function designCfg() { const d = storeSettings && storeSettings.design_json; return (d && typeof d === "object") ? d : {}; }
     // ===== Google (SEO): texts from admin + product data for Google =====
     let seoBase = null;
+    // The return rule for Google, the same as refund.html and rxOptions: money back only when Return is On in the
+    // admin and the product is not an offer / "exchange only" one. Size exchange is explained on the linked page.
+    function returnPolicyLd(p) {
+      const c = rxCfg(), d = designCfg();
+      const offer = [].concat(d.clearance || [], d.exchange_only || []).map(String).indexOf(String(p.id)) !== -1;
+      const out = { "@type": "MerchantReturnPolicy", applicableCountry: "IN", merchantReturnLink: "https://sagargarments.in/refund.html" };
+      if (!c || !c.ret_on || offer) return Object.assign(out, { returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted" });
+      return Object.assign(out, { returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: rxDays(c.ret_days),
+        returnMethod: "https://schema.org/ReturnByMail", returnFees: "https://schema.org/ReturnFeesCustomerResponsibility" });
+    }
     function setMeta(sel, attr, val) { const el = document.querySelector(sel); if (el && val) el.setAttribute(attr, val); }
     function applySeo() {
       const s = designCfg().seo || {};
@@ -3966,37 +4419,47 @@ var qrcode = function() {
       setMeta('meta[property="og:description"]', "content", s.description);
       if (storeSettings.logo_url) setMeta('meta[property="og:image"]', "content", storeSettings.logo_url);
       seoBase = { title: document.title, desc: (document.querySelector('meta[name="description"]') || {}).content || "" };
-      const base = location.origin + location.pathname;
-      const items = allProducts.filter(function(p) { return p.img && Number(p.price) > 0; }).slice(0, 40).map(function(p, i) {
-        return { "@type": "ListItem", position: i + 1, item: { "@type": "Product", name: p.name, image: p.img, sku: String(p.id),
+      const prod = function(p) {
+        return { "@type": "Product", name: p.name, image: p.img, sku: String(p.id),
           brand: { "@type": "Brand", name: p.brand || "Sagar Garments" }, category: p.category || "Menswear",
           description: String(p.description || p.name).split("\n").join(" ").slice(0, 300),
-          url: base + "?p=" + encodeURIComponent(p.id),
-          offers: { "@type": "Offer", priceCurrency: "INR", price: Number(p.price), url: base + "?p=" + encodeURIComponent(p.id),
+          url: productPageUrl(p.id),
+          offers: { "@type": "Offer", priceCurrency: "INR", price: Number(p.price), url: productPageUrl(p.id),
             availability: Number(p.stock ?? 0) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-            itemCondition: "https://schema.org/NewCondition", seller: { "@id": "https://sagargarments.in/#store" } } } };
-      });
+            itemCondition: "https://schema.org/NewCondition", seller: { "@id": "https://sagargarments.in/#store" },
+            shippingDetails: { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "INR" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "IN" },
+              deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 5, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: 3, maxValue: 10, unitCode: "DAY" } } }, // same days as shipping.html
+            hasMerchantReturnPolicy: returnPolicyLd(p) } };
+      };
+      const list = allProducts.filter(function(p) { return p.img && Number(p.price) > 0; }).slice(0, 40);
+      // A product link tells Google about that one product; the home page lists them all.
+      const one = list.find(function(p) { return String(p.id) === new URLSearchParams(location.search).get("p"); });
       let ld = document.getElementById("ldProducts");
       if (!ld) { ld = document.createElement("script"); ld.type = "application/ld+json"; ld.id = "ldProducts"; document.head.appendChild(ld); }
-      ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "ItemList", name: "Sagar Garments products", itemListElement: items });
+      ld.textContent = JSON.stringify(Object.assign({ "@context": "https://schema.org" }, one ? prod(one) : { "@type": "ItemList", name: "Sagar Garments products",
+        itemListElement: list.map(function(p, i) { return { "@type": "ListItem", position: i + 1, item: prod(p) }; }) }));
     }
     function seoProduct(p) {
+      setCanonical(p ? p.id : "");
       if (!p) { if (seoBase) { document.title = seoBase.title; setMeta('meta[name="description"]', "content", seoBase.desc); } return; }
       document.title = p.name + " – ₹" + p.price + " | Sagar Garments";
-      setMeta('meta[name="description"]', "content", (p.name + " by " + (p.brand || "Sagar Garments") + ". " + String(p.description || "").split("\n").join(". ")).slice(0, 160));
+      setMeta('meta[name="description"]', "content", (p.name + " at ₹" + p.price + ". Cash on Delivery, delivery across India. " + String(p.description || "").split("\n").join(". ")).slice(0, 160).trim());
     }
     let deepLinkDone = false;
     function openDeepLink() {
       if (deepLinkDone || !allProducts.length) return; deepLinkDone = true;
       const q = new URLSearchParams(location.search), id = q.get("p");
       if (id && allProducts.some(function(x) { return String(x.id) === id; })) { pendingModalColour = q.get("c") || ""; openProductModal(id); }
+      else if (id) setCanonical(""); // a deleted product's link shows the home page, so tell Google it is the home page
     }
 
     function applyDesignTexts() {
-      const d = designCfg(), DEF = [["Pan India", "Delivery"], ["Easy", "Exchange"], ["Quality", "Assured"], ["Support", "on WhatsApp"]];
+      const d = designCfg(), DEF = [["Pan India", "Delivery"], exchangeBadge(), ["Quality", "Assured"], ["Support", "on WhatsApp"]];
       document.getElementById("storeTagline").textContent = d.tagline || "PREMIUM MEN'S WEAR";
       document.getElementById("storeAddress").textContent = d.address || "Goaves Circle, Shahapur, Belagavi - 590003";
       document.getElementById("trustRow").classList.toggle("hidden", d.trust_show === false);
+      document.getElementById("ftExcT").textContent = DEF[1][0];
+      document.getElementById("ftExcS").textContent = DEF[1][1];
       for (let i = 0; i < 4; i++) {
         const t = (d.trust || [])[i] || {};
         document.getElementById("trT" + i).textContent = t.title || DEF[i][0];
@@ -4042,6 +4505,7 @@ var qrcode = function() {
       setOffersFilter(null);
     }
     function renderOffersPage() {
+      SGNAV.changed();
       const st = storeSettings || {}, d = designCfg();
       const code = String(st.coupon_code || "").trim(), pct = Number(st.coupon_percent || 0);
       document.getElementById("offersCoupon").innerHTML = (code && pct > 0) ? `<div class="rounded-2xl gold-bg p-[1.5px]"><div class="rounded-2xl bg-white px-4 py-3 flex items-center gap-3">
@@ -4060,7 +4524,7 @@ var qrcode = function() {
             <span class="inline-block text-[11px] font-extrabold underline underline-offset-2 pt-1">Shop now →</span>
           </div></button>`;
       }).join("");
-      let list = allProducts.filter(function(p) { return discOf(p) > 0; });
+      let list = allProducts.filter(function(p) { return discOf(p) > 0 || cardColours(p).some(function(c) { return c.off; }); });
       const cats = []; list.forEach(function(p) { const c = String(p.category || "").trim(); if (c && cats.indexOf(c) === -1) cats.push(c); });
       if (offersFilter) {
         const v = String(offersFilter.value).toLowerCase();
@@ -4073,7 +4537,8 @@ var qrcode = function() {
         + (offersFilter && cats.indexOf(offersFilter.value) === -1 ? chip(true, offersFilter.label, "") : "")
         + cats.map(function(c) { return chip(offersFilter && offersFilter.value === c, c, "setOffersFilter('category', '" + escHtml(c).replace(/'/g, "\\'") + "')"); }).join("");
       document.getElementById("offersCount").textContent = list.length;
-      document.getElementById("offersGrid").innerHTML = list.length ? byColour(list).map(productCardHtml).join("")
+      document.getElementById("offersGrid").innerHTML = list.length ? byColour(list).filter(function(c) { return discOf(c) > 0; })
+        .sort(function(a, b) { return (Number(b.stock ?? 0) > 0) - (Number(a.stock ?? 0) > 0) || discOf(b) - discOf(a); }).map(productCardHtml).join("")
         : `<div class="col-span-full lux-card rounded-2xl p-8 text-center text-sm text-neutral-500">No discounted products right now. New offers coming soon!</div>`;
     }
     function setNav(key) {
@@ -4111,47 +4576,75 @@ var qrcode = function() {
           return;
         }
       }
-      if (linkType === "brand" && val) {
-        activeBrandFilter = val;
-        activeCategoryFilter = "All";
-        applyFilters();
-        document.getElementById("productsSection").scrollIntoView({ behavior: "smooth" });
-        return;
-      }
       if (linkType === "url" && val) {
         window.open(val, "_blank", "noopener");
         return;
       }
-      activeCategoryFilter = val || "All";
-      activeBrandFilter = "";
+      const all = !val || val.toLowerCase() === "all";
+      activeBrandFilter = linkType === "brand" && !all ? val : "";
+      activeCategoryFilter = linkType === "brand" || all ? "All" : val;
       applyFilters();
+      // Nothing to sell there now: show the whole collection, never an empty page.
+      if (!filteredProducts.length && allProducts.length) { resetHomeFilters(); }
       document.getElementById("productsSection").scrollIntoView({ behavior: "smooth" });
+    }
+
+    // ---- Matching words (search, categories) ----
+    // "T Shirts" = "t-shirt", "Track Pants" = "trackpant", "MP 86" = "mp86"
+    function normWords(x) {
+      return String(x || "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9\u0c80-\u0cff]+/g, " ")
+        .replace(/\bt ?shirt/g, "tshirt").replace(/\btrack ?pant/g, "trackpant").replace(/\b([a-z]{1,3}) (\d{2,})\b/g, "$1$2")
+        .split(" ").filter(Boolean).map(function(w) { return w.length > 3 ? w.replace(/s$/, "") : w; });
+    }
+    // Whole words only, so "Shirts" does not bring T-Shirts. "Jackets & Rainwear" = jackets or rainwear.
+    function inCategory(p, cat) {
+      const have = normWords(p.category).concat(normWords(p.name));
+      return String(cat).split(/[&,/]/).some(function(part) {
+        const w = normWords(part);
+        return w.length > 0 && w.every(function(x) { return have.indexOf(x) !== -1; });
+      });
+    }
+    function ofBrand(p, brand) { return String(p.brand || "").toLowerCase().includes(String(brand).toLowerCase()); }
+    function searchScore(p, words) {
+      const text = normWords([p.name, p.brand, p.category, p.id].concat(cardColours(p).map(function(c) { return c.c; })).join(" ")).join(" ");
+      return words.filter(function(w) { return text.includes(w); }).length;
+    }
+    function tileHasProducts(linkType, value) {
+      if (!allProducts.length || !value || String(value).toLowerCase() === "all") return true;
+      if (linkType === "brand") return allProducts.some(function(p) { return ofBrand(p, value); });
+      if (linkType && linkType !== "category") return true;
+      return allProducts.some(function(p) { return inCategory(p, value); });
     }
 
     function renderCategoryCards() {
       const grid = document.getElementById("categoryCardsGrid");
-      grid.innerHTML = homeCategories.map(function(c) {
+      // a category with no product yet stays hidden; it comes back by itself when a product is added
+      const cats = homeCategories.filter(function(c) { return tileHasProducts(c.linkType, c.linkValue || c.name); });
+      document.getElementById("catsSection").classList.toggle("hidden", !cats.length);
+      grid.innerHTML = cats.map(function(c) {
         const isSel = !activeBrandFilter && activeCategoryFilter.toLowerCase() === String(c.linkValue || c.name || "").toLowerCase();
         return `
           <button type="button" onclick="handleCmsAction('${escHtml(c.linkType || 'category')}', '${escHtml(c.linkValue || c.name)}')" class="w-[84px] sm:w-auto flex-shrink-0 text-center group">
-            <div class="mx-auto w-[76px] h-[76px] sm:w-28 sm:h-28 rounded-full overflow-hidden bg-[#efe7da] ${isSel ? 'ring-2 ring-offset-2 ring-offset-[#f7f4ef] ring-[#1c1f24]' : 'ring-1 ring-[#e8e1d5]'}"><img src="${c.img || 'https://placehold.co/300x300/efe7da/1c1f24?text=SG'}" alt="${escHtml(c.name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" /></div>
+            <div class="mx-auto w-[76px] h-[76px] sm:w-28 sm:h-28 rounded-full overflow-hidden bg-[#efe7da] ${isSel ? 'ring-2 ring-offset-2 ring-offset-[#f7f4ef] ring-[#1c1f24]' : 'ring-1 ring-[#e8e1d5]'}"><img src="${c.img || 'https://placehold.co/300x300/efe7da/1c1f24?text=SG'}" alt="Men's ${escHtml(c.name)} – Sagar Garments Belagavi" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" /></div>
             <div class="text-[13px] font-semibold px-1 pt-1.5 truncate ${isSel ? 'text-neutral-900' : 'text-neutral-700'}">${escHtml(c.name)}</div>
           </button>
         `;
       }).join("");
       const dn = document.getElementById("deskNav");
-      if (dn) dn.innerHTML = `<button type="button" onclick="resetHomeFilters();showView('home');window.scrollTo(0,0)" class="hover:text-neutral-950">Home</button>` + homeCategories.slice(0, 7).map(function(c) {
+      if (dn) dn.innerHTML = `<button type="button" onclick="resetHomeFilters();showView('home');window.scrollTo(0,0)" class="hover:text-neutral-950">Home</button>` + cats.slice(0, 7).map(function(c) {
         return `<button type="button" onclick="showView('home');handleCmsAction('${escHtml(c.linkType || 'category')}', '${escHtml(c.linkValue || c.name)}')" class="hover:text-neutral-950">${escHtml(c.name)}</button>`;
       }).join("") + `<button type="button" onclick="showOffers()" class="text-[#a8782c] hover:text-neutral-950">Offers</button>`;
     }
 
     function renderTopBrands() {
       const grid = document.getElementById("topBrandsGrid");
-      grid.innerHTML = topBrands.map(function(b) {
+      const brands = topBrands.filter(function(b) { return tileHasProducts("brand", b.name); });
+      document.getElementById("brandsSection").classList.toggle("hidden", !brands.length);
+      grid.innerHTML = brands.map(function(b) {
         const isSel = activeBrandFilter.toLowerCase() === String(b.name || "").toLowerCase();
         return `
           <button type="button" onclick="handleCmsAction('brand', '${escHtml(b.name)}')" class="lux-tile w-40 sm:w-auto min-w-0 flex-shrink-0 rounded-2xl px-2 py-4 flex flex-col items-center justify-center text-center ${isSel ? 'ring-2 ring-[#1c1f24]' : ''}">
-            ${b.img ? `<img src="${b.img}" alt="" class="h-10 w-full object-contain mb-2 bg-white rounded-md" />` : ""}
+            ${b.img ? `<img src="${b.img}" alt="${escHtml(b.name)} – Sagar Garments Belagavi" class="h-10 w-full object-contain mb-2 bg-white rounded-md" />` : ""}
             <div class="serif-brand gold-text font-bold text-sm w-full truncate">${escHtml(b.name)}</div>
             <div class="text-[11px] text-neutral-500 w-full truncate">${escHtml(b.tagline || "Menswear & Footwear")}</div>
           </button>
@@ -4180,6 +4673,7 @@ var qrcode = function() {
     }
 
     function applyFilters() {
+      SGNAV.changed();
       const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
       const sort = document.getElementById("sortSelect").value;
 
@@ -4191,19 +4685,23 @@ var qrcode = function() {
       if (clearanceOnly) labelParts.push("Clearance sale");
       document.getElementById("activeFilterLabel").textContent = labelParts.length ? labelParts.join(" • ") : "";
 
+      const words = normWords(q);
+      const scores = new Map();
       filteredProducts = allProducts.filter(function(p) {
-        const pCat = String(p.category || "").toLowerCase();
-        const pBrand = String(p.brand || "").toLowerCase();
-        const pName = String(p.name || "").toLowerCase();
-        const pId = String(p.id || "").toLowerCase();
-
-        const catOk = !activeCategoryFilter || activeCategoryFilter === "All" || pCat.includes(activeCategoryFilter.toLowerCase()) || pName.includes(activeCategoryFilter.toLowerCase());
-        const brandOk = !activeBrandFilter || pBrand.includes(activeBrandFilter.toLowerCase());
-        const searchOk = !q || pName.includes(q) || pBrand.includes(q) || pId.includes(q) || pCat.includes(q);
-        const offerOk = !offersOnly || (Number(p.mrp || 0) > Number(p.price || 0) && Number(p.price || 0) > 0);
+        const catOk = !activeCategoryFilter || activeCategoryFilter === "All" || inCategory(p, activeCategoryFilter);
+        const brandOk = !activeBrandFilter || ofBrand(p, activeBrandFilter);
+        const offerOk = !offersOnly || discOf(p) > 0 || cardColours(p).some(function(c) { return c.off; });
         const clrOk = !clearanceOnly || isClearance(p);
-        return catOk && brandOk && searchOk && offerOk && clrOk;
+        if (!(catOk && brandOk && offerOk && clrOk)) return false;
+        if (!q) return true;
+        scores.set(p, searchScore(p, words));
+        return scores.get(p) > 0;
       });
+      // Search: products with every word; if there is none, the ones with the most words.
+      if (q && filteredProducts.length) {
+        const best = Math.max.apply(null, filteredProducts.map(function(p) { return scores.get(p); }));
+        filteredProducts = filteredProducts.filter(function(p) { return scores.get(p) === best; });
+      }
       const ct = document.getElementById("collectionTitle"); if (ct) ct.textContent = clearanceOnly ? "🔥 Clearance Sale" : (offersOnly ? "Offers" : "Collection");
 
       if (sort === "price_asc") filteredProducts.sort(function(a, b) { return Number(a.price || 0) - Number(b.price || 0); });
@@ -4229,7 +4727,10 @@ var qrcode = function() {
         return;
       }
 
-      grid.innerHTML = byColour(filteredProducts).map(productCardHtml).join("");
+      const cards = byColour(filteredProducts), sort = document.getElementById("sortSelect").value;
+      if (sort === "price_asc") cards.sort(function(a, b) { return Number(a.price || 0) - Number(b.price || 0); });
+      if (sort === "price_desc") cards.sort(function(a, b) { return Number(b.price || 0) - Number(a.price || 0); });
+      grid.innerHTML = cards.map(productCardHtml).join("");
     }
     // one card per colour (like Myntra / TechnoSport); sold-out colours go after the ones in stock
     function byColour(list) {
@@ -4238,7 +4739,7 @@ var qrcode = function() {
         const cols = cardColours(p);
         if (cols.length < 2) { out.push(p); return; }
         const sorted = cols.filter(function(x) { return x.stock > 0; }).concat(cols.filter(function(x) { return x.stock <= 0; }));
-        sorted.forEach(function(x) { out.push(Object.assign({}, p, { _col: x.c, img: x.img || p.img, stock: x.stock > 0 ? x.stock : (cols.some(function(y) { return y.stock > 0; }) ? 0 : p.stock) })); });
+        sorted.forEach(function(x) { out.push(Object.assign({}, p, { _col: x.c, price: x.price, mrp: x.mrp, img: x.img || p.img, stock: x.stock > 0 ? x.stock : (cols.some(function(y) { return y.stock > 0; }) ? 0 : p.stock) })); });
       });
       return out;
     }
@@ -4306,50 +4807,65 @@ var qrcode = function() {
       el.classList.remove("hidden");
     }
 
-    // one entry per colour: {c: name, img: first photo, stock}
+    // one entry per colour: {c: name, img: first photo, stock, price, mrp, off}
+    // off = the shop put an offer on this colour only (the size rows keep the normal price in "reg")
+    function isColourOffer(v) { return !!v && Number(v.reg) > Number(v.price) && Number(v.price) > 0; }
     function cardColours(p) {
       const out = [];
       parseArr(p.variants_json, []).forEach(function(v) {
         if (!v || !v.color) return;
         let e = out.find(function(x) { return x.c === v.color; });
-        if (!e) { e = { c: v.color, img: v.img || (Array.isArray(v.imgs) && v.imgs[0]) || "", stock: 0 }; out.push(e); }
+        if (!e) { e = { c: v.color, img: v.img || (Array.isArray(v.imgs) && v.imgs[0]) || "", stock: 0, price: Number(v.price || p.price || 0), mrp: Number(v.mrp || p.mrp || 0), off: false }; out.push(e); }
+        if (isColourOffer(v)) { e.off = true; e.price = Number(v.price); e.mrp = Number(v.mrp || p.mrp || 0); }
         e.stock += Number(v.stock || 0);
       });
       return out;
     }
     let pendingModalColour = "";
+    function cardPriceHtml(price, mrp) {
+      return `<span class="text-[15px] font-extrabold text-neutral-900">₹${price}</span>
+                ${mrp > price ? `<span class="text-[11px] line-through text-neutral-500">₹${mrp}</span>` : ""}`;
+    }
+    function offPct(price, mrp) { return (mrp > price && price > 0) ? Math.round(((mrp - price) / mrp) * 100) : 0; }
     function cardPickColour(ev, el, c, img) {
       ev.stopPropagation();
       const card = el.closest("[data-card]"); if (!card) return;
       const im = card.querySelector("img[data-cardimg]");
       if (im && img) { im.dataset.full = img; im.src = thumbUrl(img); }
       card.dataset.colour = c;
+      // the price, % and offer strip belong to the colour, so they change with it
+      const price = Number(el.dataset.price), mrp = Number(el.dataset.mrp), d = offPct(price, mrp);
+      const pr = card.querySelector("[data-cardprice]"); if (pr) pr.innerHTML = cardPriceHtml(price, mrp);
+      const pc = card.querySelector("[data-cardpct]"); if (pc) { pc.textContent = d + "% OFF"; pc.classList.toggle("hidden", !d); }
+      const st = card.querySelector("[data-cardoffer]"); if (st) { st.textContent = "🔥 " + c.toUpperCase() + " OFFER"; st.classList.toggle("hidden", el.dataset.off !== "1"); }
       card.querySelectorAll("[data-sw]").forEach(function(b) { b.classList.toggle("sw-on", b === el); });
     }
     function openCard(el, id) { pendingModalColour = el.dataset.colour || ""; openProductModal(id); }
     function productCardHtml(p) {
-        const mrp = Number(p.mrp || 0);
-        const price = Number(p.price || 0);
-        const disc = (mrp > price && price > 0) ? Math.round(((mrp - price) / mrp) * 100) : 0;
         const outOfStock = Number(p.stock ?? 0) <= 0;
         const cols = cardColours(p);
+        const cur = cols.find(function(x) { return x.c === p._col; }) || cols[0]; // the colour this card shows
+        const mrp = cur ? cur.mrp : Number(p.mrp || 0);
+        const price = cur ? cur.price : Number(p.price || 0);
+        const disc = offPct(price, mrp);
+        const anyOff = cols.some(function(x) { return x.off; });
 
         return `
           <div data-card data-colour="${escHtml(p._col || "")}" onclick="openCard(this,'${escHtml(p.id)}')" class="lux-card rounded-2xl overflow-hidden cursor-pointer group min-w-0 flex flex-col">
             <div class="relative overflow-hidden bg-[#efe7da]">
               <img data-cardimg ${thumbAttrs(p.img || 'https://placehold.co/600x800/efe7da/1c1f24?text=Sagar+Garments')} alt="${escHtml(p.name)}" loading="lazy" decoding="async" fetchpriority="low" class="w-full aspect-[3/4] object-cover group-hover:scale-105 transition duration-500" />
-              ${disc > 0 ? `<span class="absolute top-2 left-2 sale-badge rounded-md px-1.5 py-0.5 text-[10px] font-extrabold">${disc}% OFF</span>` : ""}
+              <span data-cardpct class="absolute top-2 left-2 sale-badge rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${disc > 0 ? "" : "hidden"}">${disc}% OFF</span>
               ${isClearance(p) && !outOfStock ? `<span class="absolute bottom-0 inset-x-0 bg-rose-600/95 text-white text-center text-[10px] font-extrabold tracking-widest py-1">🔥 CLEARANCE</span>` : ""}
+              ${anyOff && !outOfStock ? `<span data-cardoffer class="absolute bottom-0 inset-x-0 bg-rose-600 text-white text-center text-[10px] font-extrabold tracking-widest py-1 truncate ${cur.off ? "" : "hidden"}">🔥 ${escHtml(cur.c.toUpperCase())} OFFER</span>` : ""}
               ${outOfStock ? `<span class="absolute bottom-0 inset-x-0 bg-black/75 text-white text-center text-[11px] font-bold tracking-widest py-1">SOLD OUT</span>` : ""}
               <button type="button" aria-label="Wishlist" onclick="event.stopPropagation();toggleWish('${escHtml(p.id)}')" class="absolute top-1.5 right-1.5 w-9 h-9 rounded-full bg-white/90 text-neutral-900 text-lg shadow-sm">${wishlist.indexOf(String(p.id)) === -1 ? "♡" : "♥"}</button>
             </div>
             <div class="p-2.5 space-y-0.5 flex-1 flex flex-col">
               <div class="text-[10px] font-bold tracking-widest uppercase text-neutral-500 truncate">${escHtml(p.brand || "Sagar")}</div>
               <div class="text-[13px] text-neutral-900 font-medium line-clamp-2 leading-snug">${escHtml(p.name)}</div>
-              ${cols.length > 1 ? `<div class="flex items-center gap-1 pt-1">${cols.slice(0, 4).map(function(x, i) { return `<button type="button" data-sw aria-label="${escHtml(x.c)}" title="${escHtml(x.c)}" data-c="${escHtml(x.c)}" data-img="${escHtml(x.img)}" onclick="cardPickColour(event,this,this.dataset.c,this.dataset.img)" class="card-sw ${(p._col ? x.c === p._col : i === 0) ? "sw-on" : ""} ${x.stock <= 0 ? "opacity-40" : ""}"><img src="${escHtml(thumbUrl(x.img))}" alt="" loading="lazy" /></button>`; }).join("")}<span class="text-[10px] text-neutral-500 font-bold ml-0.5">${cols.length} Colours</span></div>` : ""}
-              <div class="flex items-baseline gap-1.5 pt-0.5 flex-wrap">
-                <span class="text-[15px] font-extrabold text-neutral-900">₹${price}</span>
-                ${mrp > price ? `<span class="text-[11px] line-through text-neutral-500">₹${mrp}</span>` : ""}
+              ${cols.length > 1 ? `<div class="flex items-center gap-1 pt-1">${cols.slice(0, 4).map(function(x, i) { return `<button type="button" data-sw aria-label="${escHtml(x.c)}" title="${escHtml(x.c)}" data-c="${escHtml(x.c)}" data-img="${escHtml(x.img)}" data-price="${x.price}" data-mrp="${x.mrp}" data-off="${x.off ? 1 : 0}" onclick="cardPickColour(event,this,this.dataset.c,this.dataset.img)" class="card-sw ${(p._col ? x.c === p._col : i === 0) ? "sw-on" : ""} ${x.stock <= 0 ? "opacity-40" : ""}"><img src="${escHtml(thumbUrl(x.img))}" alt="" loading="lazy" /></button>`; }).join("")}<span class="text-[10px] text-neutral-500 font-bold ml-0.5">${cols.length} Colours</span></div>` : ""}
+              <div data-cardprice class="flex items-baseline gap-1.5 pt-0.5 flex-wrap">
+                ${cardPriceHtml(price, mrp)}
               </div>
               <div class="flex-1"></div>
               <button type="button" onclick="event.stopPropagation();pendingModalColour=this.closest('[data-card]').dataset.colour||'';openQuickAdd('${escHtml(p.id)}')" ${outOfStock ? "disabled" : ""} class="w-full mt-2 py-2 text-[12px] font-bold rounded-full ${outOfStock ? "bg-neutral-100 text-neutral-400" : "border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white active:opacity-80"}">${outOfStock ? "Sold Out" : "Add to cart"}</button>
@@ -4380,6 +4896,8 @@ var qrcode = function() {
       if (!row) return "";
       return ch.cols.map(function(c, i) { const v = String(row.vals[i] ?? "").trim(); return v ? c + " " + v + " in" : ""; }).filter(Boolean).join(" • ");
     }
+    // Shoes: tell the customer that the number is the UK / India size
+    function sizeSystem(p) { const c = String((p && p.category) || "").toLowerCase(); return /foot|shoe|chappal|sandal|slipper|sneaker|loafer|boot|clog/.test(c) && !/jean|denim|pant/.test(c) ? " (UK / India)" : ""; }
     function syncSizeMeas(boxId, linkId) {
       const p = modalProduct;
       const has = !!getSizeChart(p);
@@ -4423,7 +4941,6 @@ var qrcode = function() {
       document.getElementById("sizeChartSheet").classList.remove("hidden");
     }
     function closeSizeChart() { document.getElementById("sizeChartSheet").classList.add("hidden"); }
-    window.addEventListener("popstate", closeSizeChart);
 
     function openProductModal(id) {
       const p = allProducts.find(function(x) { return String(x.id) === String(id); });
@@ -4446,6 +4963,7 @@ var qrcode = function() {
       else if (modalVariants.length) { const withStock = colors.find(function(c) { return sizes.some(function(sz) { return variantStockFor(c, sz) > 0; }); }); if (withStock) selectedColor = withStock; }
       selectedSize = (modalVariants.length ? sizes.find(function(sz) { return variantStockFor(selectedColor, sz) > 0; }) : "") || sizes[0] || "";
 
+      document.getElementById("mSizeSys").textContent = sizeSystem(p);
       renderModalColors(colors);
       renderModalSizes(sizes);
       syncModalVariantDetails();
@@ -4505,7 +5023,7 @@ var qrcode = function() {
         const none = modalVariants.length && !modalVariants.some(function(v) { return v.color === c && Number(v.stock || 0) > 0; });
         const photo = photoOf(c);
         const selectAction = "selectedColor='" + escHtml(c).replace(/'/g, "\\'") + "';autoPickSize();renderModalColors(" + JSON.stringify(colors).replace(/"/g, '&quot;') + ");syncModalVariantDetails();";
-        if (photo) return `<button type="button" aria-label="${escHtml(c)}" onclick="${selectAction}" class="col-tile ${active ? 'col-on' : ''} ${none ? 'col-none' : ''}"><img src="${escHtml(thumbUrl(photo))}" alt="" loading="lazy" />${active ? '<span class="col-tick">✓</span>' : ''}<span class="col-name">${none ? 'Sold out' : escHtml(c)}</span></button>`;
+        if (photo) return `<button type="button" aria-label="${escHtml(c)}" onclick="${selectAction}" class="col-tile ${active ? 'col-on' : ''} ${none ? 'col-none' : ''}"><img src="${escHtml(thumbUrl(photo))}" alt="" loading="lazy" />${!none && modalVariants.some(function(v) { return v.color === c && isColourOffer(v); }) ? '<span class="col-offer">OFFER</span>' : ''}${active ? '<span class="col-tick">✓</span>' : ''}<span class="col-name">${none ? 'Sold out' : escHtml(c)}</span></button>`;
         return `<button type="button" onclick="${selectAction}" class="min-w-[44px] px-3.5 py-2.5 text-xs font-bold border transition ${active ? 'bg-neutral-950 text-white border-neutral-950' : 'bg-white text-neutral-700 border-neutral-200'} ${none ? 'line-through opacity-50' : ''}">${escHtml(c)}</button>`;
       }).join("");
     }
@@ -4593,6 +5111,7 @@ var qrcode = function() {
       if (!imgs.length) imgs.push("https://placehold.co/500x600?text=Image+not+available+for+" + encodeURIComponent(selectedColor || "this+colour"));
 
       document.getElementById("mMainImg").src = imgs[0];
+      document.getElementById("mMainImg").alt = document.getElementById("mTitle").textContent + " – Sagar Garments Belagavi";
       document.getElementById("mThumbList").innerHTML = imgs.map(function(u, i) {
         return `<button type="button" data-thumb-index="${i}" class="w-12 h-16 border cursor-pointer flex-shrink-0"><img ${thumbAttrs(u)} alt="Product image ${i+1}" class="w-full h-full object-cover" /></button>`;
       }).join("");
@@ -4652,7 +5171,8 @@ var qrcode = function() {
       if (!buyNowItem) return;
       const it = buyNowItem;
       const ex = cart.find(function(c) { return c.sku === it.sku && c.variant === it.variant; });
-      if (ex) ex.qty = Math.min(Number(ex.max) || 99, Number(ex.qty) + Number(it.qty)); else cart.push(it);
+      // already in the bag: keep that number (pressing Buy Now again must not add one more each time)
+      if (ex) ex.qty = Math.min(Number(ex.max) || 99, Math.max(Number(ex.qty), Number(it.qty))); else cart.push(it);
       buyNowItem = null; updateCartBadge(); renderCartDrawer();
     }
     function buyNow() {
@@ -4711,6 +5231,7 @@ var qrcode = function() {
       selectedSize = qaSizes.find(function(sz) { return variantStockFor(selectedColor, sz) > 0; }) || "";
       qaAdded = false;
       document.getElementById("qaName").textContent = p.name;
+      document.getElementById("qaSizeSys").textContent = sizeSystem(p);
       renderQuickAdd();
       openLayer("quickAddSheet");
     }
@@ -4869,8 +5390,8 @@ var qrcode = function() {
 
     function applyCouponCode() {
       const entered = (document.getElementById("couponInput").value || "").trim().toUpperCase();
-      const validCode = String(storeSettings.coupon_code || "WELCOME5").trim().toUpperCase();
-      const pct = Number(storeSettings.coupon_percent ?? 5);
+      const validCode = String(storeSettings.coupon_code || "").trim().toUpperCase();
+      const pct = Number(storeSettings.coupon_percent || 0);
       if (entered && entered === validCode && pct > 0) {
         appliedCouponPct = pct;
         document.getElementById("couponFeedback").textContent = `✓ Coupon ${validCode} applied (${pct}% OFF)`;
@@ -4880,6 +5401,15 @@ var qrcode = function() {
       }
       renderCartDrawer();
     }
+
+    // The right code works as soon as it is typed; changing it takes the discount off again.
+    // So the total on the screen is always the total of the order.
+    document.getElementById("couponInput").addEventListener("input", function() {
+      const typed = this.value.trim().toUpperCase(), valid = String(storeSettings.coupon_code || "").trim().toUpperCase();
+      if (typed && typed === valid && Number(storeSettings.coupon_percent || 0) > 0) return applyCouponCode();
+      document.getElementById("couponFeedback").textContent = "";
+      if (appliedCouponPct) { appliedCouponPct = 0; renderCartDrawer(); }
+    });
 
     function getSelectedPaymentMethod() {
       const checked = document.querySelector('input[name="payMethod"]:checked');
@@ -5122,7 +5652,31 @@ var qrcode = function() {
     }
     function bagProblems() { return cart.filter(function(it) { const l = bagStockLeft(it); return l !== null && l < Number(it.qty); }); }
     function removeCartItem(idx) { cart.splice(idx, 1); updateCartBadge(); renderCartDrawer(); }
+    // The price can change after an item was put in the bag (an offer starts or ends): use the price of today.
+    function repriceItems(items) {
+      let changed = false;
+      items.forEach(function(it) {
+        const p = allProducts.find(function(x) { return String(x.id) === String(it.id); }); if (!p) return;
+        const vs = parseArr(p.variants_json, []);
+        const v = vs.find(function(x) { return String(x.sku || "") === String(it.sku || ""); });
+        if (vs.length && !v) return;
+        const now = Number((v && v.price) || p.price || 0);
+        if (now > 0 && now !== Number(it.price)) { it.price = now; changed = true; }
+      });
+      return changed;
+    }
+    // Just before ordering: ask the server for the newest prices of these items. True when a price changed.
+    async function pricesChanged(items) {
+      try {
+        const ids = Array.from(new Set(items.map(function(i) { return String(i.id); })));
+        const { data } = await sb.from("sg_products").select("id,price,mrp,stock,variants_json").in("id", ids);
+        (data || []).forEach(function(row) { const p = allProducts.find(function(x) { return String(x.id) === String(row.id); }); if (p) Object.assign(p, row); });
+      } catch (e) { return false; } // the server checks the price again anyway
+      return repriceItems(items);
+    }
     function renderCartDrawer() {
+      if (repriceItems(cart)) store("sg_cart", cart);
+      if (buyNowItem) repriceItems([buyNowItem]);
       const list = document.getElementById("cartItemsList");
       if (!cart.length) {
         list.innerHTML = `<div class="text-center text-neutral-400 py-4">Your bag is empty.</div>`;
@@ -5273,9 +5827,19 @@ var qrcode = function() {
       else prompt("UPI ID:", okUpiId);
     }
     let placing = false;
+    // One tap = one order. The lock is taken before anything that waits for the internet,
+    // and the button shows "Please wait…" until the answer comes.
     async function placeOrder() {
+      if (placing) return;
+      placing = true;
+      const btn = document.getElementById("placeOrderBtn"), lbl = document.getElementById("placeOrderLbl"), was = lbl.textContent;
+      btn.disabled = true; btn.style.opacity = "0.6"; lbl.textContent = t("wait");
+      try { await placeOrderNow(); }
+      finally { placing = false; btn.disabled = false; btn.style.opacity = ""; lbl.textContent = was; }
+    }
+    async function placeOrderNow() {
       const coItemsList = coList();
-      if (placing || !coItemsList.length) return;
+      if (!coItemsList.length) return;
       if (!sb) return alert("No connection. Please check your internet and try again.");
       // Re-check cached cart quantities before checkout; cart data can outlive stock changes.
       const invalidCartItem = coItemsList.find(function(item) {
@@ -5293,6 +5857,10 @@ var qrcode = function() {
       if (sessionError || !authData?.session?.user || !/^[6-9]\d{9}$/.test(phone) || verifiedPhone !== phone) {
         document.getElementById("cPhone").readOnly = false;
         return startCheckoutLogin();
+      }
+      if (await pricesChanged(coItemsList)) {
+        updateCartBadge(); renderCartDrawer(); setCoStep("review");
+        return alert("The price of an item in your order has changed. Please check the new total and continue.");
       }
       const name = fullName(d), address = fullAddress(d), city = d.City, pincode = d.Pincode;
 
@@ -5319,13 +5887,13 @@ var qrcode = function() {
         total_amount: totalAmount,
         payment_method: payMethod,
         utr_ref: (document.getElementById("cUtr").value || "").trim(),
-        coupon_code: (document.getElementById("couponInput").value || "").trim().toUpperCase(),
+        // only a coupon the customer sees in the total
+        coupon_code: appliedCouponPct > 0 ? (document.getElementById("couponInput").value || "").trim().toUpperCase() : "",
         total_weight_g: totalWeight || 300
       };
 
       // Checkout is routed through the authenticated server function; browser totals are not trusted.
       if (!sb) return alert("No connection. Please check your internet and try again.");
-      placing = true;
       let checkoutResult = null;
       try {
         const { data, error } = await sb.functions.invoke("secure-checkout", { body: { order: orderPayload } });
@@ -5339,8 +5907,6 @@ var qrcode = function() {
         checkoutResult = data;
       } catch (e) {
         return alert("Checkout connection failed. Please try again.");
-      } finally {
-        placing = false;
       }
       const confirmedTotal = Number(checkoutResult.total_amount ?? checkoutResult.total ?? totalAmount);
       const confirmedOrderId = checkoutResult.order_id || orderId;
@@ -5457,8 +6023,8 @@ var qrcode = function() {
     cart = load("sg_cart", []);
     (function() { const p = pendingPay(); if (p && !onlinePay) onlinePay = { orderId: p.orderId, name: p.name, phone: p.phone, total: p.total, deadline: p.deadline, clearBag: p.clearBag }; })();
     renderStateOptions();
-    fillFields("c");
-    fillFields("p");
+    if (loggedInPhone()) { store("sg_login", loggedInPhone()); fillFields("c"); fillFields("p"); }
+    else forgetCustomer(); // nobody is logged in: do not show an older customer's address
     applyLang();
     showView("home");
     updateCartBadge();
@@ -5481,7 +6047,8 @@ var qrcode = function() {
     // Paint the storefront shell immediately; remote data arrives independently.
     renderAllStoreSections();
   </script>
-  <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+  <script>SGNAV.start();</script>
+  <script async src="vendor/supabase-2.120.0.js"
           onload="initSupabaseClient()"
           onerror="initSupabaseClient()"></script>
 </body>

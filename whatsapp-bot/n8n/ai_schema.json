@@ -21,7 +21,9 @@
     "summary_kannada",
     "is_bulk",
     "quantity",
-    "asks_if_bot"
+    "asks_if_bot",
+    "city",
+    "buttons"
   ],
   "properties": {
     "name": {
@@ -31,12 +33,19 @@
       ],
       "description": "Customer's real name only if they said it; else null"
     },
+    "city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Customer's town/city only if they said it (or gave a pincode you are sure about); else null"
+    },
     "product": {
       "type": [
         "string",
         "null"
       ],
-      "description": "What they want, e.g. 'ZEEL rain suit', 'denim jacket'"
+      "description": "What they want, e.g. 'ZEEL rain suit', 'denim jacket' (English)"
     },
     "product_id": {
       "type": [
@@ -50,13 +59,14 @@
         "string",
         "null"
       ],
-      "description": "Jackets, Shirts, T-Shirts, Jeans, Track pants, Rainwear, Footwear ..."
+      "description": "Jackets, Shirts, T-Shirts, Jeans, Track pants, Rainwear, Footwear ... (English)"
     },
     "brand": {
       "type": [
         "string",
         "null"
-      ]
+      ],
+      "description": "(English)"
     },
     "size": {
       "type": [
@@ -69,7 +79,8 @@
       "type": [
         "string",
         "null"
-      ]
+      ],
+      "description": "(English)"
     },
     "budget": {
       "type": [
@@ -115,14 +126,14 @@
         "string",
         "null"
       ],
-      "description": "Short Kannada reason when needs_human is true"
+      "description": "Short reason for the owner when needs_human is true, ALWAYS in simple English"
     },
     "image_description": {
       "type": [
         "string",
         "null"
       ],
-      "description": "Short description of the customer's photo, else null"
+      "description": "Short description of the customer's photo, else null (English)"
     },
     "reply_topic": {
       "type": "string",
@@ -148,7 +159,7 @@
     },
     "summary_kannada": {
       "type": "string",
-      "description": "One short line in Kannada for the owner"
+      "description": "One short line for the owner, ALWAYS in simple English (field name is historical)"
     },
     "is_bulk": {
       "type": "boolean",
@@ -164,6 +175,16 @@
     "asks_if_bot": {
       "type": "boolean",
       "description": "Customer asks whether they are talking to a bot / AI / real person"
+    },
+    "buttons": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "0-3 short tap options (max 20 characters each) shown as WhatsApp buttons under reply_text, in the same language as reply_text; null when not useful"
     }
   }
 }

@@ -154,6 +154,7 @@ create table if not exists public.wa_drafts (
   sent_at         timestamptz
 );
 alter table public.wa_drafts add column if not exists image_url text;   -- website product photo (jpg/png) sent with the reply
+alter table public.wa_drafts add column if not exists buttons jsonb;    -- up to 3 tap options (WhatsApp reply buttons), e.g. ["Yes","No"]
 
 -- Numbers the bot must never answer or record (family, suppliers, staff ...)
 create table if not exists public.wa_ignore (
@@ -165,6 +166,7 @@ create table if not exists public.wa_ignore (
 alter table public.wa_settings add column if not exists owner_pause_minutes int not null default 120
   check (owner_pause_minutes between 0 and 1440);
 alter table public.wa_conversations add column if not exists owner_last_at timestamptz;
+alter table public.wa_conversations add column if not exists followed_up_at timestamptz;   -- owner sent one reminder; not asked again until the customer writes
 -- "good morning", wishes, "ok", "👍", stickers: no bot reply, not in follow-up lists
 alter table public.wa_messages add column if not exists is_social boolean not null default false;
 alter table public.wa_conversations add column if not exists last_in_social boolean not null default false;
@@ -257,9 +259,9 @@ begin
   if v is not null and jsonb_typeof(v) = 'array' and jsonb_array_length(v) > 0 then
     select jsonb_agg(e) into v_rows from jsonb_array_elements(v) e
      where (v_col is null or coalesce(e->>'color','') = '' or lower(e->>'color') like '%' || v_col || '%');
-    select array_agg(distinct upper(e->>'size') order by upper(e->>'size'))
-      into v_avail from jsonb_array_elements(coalesce(v_rows,'[]'::jsonb)) e
-     where coalesce((e->>'stock')::int,0) > 0;
+    select array_agg(z order by private.wa_size_rank(z), z) into v_avail
+      from (select distinct upper(trim(e->>'size')) z from jsonb_array_elements(coalesce(v_rows,'[]'::jsonb)) e
+             where coalesce((e->>'stock')::int,0) > 0 and coalesce(trim(e->>'size'),'') <> '') q;
     -- colours that have stock (all colours of the product, not only the asked one)
     select array_agg(distinct initcap(trim(e->>'color')) order by initcap(trim(e->>'color')))
       into v_cols from jsonb_array_elements(v) e
@@ -295,8 +297,18 @@ begin
     'colours_in_stock', to_jsonb(coalesce(v_cols,'{}'::text[])),
     'colour_found', (v_col is null or jsonb_array_length(coalesce(v_rows,'[]'::jsonb)) > 0),
     'img', coalesce(v_img, case when coalesce(r.img,'') ~* '^https://.*\.(jpe?g|png)(\?.*)?$' then r.img end),
-    'link', 'https://sagargarments.in/?p=' || r.id);
+    'link', 'https://sagargarments.in/p/' || r.id);   -- share page: WhatsApp shows the product photo + name
 end $$;
+
+-- Size order for lists: XS S M L XL XXL 3XL 4XL 5XL, then numbers (28 30 32 / 6 7 8), then the rest
+create or replace function private.wa_size_rank(p text)
+returns int language sql immutable set search_path = '' as $$
+  select case upper(trim(coalesce(p,'')))
+    when 'XS' then 1 when 'S' then 2 when 'M' then 3 when 'L' then 4 when 'XL' then 5
+    when 'XXL' then 6 when '2XL' then 6 when 'XXXL' then 7 when '3XL' then 7 when '4XL' then 8 when '5XL' then 9
+    when 'FREE' then 10 when 'FREE SIZE' then 10
+    else case when trim(coalesce(p,'')) ~ '^[0-9]+(\.[0-9]+)?$' then 100 + (trim(p))::numeric::int else 1000 end end
+$$;
 
 -- Compact website catalogue for the AI (only facts from the database)
 create or replace function private.wa_catalog()
@@ -315,7 +327,9 @@ returns jsonb language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Newest products that have stock (for "new stock bandide?") - website data only
-create or replace function private.wa_new_arrivals(p_limit int default 5)
+drop function if exists private.wa_new_arrivals(int);
+-- p_like: optional word the products must contain in category or name (e.g. 'jacket')
+create or replace function private.wa_new_arrivals(p_limit int default 5, p_like text default null)
 returns text language sql stable security definer set search_path = '' as $$
   select string_agg(format(E'• %s – ₹%s%s\n  %s', y.name, y.price,
                            case when jsonb_array_length(y.s->'sizes_in_stock') > 0
@@ -325,11 +339,64 @@ returns text language sql stable security definer set search_path = '' as $$
     from (select x.* from (
             select p.name, p.price, p.created_at, private.wa_stock(p.id, null, null) s
               from public.sg_products p
+             where nullif(p_like, '') is null
+                or lower(coalesce(p.category,'') || ' ' || coalesce(p.name,'')) like '%' || lower(p_like) || '%'
              order by p.created_at desc limit 40) x
            where (x.s->>'in_stock')::boolean
            order by x.created_at desc
            limit greatest(1, least(coalesce(p_limit, 5), 10))) y
 $$;
+
+-- Main garment word from what the customer asked ("Jackets" -> 'jacket', "track pant" -> 'pant')
+create or replace function private.wa_category_word(p text)
+returns text language sql immutable set search_path = '' as $$
+  select case
+    when p is null then null
+    when lower(p) ~ '(jacket|jackit|hoodie|sweat)' then 'jacket'
+    when lower(p) ~ '(rain|raincoat)' then 'rain'
+    when lower(p) ~ '(t-?shirt|tee)' then 't-shirt'
+    when lower(p) ~ 'shirt' then 'shirt'
+    when lower(p) ~ '(track|jogger|lower)' then 'track'
+    when lower(p) ~ '(jean|denim)' then 'jean'
+    when lower(p) ~ '(short)' then 'short'
+    when lower(p) ~ '(pant|trouser)' then 'pant'
+    when lower(p) ~ '(shoe|sandal|slipper|chappal|footwear)' then 'foot'
+    else null end
+$$;
+
+-- How many website orders this mobile number has placed (not cancelled)
+create or replace function private.wa_site_orders(p_phone text)
+returns int language sql stable security definer set search_path = '' as $$
+  select count(*)::int from public.sg_orders x
+   where (right(regexp_replace(coalesce(x.phone,''), '\D', '', 'g'), 10) = right(p_phone, 10)
+       or right(regexp_replace(coalesce(x.delivery_phone,''), '\D', '', 'g'), 10) = right(p_phone, 10))
+     and length(right(p_phone, 10)) = 10
+     and coalesce(x.status,'') not in ('Cancelled','Expired','Rejected')
+$$;
+revoke all on function private.wa_site_orders(text) from public, anon, authenticated;
+
+-- Fill name / city from earlier website orders (same mobile), else a real-looking WhatsApp profile name
+create or replace function private.wa_fill_customer(p_customer uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare c public.wa_customers%rowtype; o record;
+begin
+  select * into c from public.wa_customers where id = p_customer;
+  if not found then return; end if;
+  select coalesce(nullif(trim(x.delivery_name),''), nullif(trim(x.customer_name),'')) nm, nullif(trim(x.city),'') city
+    into o
+    from public.sg_orders x
+   where right(regexp_replace(coalesce(x.phone,''), '\D', '', 'g'), 10) = right(c.phone, 10)
+      or right(regexp_replace(coalesce(x.delivery_phone,''), '\D', '', 'g'), 10) = right(c.phone, 10)
+   order by x.created_at desc limit 1;
+  update public.wa_customers
+     set name = coalesce(name, left(o.nm, 80),
+                         case when coalesce(wa_profile_name,'') ~ '[A-Za-z\u0C80-\u0CFF\u0900-\u097F].*[A-Za-z\u0C80-\u0CFF\u0900-\u097F]'
+                              then left(trim(wa_profile_name), 80) end),
+         city = coalesce(city, left(initcap(o.city), 60))
+   where id = c.id;
+exception when others then null;   -- never block an incoming message
+end $$;
+revoke all on function private.wa_fill_customer(uuid) from public, anon, authenticated;
 
 -- Social-only message? (greetings, wishes, thanks, ok, emoji, sticker). "hi"/"hello" are NOT social:
 -- from a new customer they usually start an inquiry and get the greeting reply.
@@ -397,6 +464,10 @@ begin
      set last_seen = greatest(public.wa_customers.last_seen, excluded.last_seen),
          wa_profile_name = coalesce(excluded.wa_profile_name, public.wa_customers.wa_profile_name)
   returning * into c;
+  if v_kind = 'in' and (c.name is null or c.city is null) then
+    perform private.wa_fill_customer(c.id);
+    select * into c from public.wa_customers where id = c.id;
+  end if;
 
   -- current conversation = latest one, unless it is older than 14 days or already closed
   select * into cv from public.wa_conversations
@@ -411,6 +482,7 @@ begin
     values (c.id, 'unknown', v_at, v_at,
             c.conversation_count > 0
             or exists (select 1 from public.wa_orders o where o.customer_id = c.id)
+            or private.wa_site_orders(c.phone) > 0
             or exists (select 1 from public.wa_unmet_demand u where u.customer_id = c.id))
     returning * into cv;
     update public.wa_customers set conversation_count = conversation_count + 1 where id = c.id;
@@ -539,6 +611,10 @@ begin
   if v_mtype = 'reaction' then
     return jsonb_build_object('skip', true, 'reason', 'reaction');
   end if;
+  -- a deleted ("This message was deleted") or system message must never start or steer a reply
+  if v_mtype in ('revoke', 'revoked', 'deleted', 'system', 'ephemeral', 'unknown') then
+    return jsonb_build_object('skip', true, 'reason', 'deleted or system message');
+  end if;
   v_ref := m->'referral';
 
   return public.wa_ingest(jsonb_build_object(
@@ -568,6 +644,7 @@ declare
   s public.wa_settings%rowtype; v_hist jsonb; v_imgs jsonb; v_facts jsonb;
 begin
   if not private.wa_bot_ok() then raise exception 'not allowed' using errcode = '42501'; end if;
+  begin perform private.wa_review_check(); exception when others then null; end;
   select * into m from public.wa_messages where id = p_message_id;
   if not found then return jsonb_build_object('skip', true, 'reason', 'missing'); end if;
   if exists (select 1 from public.wa_messages
@@ -586,6 +663,16 @@ begin
     update public.wa_conversations set processed_upto = greatest(coalesce(processed_upto, m.created_at), m.created_at)
      where id = cv.id;
     return jsonb_build_object('skip', true, 'reason', 'greeting / social message');
+  end if;
+  -- only messages WhatsApp does not pass on (view-once photo, poll, new message types) -> owner sees them in the app
+  if not exists (select 1 from public.wa_messages
+                  where conversation_id = cv.id and direction = 'in' and not is_social
+                    and created_at > coalesce(cv.processed_upto, '-infinity'::timestamptz)
+                    and not (coalesce(media_type,'') = 'unsupported' and coalesce(text,'') = '')) then
+    update public.wa_conversations set processed_upto = greatest(coalesce(processed_upto, m.created_at), m.created_at),
+           summary_kannada = coalesce(summary_kannada, 'Sent a message the bot cannot read – see it in the WhatsApp app')
+     where id = cv.id;
+    return jsonb_build_object('skip', true, 'reason', 'unsupported message (see WhatsApp app)');
   end if;
 
   -- last 10 messages of this customer (across conversations, oldest first)
@@ -619,7 +706,8 @@ begin
           'product', coalesce(u.product, u.category), 'size', u.size, 'colour', u.colour,
           'asked', to_char(u.asked_at at time zone 'Asia/Kolkata', 'DD Mon YYYY'))), '[]'::jsonb)
         from public.wa_unmet_demand u where u.customer_id = c.id and not u.notified),
-    'past_orders', (select count(*) from public.wa_orders o where o.customer_id = c.id));
+    'past_orders', (select count(*) from public.wa_orders o where o.customer_id = c.id),
+    'past_website_orders', private.wa_site_orders(c.phone));
 
   return jsonb_build_object(
     'skip', false,
@@ -658,9 +746,21 @@ declare
   v_action text; v_draft uuid; v_fact text; v_unmet boolean := false; v_img text; v_cols text;
   v_budget numeric;
   v_owner_recent boolean;
-  v_qty int; v_bulk boolean;
+  v_qty int; v_bulk boolean; v_like text;
+  v_buttons jsonb; v_b text;
 begin
   if not private.wa_bot_ok() then raise exception 'not allowed' using errcode = '42501'; end if;
+  -- tap options: 1-3 distinct short strings (WhatsApp limit 20 characters each; longer ones are dropped)
+  if jsonb_typeof(ai->'buttons') = 'array' then
+    v_buttons := '[]'::jsonb;
+    for v_b in select trim(e) from jsonb_array_elements_text(ai->'buttons') x(e) where length(trim(coalesce(e,''))) between 1 and 20 loop
+      if jsonb_array_length(v_buttons) < 3
+         and not exists (select 1 from jsonb_array_elements_text(v_buttons) b where lower(b) = lower(v_b)) then
+        v_buttons := v_buttons || to_jsonb(v_b);
+      end if;
+    end loop;
+    if jsonb_array_length(v_buttons) = 0 then v_buttons := null; end if;
+  end if;
   select * into m from public.wa_messages where id = (p->>'message_id')::uuid;
   if not found then return jsonb_build_object('action','none','reason','missing message'); end if;
   select * into cv from public.wa_conversations where id = m.conversation_id;
@@ -739,8 +839,13 @@ begin
          processed_upto = greatest(coalesce(processed_upto, m.created_at), m.created_at)
    where id = cv.id;
 
-  if c.name is null and nullif(trim(coalesce(ai->>'name','')),'') is not null then
+  -- a name the customer said beats the WhatsApp profile name; the owner's own edits are kept
+  if nullif(trim(coalesce(ai->>'name','')),'') is not null
+     and (c.name is null or c.name = c.wa_profile_name) then
     update public.wa_customers set name = left(trim(ai->>'name'), 80) where id = c.id;
+  end if;
+  if c.city is null and nullif(trim(coalesce(ai->>'city','')),'') is not null then
+    update public.wa_customers set city = left(initcap(trim(ai->>'city')), 60) where id = c.id;
   end if;
 
   -- 6. older pending drafts are replaced by this one
@@ -758,41 +863,46 @@ begin
 
   -- 7. website fact line + photo (built here from sg_products, never written by the AI)
   if v_stock is not null and s.catalog_replies then
+    -- written like a salesman talking, not a list (prices/stock still only from the database)
     v_cols := case when jsonb_array_length(v_stock->'colours_in_stock') > 0 then
-                E'\n🎨 Colours: ' || (select string_agg(x, ', ') from jsonb_array_elements_text(v_stock->'colours_in_stock') x)
-              else '' end;
+                (select string_agg(x, ', ') from jsonb_array_elements_text(v_stock->'colours_in_stock') x)
+              end;
     v_fact := case
       -- asked colour does not exist / has no stock
       when nullif(ai->>'colour','') is not null and (not (v_stock->>'colour_found')::boolean
              or (v_in_stock is null and jsonb_array_length(v_stock->'sizes_in_stock') = 0)) then
-        format(E'\n\n❌ %s – %s colour is not available right now.%s\n🛒 %s',
-               v_stock->>'name', ai->>'colour', v_cols, v_stock->>'link')
+        format(E'\n\nSorry sir, %s in %s is not available right now.%s\n%s',
+               v_stock->>'name', ai->>'colour',
+               coalesce(' We have it in ' || v_cols || '.', ''), v_stock->>'link')
       when v_in_stock is true then
-        format(E'\n\n✅ %s%s%s – ₹%s%s%s\n🛒 Order: %s', v_stock->>'name',
-               coalesce(' – ' || nullif(ai->>'colour',''), ''),
-               coalesce(' – Size ' || (v_stock->>'size'), ''),
+        format(E'\n\n%s%s is ₹%s%s, and %s is available.%s\nYou can order here: %s', v_stock->>'name',
+               coalesce(' in ' || nullif(ai->>'colour',''), ''),
                v_stock->>'price',
                case when (v_stock->>'mrp')::numeric > (v_stock->>'price')::numeric
                     then format(' (MRP ₹%s)', v_stock->>'mrp') else '' end,
-               v_cols, v_stock->>'link')
+               coalesce('size ' || (v_stock->>'size'), 'it'),
+               case when v_cols is not null and nullif(ai->>'colour','') is null then ' Colours: ' || v_cols || '.' else '' end,
+               v_stock->>'link')
       when v_in_stock is false then
-        format(E'\n\n❌ %s – Size %s is out of stock right now.%s%s\n🔔 We will message you as soon as it is back.',
-               v_stock->>'name', v_stock->>'size',
+        format(E'\n\nSorry sir, size %s of %s is finished right now. We will message you as soon as it is back.%s',
+               v_stock->>'size', v_stock->>'name',
                case when jsonb_array_length(v_stock->'sizes_in_stock') > 0 then
-                 E'\nAvailable sizes: ' || (select string_agg(x, ', ') from jsonb_array_elements_text(v_stock->'sizes_in_stock') x)
-                 || E'\n🛒 ' || (v_stock->>'link') else '' end,
-               v_cols)
+                 ' Sizes available now: ' || (select string_agg(x, ', ') from jsonb_array_elements_text(v_stock->'sizes_in_stock') x)
+                 || E'.\n' || (v_stock->>'link') else '' end)
       when v_in_stock is null and jsonb_array_length(v_stock->'sizes_in_stock') > 0 then
-        format(E'\n\n%s – ₹%s\n📏 Sizes available: %s%s\n🛒 %s', v_stock->>'name', v_stock->>'price',
+        format(E'\n\n%s is ₹%s. Sizes available: %s.%s\nYou can order here: %s', v_stock->>'name', v_stock->>'price',
                (select string_agg(x, ', ') from jsonb_array_elements_text(v_stock->'sizes_in_stock') x),
-               v_cols, v_stock->>'link')
+               coalesce(' Colours: ' || v_cols || '.', ''), v_stock->>'link')
       else null end;
     if v_topic = 'product_info' and v_fact is not null then v_img := v_stock->>'img'; end if;
   end if;
   -- "new stock bandide?" -> newest in-stock products from the website
   if v_topic = 'new_arrivals' and s.catalog_replies then
-    v_fact := (select E'\n\n🆕 New arrivals:\n' || t from private.wa_new_arrivals(5) t where t is not null);
-    if v_fact is null then v_topic := 'handover'; v_human := true; v_reason := coalesce(v_reason, 'Asked for new stock, but no in-stock products on the website');
+    v_like := private.wa_category_word(coalesce(nullif(ai->>'category',''), ai->>'product'));
+    v_fact := (select E'\n\n🆕 New arrivals' || case when v_like is not null then coalesce(' – ' || nullif(trim(ai->>'category'),''), '') else '' end || E':\n' || t
+                 from private.wa_new_arrivals(5, v_like) t where t is not null);
+    if v_fact is null then v_topic := 'handover'; v_human := true;
+      v_reason := coalesce(v_reason, 'Asked for new ' || case when v_like is not null then coalesce(nullif(trim(ai->>'category'),''), v_like) else 'stock' end || ', but none in stock on the website');
       update public.wa_conversations set needs_human = true, handover_reason = v_reason where id = cv.id;
     end if;
   end if;
@@ -817,15 +927,24 @@ begin
       then 'auto'
     else 'draft' end;
 
-  insert into public.wa_drafts (conversation_id, message_id, reply_text, reply_topic, mode, status, image_url)
+  if v_reply is null then v_buttons := null; end if;
+  -- buttons must be in the same script as the reply (Kannada / Devanagari / English letters), else drop them
+  if v_buttons is not null and exists (
+       select 1 from jsonb_array_elements_text(v_buttons) b
+       where (case when b ~ '[ಀ-೿]' then 'kn' when b ~ '[ऀ-ॿ]' then 'dev' else 'lat' end)
+          <> (case when v_reply ~ '[ಀ-೿]' then 'kn' when v_reply ~ '[ऀ-ॿ]' then 'dev' else 'lat' end)) then
+    v_buttons := null;
+  end if;
+  insert into public.wa_drafts (conversation_id, message_id, reply_text, reply_topic, mode, status, image_url, buttons)
   values (cv.id, m.id, coalesce(v_reply, '') || coalesce(v_fact, ''), v_topic, v_action,
-          case when v_action = 'auto' then 'sending' else 'pending' end, v_img)
+          case when v_action = 'auto' then 'sending' else 'pending' end, v_img, v_buttons)
   returning id into v_draft;
 
   return jsonb_build_object(
     'action', v_action, 'draft_id', v_draft,
     'reply_text', nullif(coalesce(v_reply, '') || coalesce(v_fact, ''), ''),
     'image_url', v_img,
+    'buttons', v_buttons,
     'to_phone', c.phone, 'business_phone', s.business_phone,
     'telegram_chat_id', s.telegram_chat_id,
     'status', v_status,
@@ -859,6 +978,11 @@ begin
             d.reply_text, coalesce(nullif(p->>'wa_message_id',''), 'api-' || d.id::text), now())
     on conflict (wa_message_id) do nothing;
     update public.wa_conversations set last_out_at = now(), last_message_at = now() where id = cv.id;
+  elsif d.mode = 'auto' then
+    -- (27-12) an automatic reply that WhatsApp refused becomes a normal draft for the owner,
+    -- so the chat never ends up with no answer from anyone
+    update public.wa_drafts set status = 'pending', mode = 'draft',
+           error = left('Auto send failed: ' || coalesce(p->>'error','send failed'), 500) where id = d.id;
   else
     update public.wa_drafts set status = 'failed', error = left(coalesce(p->>'error','send failed'), 500) where id = d.id;
   end if;
@@ -900,7 +1024,8 @@ begin
   end if;
   update public.wa_drafts set status = 'sending' where id = d.id;
   return jsonb_build_object('ok', true, 'do', 'send', 'to_phone', c.phone,
-                            'business_phone', s.business_phone, 'text', d.reply_text, 'image_url', d.image_url);
+                            'business_phone', s.business_phone, 'text', d.reply_text, 'image_url', d.image_url,
+                            'buttons', d.buttons);
 end $$;
 
 -- (Telegram linking moved to section 13: needs the one-time code from the owner page)
@@ -983,30 +1108,39 @@ begin
     'generated_at', to_char(now() at time zone 'Asia/Kolkata', 'DD Mon YYYY HH24:MI'),
     'waiting', (select coalesce(jsonb_agg(jsonb_build_object('conversation_id', id, 'who', who, 'phone', phone,
                    'status', status, 'repeat', is_repeat, 'source', source, 'wants', wants, 'summary', summary_kannada,
-                   'draft', draft, 'since', to_char(last_in_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'))
+                   'draft', draft, 'intent', last_intent, 'last_in', last_in_at, 'since', to_char(last_in_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'))
                    order by (status = 'hot') desc, last_in_at), '[]'::jsonb)
                   from conv where last_in_at > coalesce(last_out_at, '-infinity'::timestamptz)
-                    and last_in_at > now() - interval '7 days' and not needs_human and not last_in_social),
+                    and last_in_at > now() - interval '7 days' and not needs_human and not last_in_social
+                    and coalesce(summary_kannada, '') not ilike 'not a customer%'),
     'follow_up', (select coalesce(jsonb_agg(jsonb_build_object('conversation_id', id, 'who', who, 'phone', phone,
                    'status', status, 'repeat', is_repeat, 'source', source, 'wants', wants, 'summary', summary_kannada,
+                   'last_in', last_in_at, 'last_out', last_out_at,
                    'last_reply', to_char(last_out_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'))
                    order by last_out_at), '[]'::jsonb)
-                  from conv where status in ('hot','cold')
+                  -- asked for something, we answered, then silence: remind once
+                  from conv where (status = 'hot' or wants is not null)
+                    and coalesce(last_intent, '') not in ('complaint','pay')
+                    and coalesce(followed_up_at, '-infinity'::timestamptz) < coalesce(last_in_at, now())
                     and last_out_at >= coalesce(last_in_at, '-infinity'::timestamptz)
                     and last_out_at between now() - interval '5 days' and now() - interval '20 hours'),
     'bulk', (select coalesce(jsonb_agg(jsonb_build_object('conversation_id', b.id, 'who', b.who, 'phone', b.phone,
-                   'qty', b.bulk_qty, 'wants', b.wants, 'summary', b.summary_kannada, 'status', b.status,
+                   'qty', b.bulk_qty, 'wants', b.wants, 'summary', b.summary_kannada, 'status', b.status, 'draft', b.draft, 'intent', b.last_intent,
+                   'reason', b.handover_reason, 'last_in', b.last_in_at,
                    'since', to_char(b.last_message_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'),
                    'waiting', b.last_in_at > coalesce(b.last_out_at, '-infinity'::timestamptz))
                    order by b.last_message_at desc), '[]'::jsonb)
                from (select cv.*, c.phone, coalesce(c.name, c.wa_profile_name, '+' || c.phone) as who,
                             (select string_agg(distinct coalesce(i.product, i.category), ', ')
-                               from public.wa_inquiries i where i.conversation_id = cv.id) as wants
+                               from public.wa_inquiries i where i.conversation_id = cv.id) as wants,
+                            (select d.reply_text from public.wa_drafts d where d.conversation_id = cv.id and d.status = 'pending'
+                              order by d.created_at desc limit 1) as draft
                        from public.wa_conversations cv join public.wa_customers c on c.id = cv.customer_id
                       where cv.is_bulk and cv.status not in ('bought','lost')
                         and cv.last_message_at > now() - interval '90 days') b),
     'needs_you', (select coalesce(jsonb_agg(jsonb_build_object('conversation_id', id, 'who', who, 'phone', phone,
                    'reason', handover_reason, 'wants', wants, 'summary', summary_kannada, 'repeat', is_repeat,
+                   'draft', draft, 'intent', last_intent, 'status', status, 'last_in', last_in_at,
                    'since', to_char(last_in_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'))
                    order by last_in_at), '[]'::jsonb)
                   from conv where needs_human and last_in_at > coalesce(last_out_at, '-infinity'::timestamptz)),
@@ -1034,12 +1168,31 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'by_source', (select coalesce(jsonb_agg(jsonb_build_object('source', source, 'chats', n, 'bought', b,
                     'sales', amt) order by source), '[]'::jsonb)
                     from (select cv.source, count(distinct cv.id) n,
-                                 count(distinct o.conversation_id) filter (where o.status <> 'cancelled') b,
+                                 -- same rule as the "Bought" total: marked Bought, with or without a recorded amount
+                                 count(distinct cv.id) filter (where cv.status = 'bought') b,
                                  coalesce(sum(o.amount) filter (where o.status <> 'cancelled'), 0) amt
                             from conv cv left join public.wa_orders o on o.conversation_id = cv.id
                            group by cv.source) x),
-    'top_products', (select coalesce(jsonb_agg(jsonb_build_object('product', k, 'asks', n) order by n desc), '[]'::jsonb)
-                       from (select coalesce(i.product, i.category) k, count(*) n
+    'asked', (select count(*) from conv cv where cv.status = 'bought' or cv.last_intent in ('buy','pay')
+                 or exists (select 1 from public.wa_inquiries i where i.conversation_id = cv.id
+                             and coalesce(i.product, i.category) is not null)),
+    'ready', (select count(*) from conv where status = 'bought' or last_intent in ('buy','pay')),
+    'bought_no_amount', (select count(*) from conv cv where cv.status = 'bought'
+                 and not exists (select 1 from public.wa_orders o where o.conversation_id = cv.id and o.status <> 'cancelled')),
+    -- the same number of days just before, to compare with
+    'prev', (select jsonb_build_object('chats', count(cv.id), 'bought', count(*) filter (where cv.status = 'bought'),
+                 'sales', (select coalesce(sum(o.amount), 0) from public.wa_orders o where o.status <> 'cancelled'
+                            and o.created_at >= w.since - make_interval(days => p_days) and o.created_at < w.since))
+               from w left join public.wa_conversations cv
+                 on cv.started_at >= w.since - make_interval(days => p_days) and cv.started_at < w.since
+              group by w.since),
+    -- stock: in / some / out = as found on the website when asked; none = not matched to a website product
+    'top_products', (select coalesce(jsonb_agg(jsonb_build_object('product', k, 'asks', n, 'stock', st) order by n desc), '[]'::jsonb)
+                       from (select coalesce(i.product, i.category) k, count(*) n,
+                                    case when bool_or(i.is_in_stock) and bool_or(not i.is_in_stock) then 'some'
+                                         when bool_or(i.is_in_stock) then 'in'
+                                         when bool_or(not i.is_in_stock) then 'out'
+                                         when bool_or(i.product_id is not null) then null else 'none' end st
                                from public.wa_inquiries i, w
                               where i.created_at >= w.since and coalesce(i.product, i.category) is not null
                               group by 1 order by 2 desc limit 8) x),
@@ -1187,7 +1340,7 @@ revoke all on function private.wa_catalog() from public, anon, authenticated;
 revoke all on function private.wa_maintain() from public, anon, authenticated;
 revoke all on function private.wa_followups() from public, anon, authenticated;
 revoke all on function private.wa_weekly_data(int) from public, anon, authenticated;
-revoke all on function private.wa_new_arrivals(int) from public, anon, authenticated;
+revoke all on function private.wa_new_arrivals(int, text) from public, anon, authenticated;
 
 do $$
 declare f text;
@@ -1303,6 +1456,7 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare v_req text; r record; j jsonb;
 begin
   if not private.wa_has_net() then return; end if;
+  perform private.wa_review_check();
   foreach v_req in array array['wa_req_tg_me','wa_req_tg_hook','wa_req_tg_info','wa_req_ycloud','wa_req_anthropic'] loop
     if private.wa_secret(v_req) is null then continue; end if;
     execute 'select status_code, content, timed_out, error_msg from net._http_response where id = $1'
@@ -1471,7 +1625,7 @@ begin
     'st_anthropic', private.wa_secret('wa_status_anthropic')::jsonb,
     'st_telegram', private.wa_secret('wa_status_telegram')::jsonb,
     'st_ycloud', private.wa_secret('wa_status_ycloud')::jsonb,
-    'last_message', (select to_char(max(created_at) at time zone 'Asia/Kolkata', 'DD Mon HH24:MI') from public.wa_messages),
+    'last_message', (select to_char(max(created_at) at time zone 'Asia/Kolkata', 'FMDD Mon, FMHH12:MI AM') from public.wa_messages),
     'messages_today', (select count(*) from public.wa_messages
                         where created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'));
 end $$;
@@ -1511,7 +1665,7 @@ alter table public.wa_customers add column if not exists review_note text;
 create or replace function private.wa_review_send(p_conversation uuid)
 returns text language plpgsql security definer set search_path = '' as $$
 declare s public.wa_settings%rowtype; cv public.wa_conversations%rowtype; c public.wa_customers%rowtype;
-        v_key text; v_last_in timestamptz; v_body text;
+        v_key text; v_last_in timestamptz; v_body text; v_req bigint;
 begin
   select * into s from public.wa_settings where id = 1;
   if not s.review_auto or not s.bot_enabled or coalesce(trim(s.review_url),'') !~ '^https://' then return 'off'; end if;
@@ -1529,16 +1683,62 @@ begin
   v_key := private.wa_secret('wa_ycloud_key');
   if v_key is null or not private.wa_has_net() then return 'not connected'; end if;
   v_body := s.review_text || chr(10) || trim(s.review_url);
-  perform net.http_post(url := 'https://api.ycloud.com/v2/whatsapp/messages/sendDirectly',
+  v_req := net.http_post(url := 'https://api.ycloud.com/v2/whatsapp/messages/sendDirectly',
     body := jsonb_build_object('from', '+' || s.business_phone, 'to', '+' || c.phone,
                                'type', 'text', 'text', jsonb_build_object('body', v_body)),
     headers := jsonb_build_object('Content-Type', 'application/json', 'X-API-Key', v_key),
     timeout_milliseconds := 30000);
-  update public.wa_customers set review_sent_at = now(), review_note = 'Review link sent automatically' where id = c.id;
-  insert into public.wa_messages (conversation_id, customer_id, direction, sender, text, wa_message_id)
-  values (cv.id, c.id, 'out', 'bot', v_body, 'review-' || gen_random_uuid());
-  return 'sent';
+  -- the send is asynchronous: mark it as "sending" and record it only once WhatsApp accepted it
+  -- (private.wa_review_check, run from wa_collect / wa_prepare)
+  update public.wa_customers set review_sent_at = now(), review_note = 'Sending (request ' || v_req || ')' where id = c.id;
+  return 'sending';
 end $$;
+
+create or replace function private.wa_review_check()
+returns void language plpgsql security definer set search_path = '' as $$
+declare r record; v_resp record; v_cv uuid; s public.wa_settings%rowtype;
+begin
+  select * into s from public.wa_settings where id = 1;
+  for r in select id, review_note, review_sent_at from public.wa_customers
+            where review_note like 'Sending (request %)' loop
+    select status_code, content, error_msg into v_resp from net._http_response
+     where id = substring(r.review_note from 'request ([0-9]+)')::bigint;
+    if not found then
+      if r.review_sent_at < now() - interval '2 hours' then
+        update public.wa_customers set review_sent_at = null, review_note = 'Not sent: no answer from WhatsApp' where id = r.id;
+      end if;
+      continue;
+    end if;
+    if v_resp.status_code between 200 and 299 then
+      select id into v_cv from public.wa_conversations where customer_id = r.id order by last_message_at desc nulls last limit 1;
+      update public.wa_customers set review_note = 'Review link sent automatically' where id = r.id;
+      if v_cv is not null then
+        insert into public.wa_messages (conversation_id, customer_id, direction, sender, text, wa_message_id)
+        values (v_cv, r.id, 'out', 'bot', s.review_text || chr(10) || trim(s.review_url),
+                coalesce((v_resp.content::jsonb)->>'wamid', (v_resp.content::jsonb)->>'id', 'review-' || gen_random_uuid()))
+        on conflict do nothing;
+      end if;
+    else
+      update public.wa_customers set review_sent_at = null,
+             review_note = left('Not sent: WhatsApp API error ' || coalesce(v_resp.status_code::text, '') || ' ' ||
+                                coalesce(substring(v_resp.content from '"code":"([A-Z_]+)"'), v_resp.error_msg, ''), 200)
+       where id = r.id;
+    end if;
+  end loop;
+end $$;
+revoke all on function private.wa_review_check() from public, anon, authenticated;
+
+-- one-time cleanup: a review message was recorded as sent on 25-12 although WhatsApp refused it (number not registered)
+do $fix$
+declare r record;
+begin
+  for r in select m.id, m.customer_id from public.wa_messages m
+            where m.wa_message_id like 'review-%' and m.created_at < '2026-12-26'::timestamptz loop
+    delete from public.wa_messages where id = r.id;
+    update public.wa_customers set review_sent_at = null,
+           review_note = 'Not sent: WhatsApp number not yet registered for sending (25-12)' where id = r.customer_id;
+  end loop;
+end $fix$;
 
 create or replace function private.wa_review_trigger()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -1572,3 +1772,104 @@ revoke all on function public.wa_admin_review_asked(uuid) from public, anon;
 grant execute on function public.wa_admin_review_asked(uuid) to authenticated;
 
 -- Done. Next: open https://sagargarments.in/whatsapp.html > Settings > "Connect" card.
+
+
+-- 15. (22-12) Owner page: website orders of a WhatsApp customer
+create or replace function public.wa_admin_site_orders(p_phone text)
+returns int language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
+  return private.wa_site_orders(private.wa_digits(p_phone));
+end $$;
+revoke all on function public.wa_admin_site_orders(text) from public, anon;
+grant execute on function public.wa_admin_site_orders(text) to authenticated;
+
+-- fill names / cities for customers already in the list
+do $$ declare r record; begin
+  for r in select id from public.wa_customers where name is null or city is null loop
+    perform private.wa_fill_customer(r.id);
+  end loop;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- 16. (25-12) New owner page
+-- ---------------------------------------------------------------------
+-- Owner replied from the WhatsApp app and says so on the page (app replies are not
+-- reported to us). p_seen = newest customer message the owner had on screen: if the
+-- customer wrote again after that, the chat stays in the waiting list.
+create or replace function public.wa_admin_replied(p_conversation uuid, p_seen timestamptz, p_followup boolean default false)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare cv public.wa_conversations%rowtype; v_drafts jsonb;
+begin
+  if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
+  select * into cv from public.wa_conversations where id = p_conversation for update;
+  if not found then return jsonb_build_object('ok', false, 'msg', 'Chat not found'); end if;
+  if cv.last_in_at > p_seen + interval '1 second' then
+    return jsonb_build_object('ok', false, 'newer', true, 'msg', 'The customer has sent a new message');
+  end if;
+  with u as (update public.wa_drafts set status = 'superseded'
+              where conversation_id = cv.id and status = 'pending' returning id)
+  select coalesce(jsonb_agg(id), '[]'::jsonb) into v_drafts from u;
+  update public.wa_conversations
+     set last_out_at = now(), owner_last_at = now(), needs_human = false,
+         followed_up_at = case when p_followup then now() else followed_up_at end,
+         status = case when status = 'cold' then 'warm' else status end
+   where id = cv.id;
+  return jsonb_build_object('ok', true, 'undo', jsonb_build_object('last_out_at', cv.last_out_at, 'owner_last_at', cv.owner_last_at,
+           'needs_human', cv.needs_human, 'followed_up_at', cv.followed_up_at, 'status', cv.status, 'drafts', v_drafts));
+end $$;
+
+-- Undo of the above (wrong tap)
+create or replace function public.wa_admin_replied_undo(p_conversation uuid, p_undo jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
+  update public.wa_conversations
+     set last_out_at = (p_undo->>'last_out_at')::timestamptz, owner_last_at = (p_undo->>'owner_last_at')::timestamptz,
+         needs_human = coalesce((p_undo->>'needs_human')::boolean, false),
+         followed_up_at = (p_undo->>'followed_up_at')::timestamptz, status = coalesce(p_undo->>'status', status)
+   where id = p_conversation;
+  -- a newer draft written meanwhile wins
+  if not exists (select 1 from public.wa_drafts where conversation_id = p_conversation and status = 'pending') then
+    update public.wa_drafts set status = 'pending'
+     where conversation_id = p_conversation and status = 'superseded'
+       and id in (select x::uuid from jsonb_array_elements_text(coalesce(p_undo->'drafts', '[]'::jsonb)) x);
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.wa_admin_replied(uuid, timestamptz, boolean) from public, anon;
+revoke all on function public.wa_admin_replied_undo(uuid, jsonb) from public, anon;
+grant execute on function public.wa_admin_replied(uuid, timestamptz, boolean) to authenticated;
+grant execute on function public.wa_admin_replied_undo(uuid, jsonb) to authenticated;
+
+-- Notes for the owner are always English, even if the AI slips into another script.
+create or replace function private.wa_english(p_text text, p_intent text)
+returns text language plpgsql immutable set search_path = '' as $$
+declare v text;
+begin
+  if p_text is null or p_text !~ '[\u0600-\u06FF\u0900-\u0DFF]' then return p_text; end if;
+  -- mostly English with a few other words: keep the English part
+  v := trim(both ' ·,;:-–"''' from regexp_replace(regexp_replace(p_text, '[\u0600-\u06FF\u0900-\u0DFF\u200C\u200D]+', '', 'g'), '\s{2,}', ' ', 'g'));
+  if (select count(*) from regexp_matches(v, '[A-Za-z]{2,}', 'g')) >= 4 then return v; end if;
+  return case coalesce(p_intent, '')
+    when 'pay' then 'About a payment. Please read the chat.'
+    when 'complaint' then 'Complaint or return. Please read the chat.'
+    when 'buy' then 'Wants to order. Please read the chat.'
+    when 'price' then 'Asked about price or stock. Please read the chat.'
+    when 'size' then 'Asked about a size. Please read the chat.'
+    else 'Please read the chat and reply.' end;
+end $$;
+create or replace function private.wa_english_trigger()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.handover_reason := private.wa_english(new.handover_reason, new.last_intent);
+  new.summary_kannada := private.wa_english(new.summary_kannada, new.last_intent);
+  return new;
+end $$;
+revoke all on function private.wa_english(text, text) from public, anon, authenticated;
+revoke all on function private.wa_english_trigger() from public, anon, authenticated;
+drop trigger if exists wa_english_notes on public.wa_conversations;
+create trigger wa_english_notes before insert or update of handover_reason, summary_kannada on public.wa_conversations
+  for each row execute function private.wa_english_trigger();
+update public.wa_conversations set handover_reason = handover_reason
+ where coalesce(handover_reason, '') || coalesce(summary_kannada, '') ~ '[\u0600-\u06FF\u0900-\u0DFF]';

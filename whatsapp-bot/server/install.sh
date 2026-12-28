@@ -59,6 +59,12 @@ echo "server IP: $MYIP   $DOMAIN -> ${DNSIP:-not set}"
 [ -n "$DNSIP" ] && [ "$DNSIP" = "$MYIP" ] || echo -e "\033[1;33mWARNING: GoDaddy A record '${DOMAIN%%.*}' -> $MYIP is missing. HTTPS will start working a few minutes after you add it.\033[0m"
 
 say "6/7 Start n8n"
+# backup of the bot's n8n data before any update (keeps the last 3)
+if docker compose ps -q n8n 2>/dev/null | grep -q .; then
+  mkdir -p backup && B="backup/n8n-$(date +%Y%m%d-%H%M)"
+  docker compose cp n8n:/home/node/.n8n "$B" >/dev/null 2>&1 && echo "backup: $DIR/$B" || echo "backup skipped"
+  ls -1d backup/n8n-* 2>/dev/null | head -n -3 | xargs -r rm -rf
+fi
 docker compose pull -q
 docker compose up -d
 docker compose restart caddy >/dev/null   # load the new Caddyfile (only webhooks public)

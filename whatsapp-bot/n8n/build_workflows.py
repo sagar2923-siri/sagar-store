@@ -87,16 +87,21 @@ def ycloud_headers():
     return {"sendHeaders": True, "headerParameters": {"parameters": [
         {"name": "X-API-Key", "value": "={{ " + KEY + ".ycloud_key }}"}]}}
 
-def ycloud_send(wf, name, phone_from, phone_to, text, pos, image="$json.image_url"):
+def ycloud_send(wf, name, phone_from, phone_to, text, pos, image="$json.image_url", buttons="$json.buttons"):
     # with a website photo (jpg/png): one image message, the reply as its caption (max 1024 chars)
+    # with tap options (and no photo): one interactive message with up to 3 reply buttons (body max 1024 chars)
     img_cond = "(" + image + " && String(" + text + ").length <= 1000)"
+    btn_cond = "(Array.isArray(" + buttons + ") && " + buttons + ".length > 0 && String(" + text + ").length <= 1024)"
+    btn_msg = ("{ type: 'interactive', interactive: { type: 'button', body: { text: String(" + text + ") }, action: { buttons: " +
+               buttons + ".slice(0, 3).map((t, i) => ({ type: 'reply', reply: { id: 'b' + (i + 1), title: String(t).slice(0, 20) } })) } } }")
     return wf.add(name, "n8n-nodes-base.httpRequest", 4.2, {
         "method": "POST",
         "url": "={{ $('Config').first().json.YCLOUD_URL }}/whatsapp/messages/sendDirectly",
         **ycloud_headers(),
         "sendBody": True, "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify(Object.assign({ from: '+' + " + phone_from + ", to: '+' + " + phone_to + " }, " +
-                    img_cond + " ? { type: 'image', image: { link: " + image + ", caption: " + text + " } }" +
+                    img_cond + " ? { type: 'image', image: { link: " + image + ", caption: " + text + " } } : " +
+                    btn_cond + " ? " + btn_msg +
                     " : { type: 'text', text: { body: " + text + " } })) }}",
         "options": {"timeout": 20000}}, pos, onError="continueRegularOutput")
 
@@ -176,7 +181,7 @@ const r = $input.first().json;
 if (!r || r.skip || !r.message_id) return [];   // owner echo, duplicate, status update, bad signature
 return [{ json: r }];
 """, [880, 300])
-w.add("Wait 20s (customer may send more)", "n8n-nodes-base.wait", 1.1, {"amount": 20}, [1100, 300], webhookId=nid())
+w.add("Wait 45s (customer may send more)", "n8n-nodes-base.wait", 1.1, {"amount": 45}, [1100, 300], webhookId=nid())
 rpc(w, "Prepare Chat", "wa_prepare", "={{ JSON.stringify({ p_message_id: $('Customer Message?').first().json.message_id }) }}", [1320, 300])
 code(w, "Latest Message?", r"""
 const r = $input.first().json;
@@ -266,7 +271,7 @@ if (!ai) {
   ai = { name: null, product: null, product_id: null, category: null, brand: null, size: null, colour: null,
          budget: null, language: 'mixed', intent: 'other', status: 'warm', needs_human: true,
          handover_reason: 'No AI answer (' + err + ')', image_description: null,
-         reply_topic: 'handover', reply_text: null,
+         reply_topic: 'handover', reply_text: null, buttons: null,
          summary_kannada: 'New message. Please check it yourself.' };
 }
 return [{ json: { p: { message_id: P.message_id, ai } } }];
@@ -307,7 +312,7 @@ let stock = '';
 if (n.product && n.in_stock === false) stock = `\n📦 ${esc(n.product)} ${esc(n.size || '')}: ❌ out of stock on website → added to Restock list`;
 else if (n.product && n.in_stock === true) stock = `\n📦 ${esc(n.product)} ${esc(n.size || '')}: ✅ in stock on website`;
 const human = s.action === 'handover' ? `\n⚠️ <b>Needs you:</b> ${esc(n.reason || '')}` : '';
-const draft = s.reply_text ? `\n\n✍️ <b>Suggested reply:</b>\n${esc(s.reply_text)}${s.image_url ? '\n📷 + website product photo' : ''}` : '';
+const draft = s.reply_text ? `\n\n✍️ <b>Suggested reply:</b>\n${esc(s.reply_text)}${s.image_url ? '\n📷 + website product photo' : ''}${(!s.image_url && Array.isArray(s.buttons) && s.buttons.length) ? '\n🔘 Buttons: ' + s.buttons.map(esc).join(' | ') : ''}` : '';
 const text = (`${head}\n👤 <b>${esc(n.customer)}</b> (${fmtPhone(n.phone)})\n💬 ${esc(n.customer_text)}` +
   `\n📝 ${esc(n.summary || '')}${stock}${human}${draft}`).slice(0, 3900);
 const wa_link = 'https://wa.me/' + n.phone + (s.reply_text ? '?text=' + encodeURIComponent(String(s.reply_text).slice(0, 1500)) : '');
@@ -316,8 +321,8 @@ return [{ json: { chat_id: s.telegram_chat_id, text, draft_id: s.draft_id, wa_li
 tg_send(w, "Telegram: Draft For Owner", [3740, 440], buttons=True)
 
 w.link("YCloud Webhook", "Config"); w.link("Config", "Pack Raw Body"); w.link("Pack Raw Body", "Save Message")
-w.link("Save Message", "Customer Message?"); w.link("Customer Message?", "Keys"); w.link("Keys", "Wait 20s (customer may send more)")
-w.link("Wait 20s (customer may send more)", "Prepare Chat"); w.link("Prepare Chat", "Latest Message?")
+w.link("Save Message", "Customer Message?"); w.link("Customer Message?", "Keys"); w.link("Keys", "Wait 45s (customer may send more)")
+w.link("Wait 45s (customer may send more)", "Prepare Chat"); w.link("Prepare Chat", "Latest Message?")
 w.link("Latest Message?", "Has Photos?")
 w.link("Has Photos?", "One Item Per Photo", 0); w.link("Has Photos?", "Build AI Request", 1)
 w.link("One Item Per Photo", "Download Photo"); w.link("Download Photo", "Build AI Request")

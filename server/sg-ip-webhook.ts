@@ -47,13 +47,27 @@ Deno.serve(async (req) => {
     for (const { code, o } of collect(body)) {
       const { data: ord } = await svc.from("sg_orders").select("id,status,ip_events").eq("tracking_id", code).maybeSingle();
       if (!ord) continue;
-      const ev = clip(o.event || o.event_description || o.event_name || o.status || o.del_status || (kind === "booking" ? "Booked at post office" : "Update"));
+      const evCode = clip(o.event_code || o.eventCode || "", 40).toUpperCase();
+      const ev = clip(o.event || o.event_description || o.event_name || o.status || o.del_status || evCode || (kind === "booking" ? "Booked at post office" : "Update"));
+      const reason = clip(o.non_delivery_reason || o.nonDeliveryReason || o.reason || "", 120);
       const office = clip(o.office || o.office_name || o.event_office || "", 80);
       const when = clip([o.date || o.event_date || "", o.time || o.event_time || ""].join(" "), 40);
       const events = Array.isArray(ord.ip_events) ? ord.ip_events.slice(0, 39) : [];
-      events.unshift({ event: ev, office, date: when || new Date().toISOString(), via: "webhook" });
-      const upd: any = { ip_events: events, ip_last_event: clip(ev + (office ? " • " + office : "")), ip_last_event_at: new Date().toISOString() };
-      if (/deliver/i.test(ev) && !/not|un-?deliver|attempt|fail|return/i.test(ev) && ord.status !== "Delivered" && ord.status !== "Cancelled") {
+      const item: any = { event: ev, office, date: when || new Date().toISOString(), via: "webhook", bc: code };
+      // Return to sender (this scan, or an earlier one of the same barcode): it is coming back to the shop, never "Delivered".
+      const isBack = (e: any) => e?.rts === true || e?.code === "ITEM_RETURN" || /return(ed|ing)?\s+to\s+sender|\brto\b|\brts\b/i.test(String(e?.event || ""));
+      if (o.rts === true) item.rts = true;
+      if (evCode) item.code = evCode;
+      if (reason) item.reason = reason;
+      const back = isBack(item) || events.some((e: any) => (!e?.bc || e.bc === code) && isBack(e));
+      if (back) item.rts = true;
+      events.unshift(item);
+      const upd: any = { ip_events: events, ip_last_event: clip(ev + (reason ? " (" + reason + ")" : "") + (back ? " (return to shop)" : "") + (office ? " • " + office : "")), ip_last_event_at: new Date().toISOString() };
+      // Use India Post's event code when it is sent (ITEM_DELIVERY = delivered); otherwise read the words.
+      const isDelivered = evCode
+        ? evCode === "ITEM_DELIVERY"
+        : /deliver/i.test(ev) && !/not|non-?deliver|un-?deliver|attempt|fail|return/i.test(ev) && !reason;
+      if (isDelivered && !back && ["Confirmed", "Accepted", "New Order", "Shipped"].includes(ord.status)) {
         upd.status = "Delivered";
         upd.delivered_at = new Date().toISOString();
       }
