@@ -5137,7 +5137,9 @@ var qrcode = function() {
         return false;
       }
       const existing = cart.find(function(item) { return item.sku === sku && item.variant === variantLabel; });
-      if (existing) {
+      if (existing && existing.bn) {
+        delete existing.bn; // left over from an unfinished Buy Now: it is this same piece, do not make it 2
+      } else if (existing) {
         if (existing.qty >= maxQty) { alert(t("maxStock")); return false; }
         existing.qty += 1;
       } else {
@@ -5166,10 +5168,19 @@ var qrcode = function() {
       ab.className = "w-full bg-emerald-600 text-white font-extrabold py-3.5 text-sm rounded-xl";
       return true;
     }
-    // Buy Now: put this item in the cart (once) and go straight to checkout.
-    // Buy Now (like Amazon / Flipkart): checkout only THIS item; the bag stays as it is.
+    // Buy Now: go straight to checkout with this item. It is also put in the bag (once), so a customer who
+    // leaves without ordering still finds it there; it is taken out when the order is done.
+    // bn: true = it came from Buy Now, not from Add to Cart (never joined to another Buy Now by itself).
     let buyNowItem = null;
     function coList() { return buyNowItem ? [buyNowItem] : cart; }
+    // An order of only some items is done: take just those pieces out of the bag.
+    function takeFromBag(items) {
+      (items || []).forEach(function(it) {
+        const c = cart.find(function(x) { return String(x.sku || "") === String(it.sku || "") && x.variant === it.variant; });
+        if (c) c.qty = Number(c.qty) - Number(it.qty);
+      });
+      cart = cart.filter(function(c) { return Number(c.qty) > 0; });
+    }
     function joinBagToOrder() {
       if (!buyNowItem) return;
       const it = buyNowItem;
@@ -5182,7 +5193,9 @@ var qrcode = function() {
       if (!modalProduct) return;
       const saved = cart; cart = [];
       const ok = addSelectedVariantToCart(true);
-      const item = cart[0]; cart = saved; updateCartBadge();
+      const item = cart[0]; cart = saved;
+      if (ok && item && !cart.some(function(c) { return c.sku === item.sku && c.variant === item.variant; })) cart.push(Object.assign({ bn: true }, item));
+      updateCartBadge();
       if (!ok || !item) return;
       buyNowItem = null;
       openCartDrawer();
@@ -5190,14 +5203,15 @@ var qrcode = function() {
       // Bag has other items: bill them together automatically (offer applies). "Buy only this item" undoes it.
       const others = cart.filter(function(c) { return !(c.sku === item.sku && c.variant === item.variant); });
       // (not when some bag item is sold out: then only this item is bought, the bag stays as it is)
-      if (others.length && !bagProblems().length) { const snap = JSON.parse(JSON.stringify(cart)); joinBagToOrder(); bnUndo = { cart: snap, item: item }; }
+      // (not when one is left from an unfinished Buy Now, e.g. another size: the customer is asked with a button)
+      if (others.length && !others.some(function(c) { return c.bn; }) && !bagProblems().length) { joinBagToOrder(); bnUndo = { item: item }; }
       renderCartDrawer();
       setCartStep("checkout");
     }
     let bnUndo = null;
     function buyOnlyThis() {
       if (!bnUndo) return;
-      cart = bnUndo.cart; buyNowItem = bnUndo.item; bnUndo = null;
+      buyNowItem = bnUndo.item; bnUndo = null;
       updateCartBadge(); renderCartDrawer();
     }
 
@@ -5330,7 +5344,7 @@ var qrcode = function() {
     function setCartStep(step) {
       const co = step === "checkout";
       if (co && !coList().length) return;
-      if (co && !buyNowItem) { const pp = pendingPay(); if (pp && pp.clearBag && itemsKey(pp.items) === itemsKey(cart)) { resumePendingPay(); return; } }
+      if (co && !buyNowItem) { const pp = pendingPay(); if (pp && itemsKey(pp.items) === itemsKey(cart)) { resumePendingPay(); return; } }
       if (co && !buyNowItem && bagProblems().length) { renderCartDrawer(); alert("Some items in your bag are out of stock. Please remove them to continue."); return; }
       document.getElementById("cartBagPart").classList.toggle("hidden", co);
       document.getElementById("cartBagFoot").classList.toggle("hidden", co || !cart.length);
@@ -5387,6 +5401,7 @@ var qrcode = function() {
       if (!cart[idx]) return;
       if (delta > 0 && (!Number.isFinite(Number(cart[idx].max)) || Number(cart[idx].max) <= 0 || cart[idx].qty >= Number(cart[idx].max))) return alert(t("maxStock"));
       cart[idx].qty += delta;
+      delete cart[idx].bn;
       if (cart[idx].qty <= 0) cart.splice(idx, 1);
       updateCartBadge();
       renderCartDrawer();
@@ -5442,7 +5457,7 @@ var qrcode = function() {
     // Open the payment screen again for the payment the customer left (Pay Now / Try Payment Again).
     function resumePendingPay() {
       const p = pendingPay(); if (!p) { renderCartDrawer(); return; }
-      if (!onlinePay || onlinePay.orderId !== p.orderId) onlinePay = { orderId: p.orderId, name: p.name, phone: p.phone, total: p.total, deadline: p.deadline, clearBag: p.clearBag };
+      if (!onlinePay || onlinePay.orderId !== p.orderId) onlinePay = { orderId: p.orderId, name: p.name, phone: p.phone, total: p.total, deadline: p.deadline, clearBag: p.clearBag, items: p.items };
       document.getElementById("okHead").textContent = "Complete your payment";
       document.getElementById("okIcon").textContent = "💳";
       document.getElementById("okId").textContent = p.orderId;
@@ -5525,7 +5540,11 @@ var qrcode = function() {
       }
       if (st === "paid") {
         if (onlinePay) onlinePay.paid = true;
-        if (onlinePay && onlinePay.clearBag) { onlinePay.clearBag = false; cart = []; updateCartBadge(); try { renderCartDrawer(); } catch (e) {} }
+        if (onlinePay && (onlinePay.clearBag || onlinePay.items)) {
+          if (onlinePay.clearBag) cart = []; else takeFromBag(onlinePay.items);
+          onlinePay.clearBag = false; onlinePay.items = null;
+          updateCartBadge(); try { renderCartDrawer(); } catch (e) {}
+        }
         document.getElementById("okOnlineTimer").classList.add("hidden");
         msg.textContent = "✅ Payment of " + amt + " received. Your order is confirmed!";
         document.getElementById("okHead").textContent = "Order placed";
@@ -5888,7 +5907,7 @@ var qrcode = function() {
         state: d.State.toUpperCase(),
         pincode: pincode,
         items: itemsSummary,
-        items_json: coItemsList,
+        items_json: coItemsList.map(function(i) { const o = Object.assign({}, i); delete o.bn; return o; }),
         total_amount: totalAmount,
         payment_method: payMethod,
         utr_ref: (document.getElementById("cUtr").value || "").trim(),
@@ -5924,7 +5943,8 @@ var qrcode = function() {
 
       // Online: keep the bag until the money arrives (a customer who leaves without paying keeps their bag).
       const bagUsed = !buyNowItem;
-      if (buyNowItem) buyNowItem = null; else if (payMethod !== "ONLINE") cart = [];
+      if (payMethod !== "ONLINE") { if (buyNowItem) takeFromBag(coItemsList); else cart = []; }
+      buyNowItem = null;
       appliedCouponPct = 0;
       document.getElementById("couponInput").value = "";
       document.getElementById("couponFeedback").textContent = "";
@@ -5952,7 +5972,7 @@ var qrcode = function() {
         const note = document.getElementById("okUpiNote");
         note.textContent = "Pay within 5 minutes. If payment fails, tap Try Payment Again.";
         note.classList.remove("hidden");
-        onlinePay = { orderId: confirmedOrderId, name: name, phone: phone, total: confirmedTotal, deadline: Date.now() + ONLINE_PAY_MS, clearBag: bagUsed };
+        onlinePay = { orderId: confirmedOrderId, name: name, phone: phone, total: confirmedTotal, deadline: Date.now() + ONLINE_PAY_MS, clearBag: bagUsed, items: coItemsList };
         savePendingPay(coItemsList);
         setOnlineState("pending");
         startOnlineTimer();
@@ -6028,7 +6048,7 @@ var qrcode = function() {
     }
 
     cart = load("sg_cart", []);
-    (function() { const p = pendingPay(); if (p && !onlinePay) onlinePay = { orderId: p.orderId, name: p.name, phone: p.phone, total: p.total, deadline: p.deadline, clearBag: p.clearBag }; })();
+    (function() { const p = pendingPay(); if (p && !onlinePay) onlinePay = { orderId: p.orderId, name: p.name, phone: p.phone, total: p.total, deadline: p.deadline, clearBag: p.clearBag, items: p.items }; })();
     renderStateOptions();
     if (loggedInPhone()) { store("sg_login", loggedInPhone()); fillFields("c"); fillFields("p"); }
     else forgetCustomer(); // nobody is logged in: do not show an older customer's address
