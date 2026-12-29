@@ -393,11 +393,51 @@ Deno.serve(async (req) => {
       return json({ ok: true, amount: t.final_amount ?? t.total_amount ?? null, base: t.base_tariff, tax: t.total_tax, distance: t.distance_km, raw: t });
     }
 
+    // ---------- India Post portal Excel (bulk upload) ----------
+    // Gives the order a barcode from Sagar's allotted series (same counter as API booking, so a number is never used twice)
+    // and marks the order as "in the Excel list". API booking then refuses this order, so it cannot be booked two times.
+    if (action === "excel_add") {
+      const o = await loadOrder(body.order_id);
+      if (o.status === "Cancelled" || o.status === "Expired") return json({ ok: false, error: "This order is cancelled." });
+      if (o.tracking_id) return json({ ok: false, error: "This order already has tracking number " + o.tracking_id + "." });
+      if (o.ip_booked_at) return json({ ok: false, error: "This order is already booked with India Post." });
+      if (o.payment_method !== "COD" && !o.payment_verified) return json({ ok: false, error: "Payment not received yet. Confirm payment first." });
+      const weight = Math.round(Number(body.weight) || 0), l = Math.round(Number(body.l) || 0), b = Math.round(Number(body.b) || 0), h = Math.round(Number(body.h) || 0);
+      if (!(weight >= 1 && weight <= 35000 && l >= 14 && l <= 150 && b >= 9 && b <= 150 && h >= 1 && h <= 150)) return json({ ok: false, error: "Enter the real packed weight and size first." });
+      let barcode = String(o.ip_try_barcode || "").toUpperCase().replace(/\s/g, "");
+      if (!barcode) {
+        const isCodX = o.payment_method === "COD";
+        const codPrefix = String(cfg.cod_series_prefix || "").toUpperCase();
+        const useCod = isCodX && /^[A-Z]{2}$/.test(codPrefix);
+        const prefix = useCod ? codPrefix : String(cfg.series_prefix || "").toUpperCase();
+        if (!/^[A-Z]{2}$/.test(prefix)) return json({ ok: false, error: "Barcode series is not saved in Setup." });
+        const { data: serial, error: se } = useCod ? await svc.rpc("sg_ip_take_serial_kind", { p_kind: "cod" }) : await svc.rpc("sg_ip_take_serial");
+        if (se) return json({ ok: false, error: "Barcode error: " + se.message });
+        if (serial === null || Number(serial) < 0) return json({ ok: false, error: "Barcode series is finished or missing. Ask India Post for new barcodes and save them in Setup." });
+        barcode = makeBarcode(prefix, Number(serial));
+        const t = await svc.from("sg_orders").update({ ip_try_barcode: barcode }).eq("id", o.id).is("ip_try_barcode", null).is("ip_booked_at", null).select("id");
+        if (t.error || !t.data?.length) return json({ ok: false, error: "This order changed on another phone. Close and open it again." });
+      }
+      const u = await svc.from("sg_orders").update({ ip_mode: "EXCEL", total_weight_g: weight, ip_weight_g: weight, dim_l: l, dim_b: b, dim_h: h,
+        ip_last_event: "In India Post Excel list (not uploaded yet)", ip_last_event_at: new Date().toISOString() }).eq("id", o.id).select("id");
+      if (u.error || !u.data?.length) return json({ ok: false, error: "Could not save: " + (u.error?.message || "order not found") });
+      return json({ ok: true, barcode });
+    }
+    if (action === "excel_remove") {
+      // The barcode stays with this order (never given to another order); only the Excel mark is removed.
+      const o = await loadOrder(body.order_id);
+      if (o.ip_mode !== "EXCEL" || o.tracking_id) return json({ ok: false, error: "This order is not in the Excel list." });
+      const u = await svc.from("sg_orders").update({ ip_mode: null, ip_last_event: null, ip_last_event_at: null }).eq("id", o.id).eq("ip_mode", "EXCEL").select("id");
+      if (u.error || !u.data?.length) return json({ ok: false, error: "Could not remove: " + (u.error?.message || "changed") });
+      return json({ ok: true });
+    }
+
     if (action === "book") {
       const o = await loadOrder(body.order_id);
       if (o.status === "Cancelled" || o.status === "Expired") return json({ ok: false, error: "This order is cancelled." });
       if (o.tracking_id && o.ip_booked_at) return json({ ok: true, already: true, barcode: o.tracking_id });
       if (o.tracking_id) return json({ ok: false, error: "This order already has tracking number " + o.tracking_id + "." });
+      if (o.ip_mode === "EXCEL") return json({ ok: false, error: "This order is in the India Post Excel list (barcode " + (o.ip_try_barcode || "-") + "). Upload that Excel in the India Post portal, or first press 'Remove from Excel list'." });
       if (o.status === "Shipped" || o.status === "Delivered") return json({ ok: false, error: "This order is already " + o.status.toLowerCase() + "." });
       if (o.payment_method !== "COD" && !o.payment_verified) return json({ ok: false, error: "Payment not received yet. Confirm payment first." });
       const svcKey = String(body.service || cfg.default_service || "BP") === "SP" ? "SP" : "BP";

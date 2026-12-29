@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="SG Admin" />
   <title>Sagar Garments & Footwear — Simple Admin</title>
-  <link rel="stylesheet" href="admin.css?v=30" />
+  <link rel="stylesheet" href="admin.css?v=31" />
   <script src="vendor/supabase-2.120.0.js"></script>
   <script src="nav.js?v=1"></script>
   <script src="desk.js?v=1"></script>
@@ -2731,6 +2731,7 @@ var qrcode = function() {
 
       <button type="button" id="ipTrackAllBtn" onclick="ipTrackAll()" class="hidden w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-2xl text-sm">🔄 Update tracking of all parcels</button>
 
+      <div id="ipXlCard" class="hidden"></div>
       <div id="ipList" class="space-y-2.5"></div>
 
       <details id="ipSetup" class="owner-only bg-white rounded-2xl border border-slate-100 shadow-sm">
@@ -2798,10 +2799,6 @@ var qrcode = function() {
           <div id="ipSelfOut" class="hidden rounded-xl p-3 text-xs bg-slate-50 space-y-1"></div>
           <button type="button" id="ipDiagBtn" onclick="ipDiag()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 font-extrabold py-3 rounded-xl text-sm">🔍 Check connection step by step</button>
           <div id="ipDiagOut" class="hidden rounded-xl p-3 text-xs bg-slate-50 space-y-1"></div>
-          <div class="flex gap-2">
-            <button type="button" onclick="downloadCeptCsv()" class="flex-1 bg-slate-100 font-bold py-2 rounded-xl">⬇️ Bulk file (CSV)</button>
-            <button type="button" onclick="downloadCeptJson()" class="flex-1 bg-slate-100 font-bold py-2 rounded-xl">⬇️ Bulk file (JSON)</button>
-          </div>
         </div>
       </details>
     </section>
@@ -4283,6 +4280,7 @@ var qrcode = function() {
           <p class="text-lg font-extrabold text-[#1b1f4b]">₹${codSum.toLocaleString("en-IN")} <span class="text-[11px] font-bold text-slate-500">• ${codP.length} delivered parcel${codP.length === 1 ? "" : "s"}</span></p>`;
       }
       document.getElementById("ipHandoverBtn").classList.toggle("hidden", !(ipView === "onway" && b.length));
+      ipRenderXlCard(a);
       const list = ipView === "toship" ? a : (ipView === "onway" ? b : (ipView === "cod" ? codP : c.slice(0, 50)));
       const box = document.getElementById("ipList");
       if (!list.length) {
@@ -4302,6 +4300,11 @@ var qrcode = function() {
           return `<div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm space-y-2.5 text-xs">${head}
             <p class="text-[11px] text-slate-500">Barcode <b class="font-mono text-slate-700">${escHtml(o.tracking_id || "-")}</b>${o.delivered_at ? " • Delivered " + fmtDate(o.delivered_at) : ""}</p>
             ${isOwner() ? `<button type="button" onclick="ipCodReceived('${id}')" class="w-full bg-emerald-600 text-white font-extrabold py-3 rounded-xl text-sm">✅ Money received from India Post</button>` : ""}</div>`;
+        }
+        if (ipView === "toship" && ipInXl(o)) {
+          return `<div class="bg-white rounded-2xl p-3.5 border-2 border-indigo-200 shadow-sm space-y-2 text-xs">${head}
+            <p class="text-[11px] font-bold text-indigo-900">📄 In India Post Excel list • barcode <b class="font-mono">${escHtml(o.ip_try_barcode || "-")}</b> • ${Number(o.total_weight_g) || "-"} g • ${o.dim_l || "-"}×${o.dim_b || "-"}×${o.dim_h || "-"} cm</p>
+            <button type="button" onclick="ipXlRemove('${id}')" class="w-full bg-slate-100 font-extrabold py-2 rounded-xl text-xs">✕ Remove from Excel list</button></div>`;
         }
         if (ipView === "toship") {
           return `<div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm space-y-3 text-xs">${head}
@@ -4563,6 +4566,7 @@ var qrcode = function() {
               <a href="${ipDakSewaUrl()}" target="_blank" rel="noopener" class="flex-1 bg-[#d71920] text-white text-center font-extrabold py-3 rounded-xl text-sm">📮 Open Dak Sewa</a>
             </div>
             <div id="ipFillBox" class="rounded-xl bg-indigo-50 border border-indigo-100 p-2.5 space-y-1 text-[12px] text-indigo-950">${ipFillHtml(o)}</div>
+            ${ipXlBtnHtml()}
           </div>
           <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
             ${step(3, "Type or scan the barcode India Post gave")}
@@ -4614,6 +4618,7 @@ var qrcode = function() {
         <div id="ipPriceBox" class="rounded-xl bg-slate-50 p-3 font-extrabold text-sm text-slate-700">${connected ? "India Post charge: checking…" : "India Post charge: shown after connecting"}</div>
         ${connected ? `
           <button type="button" id="ipBookBtn" onclick="ipBook()" class="w-full bg-emerald-600 text-white font-extrabold py-4 rounded-2xl text-base">✅ Book & Print Label</button>
+          ${ipXlBtnHtml()}
           <p class="text-[10px] text-slate-500 text-center">Barcode is made automatically. Stick the label${ipSh.mode === "PICKUP" ? " and keep the parcel ready for pickup." : " and give the parcel at the post office."}</p>`
         : `
           <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2">
@@ -4626,6 +4631,170 @@ var qrcode = function() {
           </div>`}
         ${extra || ""}`;
       ipDimHint();
+    }
+
+    // ---------- India Post portal Excel (bulk upload) ----------
+    // Way 2 to book: put orders in a list, download India Post's own Excel file, upload it in the India Post portal and pay there.
+    // The server gives each order a barcode from the allotted series (same counter as API booking) and blocks API booking for it.
+    function ipInXl(o) { return o && o.ip_mode === "EXCEL" && !o.tracking_id && !o.ip_booked_at && !isClosed(o) && !!o.ip_try_barcode; }
+    function ipXlBtnHtml() {
+      return `<div class="border-t border-dashed border-slate-200 pt-2 space-y-1">
+        <p class="text-[11px] font-bold text-slate-500 text-center">or book many parcels at once in the India Post portal</p>
+        <button type="button" id="ipXlAddBtn" onclick="ipXlAdd()" class="w-full bg-indigo-50 border-2 border-indigo-200 text-indigo-900 font-extrabold py-3 rounded-xl text-sm">📄 Add to India Post Excel list</button></div>`;
+    }
+    async function ipXlAdd() {
+      const o = ipFind(ipSh.id);
+      if (!o) return;
+      if (o.__demo) return alert("🧪 This is only practice. With a real order it goes into the Excel list.");
+      const dimErr = ipDimError();
+      if (dimErr) return alert("⚠️ Step 1: " + dimErr);
+      const btn = document.getElementById("ipXlAddBtn");
+      if (btn) { btn.disabled = true; btn.textContent = "⏳ Adding…"; }
+      const r = await ipCall({ action: "excel_add", order_id: o.id, weight: ipSh.weight, l: ipSh.l, b: ipSh.b, h: ipSh.h });
+      if (btn) { btn.disabled = false; btn.textContent = "📄 Add to India Post Excel list"; }
+      if (!r.ok) return alert("❌ " + (r.error || "Could not add"));
+      ipCloseSheet();
+      await refreshAll();
+      toastMsg("✅ Added to Excel list • barcode " + r.barcode);
+    }
+    async function ipXlRemove(id) {
+      if (!(await askSheet("Remove from Excel list?\nDo this only if you did NOT upload it in the India Post portal.\nThe order keeps its barcode for later.", { ok: "Remove", danger: true }))) return;
+      const r = await ipCall({ action: "excel_remove", order_id: id });
+      if (!r.ok) return alert("❌ " + (r.error || "Could not remove"));
+      await refreshAll();
+    }
+    function ipRenderXlCard(toShip) {
+      const card = document.getElementById("ipXlCard");
+      if (!card) return;
+      const xl = (toShip || []).filter(ipInXl);
+      card.classList.toggle("hidden", !(ipView === "toship" && xl.length));
+      if (!xl.length) { card.innerHTML = ""; return; }
+      card.className = "bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3 space-y-2";
+      card.innerHTML = `<p class="font-extrabold text-sm text-indigo-950">📄 India Post Excel list • ${xl.length} parcel${xl.length === 1 ? "" : "s"}</p>
+        <p class="text-[11px] text-indigo-900">1. Download Excel  2. India Post portal → Bulk booking → upload the file and pay  3. Come back and press Mark Shipped</p>
+        <button type="button" onclick="ipXlDownload()" class="w-full bg-[#1b1f4b] text-white font-extrabold py-3 rounded-xl text-sm">⬇️ Download Excel (${xl.length})</button>
+        <button type="button" onclick="ipXlShipped()" class="w-full bg-emerald-600 text-white font-extrabold py-3 rounded-xl text-sm">✅ Uploaded & paid → Mark ${xl.length} Shipped</button>`;
+    }
+    // Address in 2 lines, like the file India Post accepted on 29-12.
+    function ipXlAddr(o) {
+      const raw = [o.house_street || o.address || "", o.landmark || ""].join(",");
+      const seen = {}, parts = [];
+      raw.split(",").forEach(function(x) {
+        let t = String(x).replace(/^\s*Location:\s*/i, "").replace(/\s*:\s*/g, " ").replace(/\s+/g, " ").trim();
+        const k = t.toLowerCase();
+        if (t && !seen[k]) { seen[k] = 1; parts.push(t); }
+      });
+      let l1 = "", i = 0;
+      while (i < parts.length && (!l1 || (l1 + ", " + parts[i]).length <= 40)) { l1 = l1 ? l1 + ", " + parts[i] : parts[i]; i++; }
+      let l2 = parts.slice(i).join(", ");
+      if (l1.length > 80) { l2 = (l1.slice(80) + (l2 ? ", " + l2 : "")).trim(); l1 = l1.slice(0, 80); }
+      if (l1.length < 3) l1 = (l1 + " " + (o.city || "")).trim();
+      return [l1, l2.slice(0, 80)];
+    }
+    const IP_XL_COLS = ["SERIAL NUMBER", "BARCODE NO", "PHYSICAL WEIGHT", "SHAPE OF ARTICLE", "LENGTH ", "BREADTH/DIAMETER", "HEIGHT", "PRIORITY FLAG", "DELIVERY INSTRUCTION", "INSTRUCTION RTS", "SENDER NAME", "SENDER COMPANY", "SENDER ADD LINE 1", "SENDER ADD LINE 2", "SENDER CITY", "SENDER STATE", "SENDER PINCODE", "SENDER EMAILID", "SENDER ALT CONTACT", "SENDER KYC", "SENDER TAX REFERENCE", "RECEIVER NAME", "RECEIVER COMPANY", "RECEIVER ADD LINE 1", "RECEIVER ADD LINE 2", "RECEIVER CITY", "RECEIVER STATE", "RECEIVER PINCODE", "RECEIVER EMAILID", "RECEIVER ALT CONTACT", "RECEIVER KYC", "RECEIVER TAX REFERENCE", "ALT ADDRESS FLAG", "PICKUP ADDRESS FLAG", "DROP OFF PINCODE", "DROPOFF/PICKUP OFFICE ID", "SENDER MOBILE NO", "RECEIVER MOBILE NO", "PREPAYMENT CODE", "VALUE OF PREPAYMENT", "CODR/COD", "VALUE FOR CODR/COD", "INSURANCE TYPE", "VALUE OF INSURANCE", "ACK", "REGISTRATION", "OTP BASED DELIVERY", "BULK REFERENCE"];
+    function ipXlRow(o, n) {
+      const a = ipXlAddr(o), isCod = o.payment_method === "COD";
+      const num = function(x) { const d = String(x || "").replace(/\D/g, ""); return d ? Number(d) : null; };
+      const sMob = String((ipCfg && ipCfg.sender_mobile) || "9740403332").replace(/\D/g, "").slice(-10) || "9740403332";
+      return {
+        "SERIAL NUMBER": n, "BARCODE NO": String(o.ip_try_barcode || "").toUpperCase(), "PHYSICAL WEIGHT": Math.round(Number(o.total_weight_g) || 0),
+        "SHAPE OF ARTICLE": "NROL", "LENGTH ": Math.round(Number(o.dim_l) || 0), "BREADTH/DIAMETER": Math.round(Number(o.dim_b) || 0), "HEIGHT": Math.round(Number(o.dim_h) || 0),
+        "PRIORITY FLAG": false, "DELIVERY INSTRUCTION": "ND", "INSTRUCTION RTS": "RTS",
+        "SENDER NAME": "SAGAR GARMENTS", "SENDER COMPANY": "SAGAR GARMENTS", "SENDER ADD LINE 1": "CTS NO.1814", "SENDER ADD LINE 2": "KRISHIK SAMAJ COMPLEX",
+        "SENDER CITY": "BELAGAVI", "SENDER STATE": "KARNATAKA", "SENDER PINCODE": 590003,
+        "RECEIVER NAME": String(o.customer_name || "").trim().slice(0, 80), "RECEIVER ADD LINE 1": a[0], "RECEIVER ADD LINE 2": a[1] || null,
+        "RECEIVER CITY": String(o.city || "").trim().slice(0, 80), "RECEIVER STATE": String(o.state || "").trim().toUpperCase().slice(0, 80), "RECEIVER PINCODE": num(String(o.pincode || "").replace(/\D/g, "").slice(0, 6)),
+        "ALT ADDRESS FLAG": false, "PICKUP ADDRESS FLAG": false,
+        "DROP OFF PINCODE": num((ipCfg && ipCfg.office_pin) || "590001"), "DROPOFF/PICKUP OFFICE ID": num((ipCfg && ipCfg.office_id) || "21360011"),
+        "SENDER MOBILE NO": Number(sMob), "RECEIVER MOBILE NO": num(String(o.phone || "").replace(/\D/g, "").slice(-10)),
+        // India Post refused lowercase "cod": it must be capital COD. Whole rupees only.
+        "CODR/COD": isCod ? "COD" : null, "VALUE FOR CODR/COD": isCod ? Math.round(Number(o.total_amount) || 0) : null,
+        "ACK": false, "REGISTRATION": false, "OTP BASED DELIVERY": false, "BULK REFERENCE": String(o.id),
+      };
+    }
+    function ipXlCol(i) { let s = ""; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+    function ipXlEsc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ""); }
+    function ipXlRowXml(row, r) {
+      return `<row r="${r}">` + IP_XL_COLS.map(function(h, i) {
+        const v = row[h], ref = ipXlCol(i) + r;
+        if (v === null || v === undefined || v === "") return "";
+        if (typeof v === "boolean") return `<c r="${ref}" t="b"><v>${v ? 1 : 0}</v></c>`;
+        if (typeof v === "number") return `<c r="${ref}" t="n"><v>${v}</v></c>`;
+        return `<c r="${ref}" t="inlineStr"><is><t>${ipXlEsc(v)}</t></is></c>`;
+      }).join("") + `</row>`;
+    }
+    // Tiny ZIP reader/writer for the stored (not compressed) template file in vendor/.
+    let ipCrcT = null;
+    function ipCrc32(u) {
+      if (!ipCrcT) { ipCrcT = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; ipCrcT[n] = c >>> 0; } }
+      let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = ipCrcT[(c ^ u[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+    function ipUnzipStored(buf) {
+      const dv = new DataView(buf), files = [];
+      let p = 0;
+      while (p + 30 <= buf.byteLength && dv.getUint32(p, true) === 0x04034b50) {
+        const method = dv.getUint16(p + 8, true), size = dv.getUint32(p + 18, true), nl = dv.getUint16(p + 26, true), xl = dv.getUint16(p + 28, true);
+        if (method !== 0) throw new Error("template is compressed");
+        const name = new TextDecoder().decode(new Uint8Array(buf, p + 30, nl));
+        files.push({ name: name, data: new Uint8Array(buf.slice(p + 30 + nl + xl, p + 30 + nl + xl + size)) });
+        p += 30 + nl + xl + size;
+      }
+      return files;
+    }
+    function ipZipStored(files) {
+      const enc = new TextEncoder(), chunks = [], central = [];
+      let off = 0;
+      files.forEach(function(f) {
+        const nm = enc.encode(f.name), crc = ipCrc32(f.data), h = new DataView(new ArrayBuffer(30));
+        h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(8, 0, true); h.setUint16(12, 0x5A21, true);
+        h.setUint32(14, crc, true); h.setUint32(18, f.data.length, true); h.setUint32(22, f.data.length, true); h.setUint16(26, nm.length, true);
+        const c = new DataView(new ArrayBuffer(46));
+        c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(14, 0x5A21, true);
+        c.setUint32(16, crc, true); c.setUint32(20, f.data.length, true); c.setUint32(24, f.data.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+        chunks.push(new Uint8Array(h.buffer), nm, f.data); central.push(new Uint8Array(c.buffer), nm);
+        off += 30 + nm.length + f.data.length;
+      });
+      const csize = central.reduce(function(t, x) { return t + x.length; }, 0), e = new DataView(new ArrayBuffer(22));
+      e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
+      return new Blob(chunks.concat(central, [new Uint8Array(e.buffer)]), { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    }
+    async function ipXlBuild(list) {
+      const res = await fetch("vendor/indiapost-bulk-template.xlsx?v=1", { cache: "no-store" });
+      if (!res.ok) throw new Error("template not found");
+      const files = ipUnzipStored(await res.arrayBuffer());
+      const sh = files.find(function(f) { return f.name === "xl/worksheets/sheet1.xml"; });
+      if (!sh) throw new Error("template sheet missing");
+      let x = new TextDecoder().decode(sh.data);
+      const rows = list.map(function(o, i) { return ipXlRowXml(ipXlRow(o, i + 1), i + 2); }).join("");
+      x = x.replace("</sheetData>", rows + "</sheetData>").replace(/<dimension ref="[^"]*"\/>/, `<dimension ref="A1:AV${list.length + 1}"/>`);
+      sh.data = new TextEncoder().encode(x);
+      return ipZipStored(files);
+    }
+    async function ipXlDownload() {
+      const list = orders.filter(ipToShip).filter(ipInXl);
+      if (!list.length) return alert("Excel list is empty.");
+      const bad = list.filter(function(o) { return !(Number(o.total_weight_g) > 0 && Number(o.dim_l) > 0) || String(o.pincode || "").replace(/\D/g, "").length !== 6 || String(o.phone || "").replace(/\D/g, "").length < 10; });
+      if (bad.length) return alert("⚠️ Fix these orders first (weight, size, PIN or mobile missing):\n" + bad.map(function(o) { return o.id; }).join(", "));
+      try {
+        const blob = await ipXlBuild(list);
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "IndiaPost-Bulk-" + ipIstDate(0) + "-" + list.length + ".xlsx";
+        document.body.appendChild(a); a.click(); a.remove();
+        toastMsg("✅ Excel downloaded • " + list.length + " parcel" + (list.length === 1 ? "" : "s"));
+      } catch (e) { alert("❌ Could not make the Excel file: " + (e && e.message || e)); }
+    }
+    async function ipXlShipped() {
+      const list = orders.filter(ipToShip).filter(ipInXl);
+      if (!list.length) return;
+      if (!(await askSheet("Did India Post accept the file and did you pay?\n" + list.length + " order" + (list.length === 1 ? "" : "s") + " become Shipped with these barcodes:\n" + list.map(function(o) { return o.id + " • " + o.ip_try_barcode; }).join("\n") + "\n\nIf India Post refused some rows, press Remove on those orders first.", { ok: "Yes, mark Shipped" }))) return;
+      let ok = 0;
+      for (const o of list) {
+        if (await shipOrder(o.id, { tracking_id: String(o.ip_try_barcode).toUpperCase(), tracking_link: null, delivery_mode: "indiapost", delivery_name: null, delivery_phone: null,
+          ip_last_event: "Booked in India Post portal (Excel upload)", ip_last_event_at: new Date().toISOString() })) ok++;
+      }
+      await refreshAll();
+      toastMsg("✅ " + ok + " order" + (ok === 1 ? "" : "s") + " marked Shipped");
     }
 
     function ipDemoBanner() {
