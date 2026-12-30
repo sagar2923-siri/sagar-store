@@ -71,6 +71,23 @@ const CAN_DELIVER = ["Confirmed", "Accepted", "New Order", "Shipped"];
 // Return to sender: India Post marks these scans rts: true.
 const isBack = (e: any) => e?.rts === true || /return(ed|ing)?\s+to\s+sender|\brto\b|\brts\b/i.test(String(e?.event || ""));
 
+// Bulk tracking: older guide sends tracking_details as a list (event, office, date, time);
+// approach document v1.13 sends an object { events: [ { timestamp, location, status } ] }. Read both.
+function trackEvents(td: any): any[] {
+  const list: any[] = Array.isArray(td) ? td : (Array.isArray(td?.events) ? td.events : (Array.isArray(td?.history) ? td.history : []));
+  return list.filter((e: any) => e && typeof e === "object").map((e: any) => {
+    const ts = String(e.timestamp || "");
+    const out: any = { ...e };
+    out.event = String(e.event ?? e.status ?? e.event_description ?? e.description ?? "");
+    out.office = String(e.office ?? e.location ?? e.event_office_name ?? "");
+    out.date = String(e.date ?? e.event_date ?? (ts ? ts.slice(0, 10) : ""));
+    out.time = String(e.time ?? e.event_time ?? (ts.length > 11 ? ts.slice(11, 19) : ""));
+    if (!out.code && e.event_code) out.code = String(e.event_code);
+    if (!out.reason && e.non_delivery_reason) out.reason = String(e.non_delivery_reason);
+    return out;
+  });
+}
+
 // India Post product codes
 const SERVICES: Record<string, { article: string; tariffPath: string; tariffCode: string; labelService: string }> = {
   SP: { article: "SP_INLAND_PARCEL", tariffPath: "/v1/speed-post/tariffs", tariffCode: "SP", labelService: "SP" },
@@ -166,6 +183,17 @@ Deno.serve(async (req) => {
     return { status: r.status, ok: r.ok, j, text };
   };
 
+  // Label API: approach document v1.13 and the portal say one object. The older guide sent a list, which also worked in UAT (25-12).
+  const labelCall = async (label: any) => {
+    const send = (b: unknown) => api("/v1/label/create/domestic", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+    const r = await send(label);
+    if (r.status === 400 || r.status === 422) {
+      const r2 = await send([label]);
+      if (r2.ok) return r2;
+    }
+    return r;
+  };
+
   const loadOrder = async (id: string) => {
     const { data } = await svc.from("sg_orders").select("*").eq("id", String(id || "")).maybeSingle();
     if (!data) throw new Error("Order not found");
@@ -188,7 +216,10 @@ Deno.serve(async (req) => {
       "destination-pincode": destPin, length: String(l), width: String(b), height: String(h),
     });
     if (svcKey === "BP") q.set("ins", "0"); else { q.set("INS", "0"); q.set("POD", "NO"); }
-    if (codValue > 0) { q.set("COD", "TRUE"); q.set("CODVALUE", String(Math.round(codValue))); }
+    if (codValue > 0) {
+      if (svcKey === "BP") { q.set("cod", "true"); q.set("cod-amount", String(Math.round(codValue))); }
+      else { q.set("COD", "TRUE"); q.set("CODVALUE", String(Math.round(codValue))); }
+    }
     let r = await apiJson(s.tariffPath + "?" + q.toString());
 
     if (!r.ok || !r.j || r.j.success === false) throw new Error("Price check failed: " + clip(r.j?.message || r.text, 160));
@@ -351,7 +382,7 @@ Deno.serve(async (req) => {
       // 4. Label
       const now = new Date(Date.now() + 5.5 * 3600 * 1000);
       const p2 = (x: number) => String(x).padStart(2, "0");
-      const label = [{
+      const label: any = {
         customer_id: Number(customerId), destination_pin: dest, delivery_office_name: "",
         booking_datetime: `${p2(now.getUTCDate())}-${p2(now.getUTCMonth() + 1)}-${now.getUTCFullYear()} ${p2(now.getUTCHours())}:${p2(now.getUTCMinutes())}:${p2(now.getUTCSeconds())}`,
         channel_type: "E", user_type: "R", user_id: Number(customerId), barcode_no: barcode, service_type: "BP", booking_type: "COMMERCIAL",
@@ -362,8 +393,8 @@ Deno.serve(async (req) => {
         sender_city: SHOP.city, sender_pin: SHOP.pin, sender_state: SHOP.state, transmission_mode: "S", payment_mode: "CO",
         booking_office_name: "Belagavi H.O", booking_office_pin: "590001", size: "A6", total_amount: 0, payment_status: "PC",
         value_added_services: "", identifier: "Domestic", bkg_ref_id: "UATTEST" + n, priority: false, registered_flag: false,
-      }];
-      const lr = await api("/v1/label/create/domestic", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(label) });
+      };
+      const lr = await labelCall(label);
       const lbuf = new Uint8Array(await lr.arrayBuffer());
       const lpdf = lbuf.length > 4 && lbuf[0] === 0x25 && lbuf[1] === 0x50 && lbuf[2] === 0x44;
       step("label", { barcode_no: barcode }, lr.status, lpdf ? "PDF received (" + lbuf.length + " bytes)" : new TextDecoder().decode(lbuf.slice(0, 1500)));
@@ -645,7 +676,7 @@ Deno.serve(async (req) => {
       const p = (n: number) => String(n).padStart(2, "0");
       const bdt = `${p(now.getUTCDate())}-${p(now.getUTCMonth() + 1)}-${now.getUTCFullYear()} ${p(now.getUTCHours())}:${p(now.getUTCMinutes())}:${p(now.getUTCSeconds())}`;
       const w = Number(o.ip_weight_g || o.total_weight_g || 500);
-      const label = [{
+      const label: any = {
         customer_id: Number(customerId),
         destination_pin: digits(o.pincode).slice(0, 6),
         delivery_office_name: clip((/(?:^|,\s*)Post:\s*([^,]+)/.exec(String(o.address || "")) || [])[1] || ""),
@@ -659,7 +690,8 @@ Deno.serve(async (req) => {
         volumetric_weight: Math.round(Number(o.dim_l || 25) * Number(o.dim_b || 20) * Number(o.dim_h || 4) / 5),
         insurance_flag: false, insurance_value: 0,
         recipient_name: clip(o.customer_name), recipient_mobile: mobile10(o.phone),
-        recipient_addressl1: a1, recipient_addressl2: a2, recipient_addressl3: a3,
+        // Line 2 is required on the label: never send it empty.
+        recipient_addressl1: a1, recipient_addressl2: a2 || fld(o.landmark) || fld(o.city, "NA"), recipient_addressl3: a3,
         recipient_city: clip(o.city), recipient_pin: digits(o.pincode).slice(0, 6), recipient_state: clip(o.state),
         sender_name: SHOP.name, sender_mobile: senderMobile,
         sender_addressl1: SHOP.line1, sender_addressl2: SHOP.line2, sender_addressl3: "",
@@ -674,10 +706,10 @@ Deno.serve(async (req) => {
         identifier: "Domestic",
         bkg_ref_id: clip(o.id, 40),
         priority: false, registered_flag: false,
-      }];
-      const r = await api("/v1/label/create/domestic", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(label),
-      });
+      };
+      // COD amount printed on India Post's label (whole rupees).
+      if (isCod) { label.vpcod_type = "COD"; label.vpcod_value = Math.round(Number(o.total_amount) || 0); }
+      const r = await labelCall(label);
       const ct = r.headers.get("content-type") || "";
       const buf = new Uint8Array(await r.arrayBuffer());
       const isPdf = buf.length > 4 && buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46;
@@ -721,7 +753,7 @@ Deno.serve(async (req) => {
         const code = String(item?.booking_details?.article_number || "").toUpperCase();
         const o = list.find((x) => String(x.tracking_id).toUpperCase() === code);
         if (!o) continue;
-        const ev = Array.isArray(item.tracking_details) ? item.tracking_details.slice() : [];
+        const ev = trackEvents(item.tracking_details);
         ev.sort((a: any, b: any) => (String(b.date) + " " + String(b.time || "")).localeCompare(String(a.date) + " " + String(a.time || "")));
         const last = ev[0];
         if (!ev.length) continue; // no scans yet: keep what is saved
@@ -738,7 +770,7 @@ Deno.serve(async (req) => {
         }
         updated++;
       }
-      return json({ ok: true, updated, delivered, events: body.order_id ? (all[0]?.tracking_details || []) : undefined });
+      return json({ ok: true, updated, delivered, events: body.order_id ? trackEvents(all[0]?.tracking_details) : undefined });
     }
 
     return json({ ok: false, error: "Unknown action" }, 400);
