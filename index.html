@@ -3830,6 +3830,29 @@ var qrcode = function() {
           <span class="text-[10px] font-bold mt-0.5 leading-tight ${st.on ? "text-emerald-800" : "text-neutral-400"}">${st.t}</span>${st.on && st.at ? `<span class="text-[9px] text-neutral-400">${new Date(st.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>` : ""}</div>`;
       }).join("")}</div>`;
     }
+    // India Post asks for the number and a captcha on its own site (no link can open the result),
+    // so the button copies the number first and the customer only has to paste it.
+    function isPostParcel(o) {
+      return o.status === "Shipped" && !!o.tracking && (o.dMode === "indiapost" || (!o.dMode && /^[A-Z]{2}\d{9}IN$/i.test(o.tracking)));
+    }
+    function postTrackHtml(o) {
+      const n = escHtml(o.tracking);
+      return `<div data-posttrack class="bg-neutral-50 border border-neutral-200 p-2 space-y-1.5"><p class="font-bold">📮 Shipped by India Post</p>
+        <p>Tracking number: <b class="font-mono">${n}</b> <button type="button" onclick="copyText('${n}', this)" class="underline font-bold ml-1">Copy</button></p>
+        <a href="https://www.indiapost.gov.in/" target="_blank" rel="noopener" onclick="copyForTracking('${n}', this)" class="block bg-neutral-950 text-white py-2 text-center font-bold">📍 Track my parcel</a>
+        <p class="text-neutral-500">This copies your number and opens the India Post website. Paste the number there, enter the captcha and tap Track.</p></div>`;
+    }
+    // Copy at once, before the new tab takes the focus (a delayed copy is refused then).
+    function copyForTracking(text, a) {
+      const box = document.createElement("textarea");
+      box.value = text; box.readOnly = true; box.style.cssText = "position:fixed;top:0;opacity:0;font-size:16px";
+      document.body.appendChild(box); box.select(); box.setSelectionRange(0, text.length);
+      let done = false;
+      try { done = document.execCommand("copy"); } catch (e) {}
+      box.remove();
+      if (!done && navigator.clipboard) navigator.clipboard.writeText(text).catch(function() {});
+      if (done) a.textContent = "✓ Number copied • Track my parcel";
+    }
     function myOrderExtra(o) {
       const amt = "₹" + Number(o.refundAmt || o.total);
       if (o.status === "Cancelled") {
@@ -3842,6 +3865,7 @@ var qrcode = function() {
       if ((o.status === "Shipped" || o.status === "Delivered") && o.dMode === "courier") return `<div class="bg-neutral-50 border border-neutral-200 p-2 space-y-1"><p class="font-bold">🚚 Shipped by ${escHtml(o.dName || "courier")}</p>
         <p>Tracking number: <b class="font-mono">${escHtml(o.tracking)}</b> <button type="button" onclick="copyText('${escHtml(o.tracking)}', this)" class="underline font-bold ml-1">Copy</button></p>
         ${/^https?:\/\//i.test(o.link || "") ? `<a href="${escHtml(o.link)}" target="_blank" rel="noopener" class="block border border-neutral-900 py-2 text-center font-bold">📍 Track my parcel</a>` : `<p class="text-neutral-500">Track it on the ${escHtml(o.dName || "courier")} website or app with this number.</p>`}</div>`;
+      if (isPostParcel(o)) return postTrackHtml(o) + contactSellerHtml(o, "Your order is shipped. For any help, contact the seller.");
       if (o.status === "Shipped" && o.dMode === "self") return `<div class="bg-emerald-50 border border-emerald-200 p-2 space-y-1.5"><p class="font-bold text-emerald-900">🛵 Out for delivery with ${escHtml(o.dName)}</p>
         <a href="tel:+91${escHtml(o.dPhone)}" class="block border border-neutral-900 py-2 text-center font-bold">📞 Call ${escHtml(o.dName)} (${escHtml(o.dPhone)})</a></div>`;
       if (myCanCancel(o)) return `<button type="button" onclick="cancelMyOrder('${escHtml(o.id)}', this)" class="w-full border border-red-600 text-red-700 font-bold py-2">✕ Cancel order</button>`;
