@@ -2936,6 +2936,7 @@ var qrcode = function() {
           <button type="button" onclick="applyCouponCode()" data-i18n="apply" class="bg-neutral-950 text-white font-bold px-3.5 py-2 ">Apply</button>
         </div>
         <div id="couponFeedback" class="text-[11px] font-bold text-emerald-700"></div>
+        <div id="offerPickBox" class="hidden space-y-2"></div>
       </div>
       </div>
 
@@ -3236,6 +3237,7 @@ var qrcode = function() {
 
     let cart = [];
     let appliedCouponPct = 0;
+    let offerPick = ""; // "coupon" or "multi" once the customer has chosen; empty = the bigger saving
 
     let modalProduct = null;
     let modalVariants = [];
@@ -3751,7 +3753,7 @@ var qrcode = function() {
     async function clearMyData() {
       if (!(await askSheet(t("clearAsk")))) return;
       try { ["sg_profile","sg_my_orders","sg_wishlist","sg_cart"].forEach(function(k) { localStorage.removeItem(k); }); } catch (e) {}
-      wishlist = []; cart = []; appliedCouponPct = 0; checkoutOtpSentTo = "";
+      wishlist = []; cart = []; appliedCouponPct = 0; offerPick = ""; checkoutOtpSentTo = "";
       if (sb?.auth) sb.auth.signOut().catch(function() {});
       const phoneEl = document.getElementById("cPhone"); if (phoneEl) phoneEl.readOnly = false;
       const otpEl = document.getElementById("checkoutOtp"); if (otpEl) otpEl.value = "";
@@ -4535,7 +4537,7 @@ var qrcode = function() {
       const code = String(st.coupon_code || "").trim(), pct = Number(st.coupon_percent || 0);
       document.getElementById("offersCoupon").innerHTML = (code && pct > 0) ? `<div class="rounded-2xl gold-bg p-[1.5px]"><div class="rounded-2xl bg-white px-4 py-3 flex items-center gap-3">
           <div class="text-3xl">🎟️</div>
-          <div class="flex-1 min-w-0"><b class="block text-sm text-[#a8782c]">DOUBLE DISCOUNT: Extra ${pct}% OFF</b><span class="block text-[11px] text-neutral-600">On top of sale prices. Use code at checkout</span></div>
+          <div class="flex-1 min-w-0"><b class="block text-sm text-[#a8782c]">COUPON: Extra ${pct}% OFF</b><span class="block text-[11px] text-neutral-600">On top of sale prices. Use code at checkout. One offer per order</span></div>
           <button type="button" onclick="copyText('${escHtml(code)}', this)" class="border-2 border-dashed border-[#a8782c] text-[#a8782c] rounded-lg px-3 py-2 text-sm font-extrabold tracking-wider">${escHtml(code)}</button>
         </div></div>` : "";
       const offers = (Array.isArray(d.offers) ? d.offers : []).filter(function(o) { return o && (o.title || o.img); });
@@ -4784,6 +4786,14 @@ var qrcode = function() {
       const disc = (b.on && qty >= b.min) ? Math.round(amt * b.pct / 100) : 0;
       return { qty: qty, disc: disc, need: b.on ? Math.max(0, b.min - qty) : 0 };
     }
+    // One offer per order: the coupon or the buy-more offer, never both (same rule as the server checkout).
+    function orderOffers(list) {
+      const sub = (list || []).reduce(function(s, it) { return s + Number(it.price) * Number(it.qty); }, 0);
+      const coupon = Math.round((sub * appliedCouponPct) / 100), multi = multiBuy(list).disc, both = coupon > 0 && multi > 0;
+      const use = both ? (offerPick || (coupon > multi ? "coupon" : "multi")) : coupon > 0 ? "coupon" : multi > 0 ? "multi" : "";
+      return { both: both, use: use, couponSave: coupon, multiSave: multi, coupon: use === "coupon" ? coupon : 0, multi: use === "multi" ? multi : 0 };
+    }
+    function pickOffer(which) { offerPick = which; renderCartDrawer(); }
     function rowCardHtml(p) { return `<div class="w-[46%] sm:w-52 flex-shrink-0">${productCardHtml(p)}</div>`; }
     function productRow(title, list, more, sub) {
       if (!list.length) return "";
@@ -5442,6 +5452,7 @@ var qrcode = function() {
         appliedCouponPct = 0;
         document.getElementById("couponFeedback").textContent = "Invalid or inactive coupon code.";
       }
+      offerPick = "";
       renderCartDrawer();
     }
 
@@ -5451,7 +5462,7 @@ var qrcode = function() {
       const typed = this.value.trim().toUpperCase(), valid = String(storeSettings.coupon_code || "").trim().toUpperCase();
       if (typed && typed === valid && Number(storeSettings.coupon_percent || 0) > 0) return applyCouponCode();
       document.getElementById("couponFeedback").textContent = "";
-      if (appliedCouponPct) { appliedCouponPct = 0; renderCartDrawer(); }
+      if (appliedCouponPct) { appliedCouponPct = 0; offerPick = ""; renderCartDrawer(); }
     });
 
     function getSelectedPaymentMethod() {
@@ -5768,9 +5779,19 @@ var qrcode = function() {
       }
 
       const subtotal = billItems().reduce(function(s, item) { return s + Number(item.price) * Number(item.qty); }, 0);
-      if (!cart.length && !buyNowItem) { appliedCouponPct = 0; const ci = document.getElementById("couponInput"); if (ci) ci.value = ""; }
-      const discount = Math.round((subtotal * appliedCouponPct) / 100);
-      const mb = multiBuy(billItems());
+      if (!cart.length && !buyNowItem) { appliedCouponPct = 0; offerPick = ""; const ci = document.getElementById("couponInput"); if (ci) ci.value = ""; }
+      const of = orderOffers(billItems()), discount = of.coupon;
+      const mb = Object.assign(multiBuy(billItems()), { disc: of.multi });
+      const opb = document.getElementById("offerPickBox");
+      if (opb) {
+        const row = function(k, label, save) {
+          const on = of.use === k;
+          return `<button type="button" role="radio" aria-checked="${on}" onclick="pickOffer('${k}')" class="w-full flex items-center gap-2 p-2.5 border rounded-lg text-left ${on ? "bg-emerald-50 border-emerald-200" : "bg-white border-neutral-200"}"><span class="font-bold text-sm">${on ? "🟢" : "⚪"}</span><span class="flex-1 font-bold text-neutral-900">${label}</span><span class="font-bold text-emerald-700">Save ₹${save}</span></button>`;
+        };
+        opb.innerHTML = !of.both ? "" : `<div class="font-bold text-neutral-900">Choose one offer for this order</div><div role="radiogroup" aria-label="Choose one offer" class="space-y-2">${row("multi", `Buy ${bulkOffer().min} offer (${bulkOffer().pct}% off)`, of.multiSave)}${row("coupon", `Coupon ${escHtml(String(storeSettings.coupon_code || "").toUpperCase())} (${appliedCouponPct}% off)`, of.couponSave)}</div>`;
+        opb.classList.toggle("hidden", !of.both);
+        document.getElementById("couponFeedback").classList.toggle("hidden", of.both);
+      }
       // pending online payment: show it on top of the bag so the customer can finish it
       const ppBox = document.getElementById("pendPayBox");
       if (ppBox) {
@@ -5786,7 +5807,7 @@ var qrcode = function() {
         const soldOutInBag = !!buyNowItem && bagProblems().length > 0;
         const others = buyNowItem && !soldOutInBag ? cart.filter(function(c) { return !(c.sku === buyNowItem.sku && c.variant === buyNowItem.variant); }) : [];
         const n = others.reduce(function(a, c) { return a + Number(c.qty); }, 0);
-        const gain = n ? multiBuy([buyNowItem].concat(others)).disc : 0;
+        const gain = n && !appliedCouponPct ? multiBuy([buyNowItem].concat(others)).disc : 0;
         jb.innerHTML = !n ? "" : `<div class="bg-amber-50 border border-amber-200 p-2.5 space-y-2"><div class="font-bold text-amber-900">🛍️ Your bag has ${n} more item${n === 1 ? "" : "s"}.${gain > 0 ? ` Add ${n === 1 ? "it" : "them"} to this order and save ₹${gain} more (extra ${bulkOffer().pct}% off).` : ` Add ${n === 1 ? "it" : "them"} to this order?`}</div>
           <button type="button" onclick="joinBagToOrder()" class="w-full bg-neutral-950 text-white font-bold py-2.5 rounded-full">+ Add bag item${n === 1 ? "" : "s"} to this order</button></div>`;
         if (!n && bnUndo && !buyNowItem) {
@@ -5804,10 +5825,11 @@ var qrcode = function() {
       document.getElementById("sumMultiRow").classList.toggle("hidden", mb.disc <= 0);
       const bh = document.getElementById("boBagHint");
       if (bh) {
-        const show = cart.length && bulkOffer().on && (mb.qty > 0 || bulkOffer().all);
+        // with a coupon on, only speak of this offer when it is in use or would save more
+        const show = cart.length && bulkOffer().on && (mb.qty > 0 || bulkOffer().all) && (!appliedCouponPct || of.use === "multi" || (!of.both && bulkOffer().pct > appliedCouponPct));
         bh.innerHTML = !show ? "" : (mb.disc > 0
           ? `<div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2 text-xs font-bold">🎉 Extra ${bulkOffer().pct}% off applied: you save ₹${mb.disc}</div>`
-          : `<div class="bg-[#f7f4ef] border border-[#e8dcc4] text-neutral-800 rounded-lg px-3 py-2 text-xs font-bold">🎁 Add ${mb.need} more${bulkOffer().all ? "" : " Clearance"} item${mb.need === 1 ? "" : "s"} (any size) to get extra ${bulkOffer().pct}% off.${bulkOffer().all ? "" : ` <button type="button" onclick="closeCartDrawer();showClearance()" class="underline">See Clearance</button>`}</div>`);
+          : `<div class="bg-[#f7f4ef] border border-[#e8dcc4] text-neutral-800 rounded-lg px-3 py-2 text-xs font-bold">🎁 Add ${mb.need} more${bulkOffer().all ? "" : " Clearance"} item${mb.need === 1 ? "" : "s"} (any size) to get ${appliedCouponPct ? "" : "extra "}${bulkOffer().pct}% off${appliedCouponPct ? " instead of the coupon" : ""}.${bulkOffer().all ? "" : ` <button type="button" onclick="closeCartDrawer();showClearance()" class="underline">See Clearance</button>`}</div>`);
         bh.classList.toggle("hidden", !show);
       }
 
@@ -5913,10 +5935,10 @@ var qrcode = function() {
       const name = fullName(d), address = fullAddress(d), city = d.City, pincode = d.Pincode;
 
       const subtotal = coItemsList.reduce(function(s, item) { return s + Number(item.price) * Number(item.qty); }, 0);
-      const discount = Math.round((subtotal * appliedCouponPct) / 100);
+      const of = orderOffers(coItemsList);
       const payMethod = getSelectedPaymentMethod();
       const codFee = payMethod === "COD" ? codFeeNow() : 0;
-      const totalAmount = Math.max(0, subtotal - discount - multiBuy(coItemsList).disc) + codFee;
+      const totalAmount = Math.max(0, subtotal - of.coupon - of.multi) + codFee;
       const totalWeight = coItemsList.reduce(function(s, item) { return s + Number(item.weight_g || 300) * Number(item.qty || 1); }, 0);
       const itemsSummary = coItemsList.map(function(item) { return `${item.name} (${item.variant}) x${item.qty}`; }).join(", ");
       const orderId = "ORD" + Math.floor(10000000 + Math.random() * 90000000);
@@ -5936,7 +5958,8 @@ var qrcode = function() {
         payment_method: payMethod,
         utr_ref: (document.getElementById("cUtr").value || "").trim(),
         // only a coupon the customer sees in the total
-        coupon_code: appliedCouponPct > 0 ? (document.getElementById("couponInput").value || "").trim().toUpperCase() : "",
+        offer_choice: of.use,
+        coupon_code: of.use === "coupon" ? (document.getElementById("couponInput").value || "").trim().toUpperCase() : "",
         total_weight_g: totalWeight || 300
       };
 
@@ -5969,7 +5992,7 @@ var qrcode = function() {
       const bagUsed = !buyNowItem;
       if (payMethod !== "ONLINE") { if (buyNowItem) takeFromBag(coItemsList); else cart = []; }
       buyNowItem = null;
-      appliedCouponPct = 0;
+      appliedCouponPct = 0; offerPick = "";
       document.getElementById("couponInput").value = "";
       document.getElementById("couponFeedback").textContent = "";
       checkoutOtpSentTo = "";
