@@ -4,7 +4,7 @@
   "short_name": "SG Admin",
   "description": "Orders, products and settings for Sagar Garments & Footwear.",
   "start_url": "./admin.html?source=app",
-  "scope": "./",
+  "scope": "./admin",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#1b1f4b",
