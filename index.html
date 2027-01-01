@@ -168,6 +168,27 @@
     body.lux { background: var(--sand); color: var(--char); }
     .serif-brand { font-family: Cinzel, Georgia, "Times New Roman", serif; letter-spacing: .03em; }
     .serif-hero { font-weight: 800; letter-spacing: -.02em; }
+    .spot { position: relative; height: 208px; border-radius: 16px; overflow: hidden; background: #e6d7b9; color: #1c1f24; }
+    .spot-txt { position: absolute; inset: 0; width: 100%; padding: 0 0 0 20px; text-align: left; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+    .spot-txt h2 { font-size: 27px; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; }
+    .spot-txt p { margin-top: 6px; font-size: 15px; }
+    .spot-txt p b { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+    .spot-txt span { margin-top: 14px; background: #1c1f24; color: #fff; border-radius: 99px; padding: 9px 18px; font-size: 13px; font-weight: 700; }
+    .spot-pics { position: absolute; right: 0; top: 0; height: 100%; aspect-ratio: 3/4; background: #cfc6b4; }
+    .spot-pics button { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .6s, visibility .6s; }
+    .spot-pics button.on { opacity: 1; visibility: visible; }
+    .spot-pics img { width: 100%; height: 100%; object-fit: cover; }
+    .spot-pics button > span { position: absolute; left: 8px; right: 8px; bottom: 8px; background: #fff; border-radius: 9px; padding: 5px 6px; font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; }
+    @media (min-width: 640px) { .spot { height: 300px; } .spot-txt { padding-left: 40px; } .spot-txt h2 { font-size: 46px; } .spot-txt p { font-size: 20px; } .spot-txt p b { font-size: 36px; } .spot-pics { right: 8%; } }
+    @media (max-width: 359px) { .spot { height: 184px; } .spot-txt { padding-left: 14px; } .spot-txt h2 { font-size: 23px; } }
+    .lux-search { position: relative; }
+    #searchHint { position: absolute; left: 44px; top: 0; bottom: 0; display: flex; align-items: center; gap: 4px; font-size: 14px; color: #6b6660; pointer-events: none; overflow: hidden; }
+    #searchHint[hidden] { display: none; }
+    #searchHint b { font-weight: 700; color: #3b3835; }
+    .hint-on #searchInput::placeholder { color: transparent; }
+    .hint-in { animation: hintIn .35s ease-out; }
+    @keyframes hintIn { from { transform: translateY(14px); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .spot-pics button { transition: none; } .hint-in { animation: none; } }
     .gold-text { color: var(--char); }
     .gold-bg { background: var(--char); }
     .gold-btn { background: var(--char); color: #fff; }
@@ -2569,6 +2590,7 @@ var qrcode = function() {
     <div class="lux-search max-w-6xl mx-auto flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-4 py-1.5">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#57534e" stroke-width="2" class="flex-shrink-0"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="searchInput" type="search" enterkeyhint="search" onkeydown="if(event.key==='Enter')this.blur()" oninput="showView('home');scheduleProductFilter()" data-i18n-ph="search" placeholder="Search products or brands..." class="flex-1 min-w-0 bg-transparent text-neutral-900 placeholder-neutral-500 py-1 text-sm focus:outline-none" />
+      <div id="searchHint" aria-hidden="true" hidden>Search for <b></b></div>
       <button type="button" id="micBtn" onclick="voiceSearch()" aria-label="Voice search" class="hidden w-8 h-8 flex-shrink-0 flex items-center justify-center text-neutral-600">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.9V21h2v-3.1A7 7 0 0019 11z"/></svg>
       </button>
@@ -2584,6 +2606,8 @@ var qrcode = function() {
       <div id="heroBannerBox" class="bg-neutral-950 text-white"></div>
       <div id="heroBannerDots" class="absolute bottom-3 inset-x-0 flex items-center justify-center gap-2 z-20"></div>
     </section>
+    <!-- Brand banner: the frame stays still, the product photo and price inside it change -->
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 pt-4"><section id="spotBox" class="spot" hidden></section></div>
     </div>
     <div class="max-w-6xl mx-auto px-3 sm:px-4 pt-5 space-y-9 text-neutral-900">
       <div id="browseWrap" class="space-y-8">
@@ -4351,6 +4375,7 @@ var qrcode = function() {
       renderCategoryCards();
       renderTopBrands();
       applyFilters();
+      renderSpot();
       renderPromo();
       renderHomeRows();
       updateCartBadge();
@@ -4381,6 +4406,60 @@ var qrcode = function() {
         return `<button type="button" aria-label="Banner ${idx + 1}" onclick="activeBannerIdx=${idx};renderHeroBanner();" class="h-2 rounded-full transition-all ${idx === activeBannerIdx ? 'bg-white w-6' : 'bg-white/50 w-2'}"></button>`;
       }).join("") : "";
     }
+    // ===== Brand banner with changing product photos, and the changing word in the search box =====
+    // Photos and prices come from the products in stock: the cheapest one of each category.
+    const SPOT_BRAND = "Technosport";
+    const SPOT_WORDS = { "T-Shirts": ["Polo", "polo"], "Shorts": ["Shorts", "shorts"], "Trackpants & Joggers": ["Track pant", "track pant"], "Jackets & Rainwear": ["Jacket", "jacket"] };
+    let spotKey = "", spotIdx = 0, hintIdx = 0;
+    function spotItems() {
+      const by = {};
+      allProducts.forEach(function(p) {
+        if (!SPOT_WORDS[p.category] || !p.img || !(Number(p.stock) > 0) || !(Number(p.price) > 0) || !ofBrand(p, SPOT_BRAND)) return;
+        if (!by[p.category] || Number(p.price) < Number(by[p.category].price)) by[p.category] = p;
+      });
+      return Object.keys(SPOT_WORDS).filter(function(c) { return by[c]; }).map(function(c) { return by[c]; });
+    }
+    function spotWord(p) { return p.category === "T-Shirts" && !/polo/i.test(p.name) ? ["T-shirt", "t-shirt"] : SPOT_WORDS[p.category]; }
+    function renderSpot() {
+      const box = document.getElementById("spotBox"), items = spotItems();
+      const key = JSON.stringify(items.map(function(p) { return [p.id, p.price, p.img]; }));
+      if (key === spotKey) return;
+      spotKey = key; spotIdx = 0; hintIdx = 0;
+      box.hidden = items.length < 2;
+      if (box.hidden) { box.innerHTML = ""; return; }
+      const low = Math.min.apply(null, items.map(function(p) { return Number(p.price); }));
+      box.innerHTML = `<button type="button" class="spot-txt" onclick="handleCmsAction('brand','${SPOT_BRAND}')"><h2>${SPOT_BRAND}</h2><p>from <b>₹${low}</b></p><span>Shop now →</span></button>
+        <div class="spot-pics">${items.map(function(p, i) {
+          // Only the first photo loads with the page; the others wait for their turn.
+          return `<button type="button" class="${i ? "" : "on"}" data-id="${escHtml(p.id)}" onclick="openProductModal(this.dataset.id)" aria-label="${escHtml(p.name)}, ₹${Number(p.price)}">${i ? "" : `<img ${thumbAttrs(p.img)} alt="" />`}<span>${escHtml(spotWord(p)[0])} ₹${Number(p.price)}</span></button>`;
+        }).join("")}</div>`;
+      paintHint(false);
+    }
+    function spotNext() {
+      const b = document.querySelectorAll("#spotBox .spot-pics > button"); if (b.length < 2) return;
+      const n = (spotIdx + 1) % b.length, items = spotItems();
+      let img = b[n].querySelector("img");
+      if (!img) { if (!items[n]) return; b[n].insertAdjacentHTML("afterbegin", `<img ${thumbAttrs(items[n].img)} alt="" />`); img = b[n].querySelector("img"); }
+      const show = function() { b[spotIdx].classList.remove("on"); b[n].classList.add("on"); spotIdx = n; };
+      if (img.complete) show(); else img.addEventListener("load", show, { once: true });
+    }
+    function paintHint(anim) {
+      const inp = document.getElementById("searchInput"), h = document.getElementById("searchHint"), items = spotItems();
+      const on = items.length > 1 && !inp.value && document.activeElement !== inp;
+      h.hidden = !on; h.parentNode.classList.toggle("hint-on", on);
+      if (!on) return;
+      const w = h.querySelector("b");
+      w.textContent = spotWord(items[hintIdx % items.length])[1];
+      if (anim) { w.classList.remove("hint-in"); void w.offsetWidth; w.classList.add("hint-in"); }
+    }
+    ["focus", "blur", "input"].forEach(function(e) { document.getElementById("searchInput").addEventListener(e, function() { paintHint(false); }); });
+    setInterval(function() {
+      if (document.hidden) return;
+      hintIdx++; paintHint(true);
+      const box = document.getElementById("spotBox"), r = box.getBoundingClientRect();
+      if (r.height && r.bottom > 0 && r.top < innerHeight) spotNext();
+    }, 2500);
+
     let heroTouchX = null;
     function heroSwipe(x) { if (heroTouchX === null || heroBanners.length < 2) return; const d = x - heroTouchX; heroTouchX = null; if (Math.abs(d) > 40) { d < 0 ? nextBanner() : prevBanner(); } }
     setInterval(function() { if (heroBanners.length > 1 && !document.hidden && !document.getElementById("viewHome").classList.contains("hidden")) nextBanner(); }, 5000);
