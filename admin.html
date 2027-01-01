@@ -3314,7 +3314,7 @@ var qrcode = function() {
             <label class="space-y-1"><span>On</span><select id="boScope" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-2 text-sm font-extrabold"><option value="clearance">Clearance</option><option value="all">Everything</option></select></label>
           </div>
           <button type="button" id="boSave" onclick="saveBulkOffer()" class="w-full bg-rose-600 text-white font-extrabold py-2.5 rounded-xl text-sm">Save offer</button>
-          <p class="text-[10px] text-slate-600">Any sizes and designs can be mixed. The website shows the offer on the product page and in the bag, and the discount is added automatically. Mark products as Clearance in Products (open a product, tap 🔥 Clearance sale).</p>
+          <p class="text-[10px] text-slate-600">Any sizes and designs can be mixed. The website shows the offer on the product page and in the bag, and the discount is added automatically. A customer gets one offer per order: this one or the coupon, not both. Mark products as Clearance in Products (open a product, tap 🔥 Clearance sale).</p>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
@@ -6497,7 +6497,7 @@ var qrcode = function() {
     async function openWhatsApp() {
       const n = unsavedNames();
       if (n.length && !await askSheet("Not saved yet: " + n.join(", ") + ".\nIf you open WhatsApp now, it will be lost.", { title: "Leave without saving?", ok: "Leave, do not save", no: "Stay here", danger: true })) return;
-      leaveOk = true; location.href = "whatsapp.html";
+      leaveOk = true; location.href = "admin-whatsapp.html";
     }
     window.addEventListener("pageshow", function() { leaveOk = false; });
     window.addEventListener("beforeunload", function(e) {
