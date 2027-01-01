@@ -3225,6 +3225,7 @@ var qrcode = function() {
       store_policies: ""
     };
 
+    const PRODUCT_LIMIT = 200; // most products loaded at once
     let allProducts = [];
     let filteredProducts = [];
     let heroBanners = DEFAULT_BANNERS.slice();
@@ -4188,7 +4189,7 @@ var qrcode = function() {
       try {
         const timeoutSignal = (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
           ? AbortSignal.timeout(9000) : undefined;
-        let productsQuery = sb.from("sg_products").select("*").limit(200);
+        let productsQuery = sb.from("sg_products").select("*").limit(PRODUCT_LIMIT);
         let settingsQuery = sb.from("sg_settings").select("*").limit(1);
         if (timeoutSignal) {
           productsQuery = productsQuery.abortSignal(timeoutSignal);
@@ -5379,7 +5380,7 @@ var qrcode = function() {
       const co = step === "checkout";
       if (co && !coList().length) return;
       if (co && !buyNowItem) { const pp = pendingPay(); if (pp && itemsKey(pp.items) === itemsKey(cart)) { resumePendingPay(); return; } }
-      if (co && !buyNowItem && bagProblems().length) { renderCartDrawer(); alert("Some items in your bag are out of stock. Please remove them to continue."); return; }
+      if (co && !buyNowItem && bagProblems().length) { renderCartDrawer(); alert("Some items in your bag are not available now. Please remove them to continue."); return; }
       document.getElementById("cartBagPart").classList.toggle("hidden", co);
       document.getElementById("cartBagFoot").classList.toggle("hidden", co || !cart.length);
       document.getElementById("cartCheckoutPart").classList.toggle("hidden", !co);
@@ -5685,10 +5686,15 @@ var qrcode = function() {
       renderCartDrawer();
     }
 
+    // The shop deleted this product after it was put in the bag. Only said when the product list really loaded in full.
+    function productGone(item) {
+      return productsLoadedAt > 0 && allProducts.length > 0 && allProducts.length < PRODUCT_LIMIT
+        && !allProducts.some(function(x) { return String(x.id) === String(item.id); });
+    }
     // live stock for a bag item (from the latest product list); null when unknown
     function bagStockLeft(item) {
       const p = allProducts.find(function(x) { return String(x.id) === String(item.id); });
-      if (!p) return null;
+      if (!p) return productGone(item) ? 0 : null;
       const vs = parseArr(p.variants_json, []);
       let left;
       if (vs.length) { const v = vs.find(function(x) { return String(x.sku || "") === String(item.sku || ""); }); left = v ? Number(v.stock || 0) : 0; }
@@ -5728,7 +5734,9 @@ var qrcode = function() {
     async function pricesChanged(items) {
       try {
         const ids = Array.from(new Set(items.map(function(i) { return String(i.id); })));
-        const { data } = await sb.from("sg_products").select("id,price,mrp,stock,variants_json").in("id", ids);
+        const { data, error } = await sb.from("sg_products").select("id,price,mrp,stock,variants_json").in("id", ids);
+        // deleted while this page was open
+        if (!error && Array.isArray(data)) allProducts = allProducts.filter(function(p) { return !ids.includes(String(p.id)) || data.some(function(row) { return String(row.id) === String(p.id); }); });
         (data || []).forEach(function(row) { const p = allProducts.find(function(x) { return String(x.id) === String(row.id); }); if (p) Object.assign(p, row); });
       } catch (e) { return false; } // the server checks the price again anyway
       return repriceItems(items);
@@ -5750,7 +5758,7 @@ var qrcode = function() {
                 <div class="min-w-0">
                   <div class="font-bold text-neutral-900 truncate">${escHtml(item.name)}</div>
                   <div class="text-[11px] text-neutral-500">${escHtml(item.variant)} • ₹${item.price}</div>
-                  <div class="text-[11px] font-extrabold text-rose-700">${left <= 0 ? "Out of stock" : "Only " + left + " left"}</div>
+                  <div class="text-[11px] font-extrabold text-rose-700">${productGone(item) ? "No longer available" : left <= 0 ? "Out of stock" : "Only " + left + " left"}</div>
                 </div>
               </div>
               <div class="flex flex-col items-end gap-1 flex-shrink-0">
@@ -5928,7 +5936,14 @@ var qrcode = function() {
         document.getElementById("cPhone").readOnly = false;
         return startCheckoutLogin();
       }
-      if (await pricesChanged(coItemsList)) {
+      const newPrice = await pricesChanged(coItemsList);
+      const notThere = coItemsList.filter(function(it) { const l = bagStockLeft(it); return l !== null && l < Number(it.qty); });
+      if (notThere.length) {
+        buyNowItem = null; bnUndo = null; // a Buy Now item is in the bag too: show it there with a Remove button
+        setCartStep("bag"); updateCartBadge(); renderCartDrawer();
+        return alert("Not available now: " + notThere.map(function(it) { return it.name + " (" + it.variant + ")"; }).join(", ") + ". Please remove it from your bag to continue.");
+      }
+      if (newPrice) {
         updateCartBadge(); renderCartDrawer(); setCoStep("review");
         return alert("The price of an item in your order has changed. Please check the new total and continue.");
       }
