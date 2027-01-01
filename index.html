@@ -212,7 +212,29 @@
     .card-sw { width: 24px; height: 24px; border-radius: 9999px; overflow: hidden; border: 1.5px solid #d6cfc3; padding: 0; flex-shrink: 0; background: #efe7da; }
     .card-sw img { width: 100%; height: 100%; object-fit: cover; }
     .card-sw.sw-on { border-color: #1c1f24; box-shadow: 0 0 0 1.5px #1c1f24; }
-  </style>
+  
+    /* DEMO ONLY: compact offer ticker + rotating product showcase */
+    .demo-showcase{max-width:1152px;margin:12px auto 0;padding:0 12px;color:#1c1f24}
+    .demo-offer-strip{overflow:hidden;border-radius:10px;background:#1c1f24;color:#fff;min-height:34px;display:flex;align-items:center}
+    .demo-offer-track{display:flex;align-items:center;gap:34px;width:max-content;white-space:nowrap;padding:8px 0;font-size:10px;font-weight:800;letter-spacing:.09em;animation:demoOfferMarquee 27s linear infinite}
+    .demo-offer-track span{padding-left:18px}
+    .demo-offer-strip:hover .demo-offer-track{animation-play-state:paused}
+    @keyframes demoOfferMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+    .demo-product-slider{margin-top:9px;border:1px solid #e8e1d5;border-radius:12px;background:#fff;overflow:hidden}
+    .demo-slider-heading{display:flex;justify-content:space-between;align-items:center;padding:8px 11px 6px;font-size:9px;font-weight:800;letter-spacing:.13em;color:#76613e}
+    .demo-slide-window{overflow:hidden}
+    .demo-product-slide{display:grid;grid-template-columns:88px 1fr;gap:11px;align-items:center;min-height:86px;padding:0 11px 9px;animation:demoSlideIn .35s ease}
+    .demo-product-slide img{width:88px;height:68px;object-fit:cover;border-radius:8px;background:#f4f1eb}
+    .demo-product-slide .demo-slide-kicker{font-size:8px;letter-spacing:.12em;font-weight:800;color:#a8782c;text-transform:uppercase}
+    .demo-product-slide .demo-slide-title{font-size:14px;font-weight:850;line-height:1.2;margin-top:3px}
+    .demo-product-slide .demo-slide-cta{font-size:10px;font-weight:700;color:#6b6255;margin-top:5px}
+    .demo-product-dots{display:flex;justify-content:center;gap:5px;padding:0 0 8px}
+    .demo-product-dots button{width:5px;height:5px;border:0;border-radius:99px;background:#d5cbb9;padding:0}
+    .demo-product-dots button.active{width:16px;background:#a8782c}
+    @keyframes demoSlideIn{from{opacity:.45;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+    @media(min-width:640px){.demo-showcase{padding:0 16px;margin-top:16px}.demo-offer-track{font-size:11px}.demo-product-slide{grid-template-columns:112px 1fr;min-height:104px;gap:16px;padding:0 16px 10px}.demo-product-slide img{width:112px;height:82px}.demo-product-slide .demo-slide-title{font-size:17px}}
+    @media(prefers-reduced-motion:reduce){.demo-offer-track{animation:none}.demo-product-slide{animation:none}}
+</style>
 <script>
 //---------------------------------------------------------------------
 //
@@ -2585,6 +2607,22 @@ var qrcode = function() {
       <div id="heroBannerDots" class="absolute bottom-3 inset-x-0 flex items-center justify-center gap-2 z-20"></div>
     </section>
     </div>
+    <!-- DEMO ONLY: compact offer ticker and product photo slider below the hero -->
+    <section id="demoHomeShowcase" class="demo-showcase" aria-label="Special offers and featured products">
+      <div class="demo-offer-strip" aria-label="Store offers">
+        <div class="demo-offer-track">
+          <span>✦ NEW ARRIVALS · MEN'S FASHION</span><span>✦ FREE SHIPPING ABOVE ₹1,999</span><span>✦ CASH ON DELIVERY AVAILABLE</span><span>✦ T-SHIRTS · SHIRTS · JEANS · JACKETS</span>
+          <span aria-hidden="true">✦ NEW ARRIVALS · MEN'S FASHION</span><span aria-hidden="true">✦ FREE SHIPPING ABOVE ₹1,999</span><span aria-hidden="true">✦ CASH ON DELIVERY AVAILABLE</span><span aria-hidden="true">✦ T-SHIRTS · SHIRTS · JEANS · JACKETS</span>
+        </div>
+      </div>
+      <div class="demo-product-slider">
+        <div class="demo-slider-heading"><span>EXPLORE OUR COLLECTION</span><span id="demoSlideCount">01 / 04</span></div>
+        <div class="demo-slide-window">
+          <div id="demoProductSlide" class="demo-product-slide"></div>
+        </div>
+        <div id="demoProductDots" class="demo-product-dots" aria-label="Choose featured collection"></div>
+      </div>
+    </section>
     <div class="max-w-6xl mx-auto px-3 sm:px-4 pt-5 space-y-9 text-neutral-900">
       <div id="browseWrap" class="space-y-8">
 
@@ -4348,6 +4386,7 @@ var qrcode = function() {
       if (meCall) meCall.href = `tel:+${cleanWa}`;
 
       renderHeroBanner();
+      renderDemoProductSlider();
       renderCategoryCards();
       renderTopBrands();
       applyFilters();
@@ -4381,6 +4420,40 @@ var qrcode = function() {
         return `<button type="button" aria-label="Banner ${idx + 1}" onclick="activeBannerIdx=${idx};renderHeroBanner();" class="h-2 rounded-full transition-all ${idx === activeBannerIdx ? 'bg-white w-6' : 'bg-white/50 w-2'}"></button>`;
       }).join("") : "";
     }
+    const DEMO_FEATURED_COLLECTIONS = [
+      { kicker: "NEW ARRIVALS", title: "Men's T-Shirts", cta: "Explore T-Shirts →", image: DEFAULT_CATEGORIES[0].img, category: "T-Shirts" },
+      { kicker: "SMART CASUALS", title: "Men's Shirts", cta: "Explore Shirts →", image: DEFAULT_CATEGORIES[1].img, category: "Shirts" },
+      { kicker: "EVERYDAY STYLE", title: "Jeans & Cargos", cta: "Explore Jeans & Cargos →", image: DEFAULT_CATEGORIES[3].img, category: "Jeans & Cargos" },
+      { kicker: "ALL-WEATHER STYLE", title: "Jackets & Rainwear", cta: "Explore Jackets & Rainwear →", image: DEFAULT_CATEGORIES[4].img, category: "Jackets & Rainwear" }
+    ];
+    let demoProductSlideIdx = 0;
+    let demoProductSlideTimer = null;
+    function renderDemoProductSlider() {
+      const slide = document.getElementById("demoProductSlide");
+      const dots = document.getElementById("demoProductDots");
+      const count = document.getElementById("demoSlideCount");
+      if (!slide || !dots) return;
+      const item = DEMO_FEATURED_COLLECTIONS[demoProductSlideIdx];
+      slide.innerHTML = `<img src="${item.image}" alt="${escHtml(item.title)}" loading="lazy">
+        <div><div class="demo-slide-kicker">${escHtml(item.kicker)}</div>
+        <div class="demo-slide-title">${escHtml(item.title)}</div>
+        <div class="demo-slide-cta">${escHtml(item.cta)}</div></div>`;
+      if (count) count.textContent = String(demoProductSlideIdx + 1).padStart(2, "0") + " / " + String(DEMO_FEATURED_COLLECTIONS.length).padStart(2, "0");
+      dots.innerHTML = DEMO_FEATURED_COLLECTIONS.map(function(x, i) {
+        return `<button type="button" class="${i === demoProductSlideIdx ? "active" : ""}" aria-label="Show ${escHtml(x.title)}" onclick="demoProductSlideIdx=${i};renderDemoProductSlider();resetDemoProductSlideTimer()"></button>`;
+      }).join("");
+      slide.onclick = function() { handleCmsAction("category", item.category); };
+      slide.style.cursor = "pointer";
+    }
+    function resetDemoProductSlideTimer() {
+      if (demoProductSlideTimer) clearInterval(demoProductSlideTimer);
+      demoProductSlideTimer = setInterval(function() {
+        demoProductSlideIdx = (demoProductSlideIdx + 1) % DEMO_FEATURED_COLLECTIONS.length;
+        renderDemoProductSlider();
+      }, 3500);
+    }
+    resetDemoProductSlideTimer();
+
     let heroTouchX = null;
     function heroSwipe(x) { if (heroTouchX === null || heroBanners.length < 2) return; const d = x - heroTouchX; heroTouchX = null; if (Math.abs(d) > 40) { d < 0 ? nextBanner() : prevBanner(); } }
     setInterval(function() { if (heroBanners.length > 1 && !document.hidden && !document.getElementById("viewHome").classList.contains("hidden")) nextBanner(); }, 5000);
