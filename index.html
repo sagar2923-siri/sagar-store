@@ -2657,6 +2657,8 @@ var qrcode = function() {
             <option value="price_desc">Price: High to Low</option>
           </select>
         </div>
+        <!-- types inside the chosen brand (Shorts, T-Shirts…); filled by renderBrandTypes -->
+        <div id="brandTypes" class="hidden flex items-start gap-2 overflow-x-auto no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0"></div>
         <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-2.5 gap-y-4"></div>
       </section>
 
@@ -4707,7 +4709,7 @@ var qrcode = function() {
     // "T Shirts" = "t-shirt", "Track Pants" = "trackpant", "MP 86" = "mp86"
     function normWords(x) {
       return String(x || "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9\u0c80-\u0cff]+/g, " ")
-        .replace(/\bt ?shirt/g, "tshirt").replace(/\btrack ?pant/g, "trackpant").replace(/\b([a-z]{1,3}) (\d{2,})\b/g, "$1$2")
+        .replace(/\bt ?shirt/g, "tshirt").replace(/\btrack ?pant/g, "trackpant").replace(/\bshort ?sleeve/g, "shortsleeve").replace(/\b([a-z]{1,3}) (\d{2,})\b/g, "$1$2")
         .split(" ").filter(Boolean).map(function(w) { return w.length > 3 ? w.replace(/s$/, "") : w; });
     }
     // Whole words only, so "Shirts" does not bring T-Shirts. "Jackets & Rainwear" = jackets or rainwear.
@@ -4766,6 +4768,33 @@ var qrcode = function() {
       }).join("");
     }
 
+    // Inside a brand: one round photo per type of product it has. Comes by itself from the products; hidden when there is only one type.
+    function sameCategory(p, cat) { return String(p.category || "").trim().toLowerCase() === String(cat).trim().toLowerCase(); }
+    function pickBrandType(cat) { activeCategoryFilter = cat; applyFilters(); }
+    function renderBrandTypes() {
+      const box = document.getElementById("brandTypes"), by = new Map();
+      const mine = activeBrandFilter ? allProducts.filter(function(p) { return ofBrand(p, activeBrandFilter); }) : [];
+      const usable = function(p) { return Number(p.stock) > 0 && p.img; };
+      mine.forEach(function(p) {
+        const c = String(p.category || "").trim(), k = c.toLowerCase();
+        if (c && (!by.has(k) || (!usable(by.get(k).p) && usable(p)))) by.set(k, { c: c, p: p });
+      });
+      const on = by.size > 1, left = box.scrollLeft;
+      box.classList.toggle("hidden", !on);
+      if (!on) { box.innerHTML = ""; return; }
+      box.innerHTML = [{ c: "All" }].concat(Array.from(by.values())).map(function(x) {
+        const isSel = x.c === "All" ? activeCategoryFilter === "All" : sameCategory({ category: x.c }, activeCategoryFilter);
+        const pic = x.c === "All" ? `<div class="w-full h-full flex items-center justify-center font-bold text-neutral-900">All</div>`
+          : `<img src="${escHtml(x.p.img || 'https://placehold.co/300x300/efe7da/1c1f24?text=SG')}" alt="${escHtml(activeBrandFilter + " " + x.c)}" class="w-full h-full object-cover" />`;
+        return `
+          <button type="button" data-type="${escHtml(x.c)}" aria-pressed="${isSel}" onclick="pickBrandType(this.dataset.type)" class="w-[84px] flex-shrink-0 text-center py-1">
+            <div class="mx-auto w-[76px] h-[76px] rounded-full overflow-hidden bg-[#efe7da] ${isSel ? 'ring-2 ring-offset-2 ring-offset-[#f7f4ef] ring-[#1c1f24]' : 'ring-1 ring-[#e8e1d5]'}">${pic}</div>
+            <div class="text-[13px] font-semibold px-1 pt-1.5 leading-tight ${isSel ? 'text-neutral-900' : 'text-neutral-700'}">${escHtml(x.c === "All" ? "All items" : x.c)}</div>
+          </button>`;
+      }).join("");
+      box.scrollLeft = left;
+    }
+
     function resetHomeFilters() {
       offersOnly = false; clearanceOnly = false;
       activeCategoryFilter = "All";
@@ -4802,7 +4831,7 @@ var qrcode = function() {
       const words = normWords(q);
       const scores = new Map();
       filteredProducts = allProducts.filter(function(p) {
-        const catOk = !activeCategoryFilter || activeCategoryFilter === "All" || inCategory(p, activeCategoryFilter);
+        const catOk = !activeCategoryFilter || activeCategoryFilter === "All" || (activeBrandFilter ? sameCategory(p, activeCategoryFilter) : inCategory(p, activeCategoryFilter));
         const brandOk = !activeBrandFilter || ofBrand(p, activeBrandFilter);
         const offerOk = !offersOnly || discOf(p) > 0 || cardColours(p).some(function(c) { return c.off; });
         const clrOk = !clearanceOnly || isClearance(p);
@@ -4816,7 +4845,7 @@ var qrcode = function() {
         const best = Math.max.apply(null, filteredProducts.map(function(p) { return scores.get(p); }));
         filteredProducts = filteredProducts.filter(function(p) { return scores.get(p) === best; });
       }
-      const ct = document.getElementById("collectionTitle"); if (ct) ct.textContent = clearanceOnly ? "🔥 Clearance Sale" : (offersOnly ? "Offers" : "Collection");
+      const ct = document.getElementById("collectionTitle"); if (ct) ct.textContent = clearanceOnly ? "🔥 Clearance Sale" : (offersOnly ? "Offers" : (activeBrandFilter || "Collection"));
 
       if (sort === "price_asc") filteredProducts.sort(function(a, b) { return Number(a.price || 0) - Number(b.price || 0); });
       if (sort === "price_desc") filteredProducts.sort(function(a, b) { return Number(b.price || 0) - Number(a.price || 0); });
@@ -4825,6 +4854,7 @@ var qrcode = function() {
       document.getElementById("browseWrap").classList.toggle("hidden", !!q);
       renderCategoryCards();
       renderTopBrands();
+      renderBrandTypes();
       renderProductsGrid();
     }
 
