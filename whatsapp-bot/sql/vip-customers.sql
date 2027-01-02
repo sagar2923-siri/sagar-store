@@ -4,6 +4,7 @@
 alter table public.wa_customers add column if not exists vip boolean not null default false;
 alter table public.wa_customers add column if not exists vip_ok boolean not null default false;   -- said yes to WhatsApp messages
 alter table public.wa_customers add column if not exists vip_size text;                           -- 'XL, 34, UK 8'
+alter table public.wa_customers add column if not exists vip_bulk boolean not null default false; -- buys in bulk (wholesale)
 alter table public.wa_customers add column if not exists vip_lang text not null default 'kn';
 alter table public.wa_customers add column if not exists vip_said_at timestamptz;                  -- owner's last VIP message
 alter table public.wa_customers add column if not exists vip_said_what text;
@@ -26,6 +27,9 @@ create table if not exists public.wa_visits (
   items       text,
   created_at  timestamptz not null default now()
 );
+alter table public.wa_visits add column if not exists bill_no text;
+-- the same bill is never saved twice (numbers can start again in a new year, so with the date)
+create unique index if not exists wa_visits_bill_idx on public.wa_visits (upper(bill_no), visited_on) where bill_no is not null;
 create index if not exists wa_visits_customer_idx on public.wa_visits (customer_id, visited_on desc);
 alter table public.wa_visits enable row level security;
 drop policy if exists wa_visits_admin_all on public.wa_visits;
@@ -60,11 +64,11 @@ begin
   if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
   return jsonb_build_object(
     'customers', (select coalesce(jsonb_agg(jsonb_build_object(
-        'id', c.id, 'phone', c.phone, 'who', coalesce(c.name, c.wa_profile_name), 'notes', c.notes, 'ok', c.vip_ok, 'lang', c.vip_lang, 'size', c.vip_size,
+        'id', c.id, 'phone', c.phone, 'who', coalesce(c.name, c.wa_profile_name), 'notes', c.notes, 'ok', c.vip_ok, 'lang', c.vip_lang, 'size', c.vip_size, 'bulk', c.vip_bulk,
         'said_at', c.vip_said_at, 'said_what', c.vip_said_what, 'later', c.vip_later,
         'chat', (select v.id from public.wa_conversations v where v.customer_id = c.id order by v.last_message_at desc limit 1),
         'buys', (select coalesce(jsonb_agg(to_jsonb(b) order by b.at desc, b.id), '[]'::jsonb) from (
-            select 'shop' src, w.id::text id, w.amount, (w.visited_on + time '12:00') at time zone 'Asia/Kolkata' at, w.types, w.brands, w.items, null::text bill
+            select 'shop' src, w.id::text id, w.amount, (w.visited_on + time '12:00') at time zone 'Asia/Kolkata' at, w.types, w.brands, w.items, w.bill_no bill
               from public.wa_visits w where w.customer_id = c.id
             union all
             select 'chat', o.id::text, o.amount, o.created_at, o.types, o.brands, o.items, o.invoice_no
