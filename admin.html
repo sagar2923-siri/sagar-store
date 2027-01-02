@@ -2658,6 +2658,7 @@ var qrcode = function() {
         <button type="button" onclick="goTab('leftpay')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🕒</span><span class="flex-1"><b class="block text-sm">Left without paying <span id="leftPayCount" class="text-slate-400"></span></b><span class="text-[11px] text-slate-500">Customers who chose Pay Online but did not pay</span></span><span class="text-slate-300">›</span></button>
         <button type="button" onclick="goTab('alerts')" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🔔</span><span class="flex-1"><b class="block text-sm">Order Alerts</b><span class="text-[11px] text-slate-500">Ringtone + phone notification for new orders</span></span><span>›</span></button>
         <button type="button" onclick="goTab('profile')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">⚙️</span><span class="flex-1"><b class="block text-sm">Store Settings</b><span class="text-[11px] text-slate-500">COD fee, coupon, UPI, India Post, password</span></span><span>›</span></button>
+        <button type="button" onclick="openPage('admin-staff.html', 'Staff Attendance & Salary')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">🗓️</span><span class="flex-1"><b class="block text-sm">Staff Attendance & Salary</b><span class="text-[11px] text-slate-500">Attendance, leave, advances, salary, payslips</span></span><span>›</span></button>
         <button type="button" onclick="goTab('staff')" class="owner-only w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">👥</span><span class="flex-1"><b class="block text-sm">Staff & Roles</b><span class="text-[11px] text-slate-500">Give staff their own login with limited access</span></span><span>›</span></button>
         <button type="button" id="adminInstallRow" onclick="installAdminApp()" class="w-full flex items-center gap-3 p-4 text-left"><span class="text-xl">📲</span><span class="flex-1"><b class="block text-sm">Install Admin App</b><span class="text-[11px] text-slate-500">Open admin from your home screen like an app</span></span><span>›</span></button>
         <button type="button" onclick="adminLogout()" class="w-full flex items-center gap-3 p-4 text-left text-rose-600"><span class="text-xl">🚪</span><b class="flex-1 text-sm">Logout</b></button>
@@ -6494,10 +6495,11 @@ var qrcode = function() {
         designDirty() ? "Website page" : "", typedFields().length ? "Settings" : ""].filter(Boolean);
     }
     let leaveOk = false;
-    async function openWhatsApp() {
+    function openWhatsApp() { return openPage("admin-whatsapp.html", "WhatsApp"); }
+    async function openPage(url, name) {
       const n = unsavedNames();
-      if (n.length && !await askSheet("Not saved yet: " + n.join(", ") + ".\nIf you open WhatsApp now, it will be lost.", { title: "Leave without saving?", ok: "Leave, do not save", no: "Stay here", danger: true })) return;
-      leaveOk = true; location.href = "admin-whatsapp.html";
+      if (n.length && !await askSheet("Not saved yet: " + n.join(", ") + ".\nIf you open " + name + " now, it will be lost.", { title: "Leave without saving?", ok: "Leave, do not save", no: "Stay here", danger: true })) return;
+      leaveOk = true; location.href = url;
     }
     window.addEventListener("pageshow", function() { leaveOk = false; });
     window.addEventListener("beforeunload", function(e) {
