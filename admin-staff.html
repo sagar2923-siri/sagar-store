@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#101c2c">
+<title>SAGAR SMART 3</title>
+<link rel="manifest" href="admin-staff.webmanifest">
+<link rel="icon" href="icons/staff-192.png"><link rel="apple-touch-icon" href="icons/staff-apple-180.png">
+<script src="vendor/supabase-2.120.0.js"></script>
+<style>
+@font-face{font-family:Figtree;src:url(vendor/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#f5f7f8,#0c1520);--card:light-dark(#fff,#152334);--ink:light-dark(#101c2c,#ecf1f5);--mut:light-dark(#53606e,#a5b3c1);--line:light-dark(#dbe1e5,#2a3b4e);--navy:#101c2c;--em:#16866a;--emt:light-dark(#137459,#5fd0ae);--gold:#d5b66b;--red:light-dark(#b3303a,#ff9a9f);--amb:light-dark(#8a5a00,#efc36c);--blue:light-dark(#2f5f9e,#94bdf2);--on:light-dark(#fff,#0c1520)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden}
+#app{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+header{background:var(--navy);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:3px solid var(--gold)}
+header h1{font-size:24px;line-height:1.15;margin:0}
+header span{font-size:14px;color:var(--gold);text-align:end}
+main{overflow-y:auto;padding:16px 16px 32px}
+main>*{max-width:1100px;margin-inline:auto}
+#side{display:none}
+#bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#bar button{border:0;border-radius:0;background:none;font-size:13px;color:var(--mut);display:grid;justify-items:center;gap:2px;padding:8px 0}
+#bar [aria-current]{color:var(--emt);font-weight:700}
+.go{background:var(--em);border-color:var(--em);color:#fff;font-weight:600}
+.bad{color:var(--red)}.ok{color:var(--emt)}.amb{color:var(--amb)}.blue{color:var(--blue)}
+h2{font-size:19px;margin:24px auto 10px}p{margin:8px auto}.mut{color:var(--mut);font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.flex{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.sp{justify-content:space-between}
+.step{display:flex;align-items:center;gap:4px;margin-bottom:14px}.step b{min-width:150px;text-align:center;font-size:18px}.step button{font-size:22px;line-height:1;padding:0;width:44px}
+.hero{background:var(--navy);color:#fff;border-radius:12px;padding:18px;margin-bottom:12px}
+.hero big{font-size:40px;font-weight:700;line-height:1.1;display:block}
+.hero .in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid #ffffff30}
+.hero small{color:#c4cfda;font-size:14px;display:block}.hero b{font-size:18px}
+.day{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;gap:6px}.day b{display:block;font-size:26px;line-height:1.2}.day span{font-size:14px;color:var(--mut)}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.acts button{display:flex;align-items:center;gap:8px;text-align:start;font-weight:600}.acts svg{color:var(--emt)}.acts :last-child:nth-child(odd){grid-column:1/-1}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+table{width:100%;border-collapse:collapse}th{font-size:14px;color:var(--mut);font-weight:600;text-align:start}th,td{padding:11px 8px;border-bottom:1px solid var(--line)}tr:last-child td{border-bottom:0}td.num,th.num{text-align:end}
+.lk{border:0;background:none;padding:0;text-align:start;font-weight:600;color:var(--emt);text-decoration:underline;text-underline-offset:3px}
+.sts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}.sts button{padding:6px 2px;font-size:14px;line-height:1.15}
+.sts [aria-pressed=true]{background:var(--k);border-color:var(--k);color:var(--on);font-weight:700}
+.P,.OT{--k:var(--emt)}.A,.UL{--k:var(--red)}.H{--k:var(--amb)}.PL,.WO,.HO{--k:var(--blue)}.k{color:var(--k);font-weight:600}
+.save{position:sticky;bottom:-32px;background:var(--bg);padding:12px 0 16px;margin-bottom:-32px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.save .go{flex:1 0 170px;max-width:340px;min-height:50px}.save span{flex:0 1 auto}
+.ln{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.ln.t{border-top:2px solid var(--ink);margin-top:6px;padding-top:10px;font-weight:700;font-size:20px}
+.card.todo{border:2px solid var(--gold)}.card.todo>div+div{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.card.todo b{font-size:18px}.card.todo button{flex:1;min-height:48px;max-width:260px}
+.grid{display:grid;gap:6px;overflow-x:auto;align-items:stretch}.grid b{font-size:15px;align-self:end;text-align:center;overflow-wrap:anywhere}.grid button,.grid .had{min-height:52px;padding:4px 2px;font-size:14px;line-height:1.15;border-radius:8px}.grid .d{text-align:start;padding-left:10px;font-weight:700;position:sticky;left:0}.grid .d small{display:block;font-weight:400;color:var(--mut);font-size:13px}.grid .c{background:var(--k);border-color:var(--k);color:var(--on);font-weight:700}.grid .had{display:grid;place-items:center;text-align:center;color:var(--mut)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.pick button{min-height:54px;font-weight:600;color:var(--k);border-color:var(--k)}.pick.h{grid-template-columns:repeat(4,1fr)}
+.void{text-decoration:line-through;color:var(--mut)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.cal>span{font-size:13px;color:var(--mut)}.cal div{min-height:42px;border-radius:6px;border:1px solid var(--line);font-size:14px;line-height:1.25;padding:3px 0}.cal div[class]{border-color:var(--k);color:var(--k);font-weight:700}.cal i{display:block;font-style:normal;font-size:13px}.cal .e{border:0}
+label{display:block;font-weight:600;margin:12px 0 4px}input,select{width:100%;min-height:46px;border:1px solid var(--mut);border-radius:8px;background:var(--card);padding:8px 10px;font-size:16px}
+.askbar{width:100%;display:flex;gap:10px;align-items:center;text-align:start;min-height:52px;margin-bottom:12px;color:var(--mut)}.askbar svg{color:var(--emt)}.mic{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:64px;font-weight:600;font-size:18px;margin-bottom:12px}.mic.on{background:var(--red);border-color:var(--red);color:var(--on)}.askrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.ex{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ex button{font-size:15px;min-height:44px}
+textarea{font:inherit;color:inherit;width:100%;min-height:150px;border:1px solid var(--mut);border-radius:8px;background:var(--card);padding:10px;font-size:16px}a.go{display:grid;place-items:center;text-align:center;min-height:44px;border-radius:8px;padding:8px 14px;text-decoration:none}.lks{display:flex;flex-wrap:wrap;gap:6px 18px}.lks button{min-height:32px}
+dialog{border:0;width:100%;max-width:560px;margin:auto auto 0;padding:20px 16px;border-radius:16px 16px 0 0;background:var(--card);color:var(--ink);max-height:94%;overflow:auto}dialog::backdrop{background:#000a}dialog h2{margin:0 0 6px;font-size:22px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+#err:not(:empty){color:var(--red);font-weight:600;margin-top:12px}
+canvas{width:100%;border:1px solid var(--line);display:block}
+#toast{position:fixed;left:16px;right:16px;top:72px;margin:auto;max-width:440px;background:var(--ink);color:var(--bg);border-radius:8px;padding:12px 16px;font-weight:600}#toast[hidden]{display:none}
+@media(min-width:900px){#app{grid-template:auto minmax(0,1fr)/232px minmax(0,1fr)}header{padding:16px 28px}#side{display:block;grid-row:1/3;background:var(--navy);color:#fff;padding:18px 12px;overflow:auto}#side strong{display:block;font-size:20px;padding:4px 12px 20px;color:var(--gold)}#side button{width:100%;border:0;background:none;color:#d3dce4;display:flex;gap:12px;align-items:center;text-align:start;margin-bottom:4px}#side [aria-current]{background:#16866a;color:#fff;font-weight:600}#bar{display:none}main{padding:24px 28px 40px}.save{bottom:-40px;margin-bottom:-40px}.acts{grid-template-columns:repeat(5,1fr)}.acts :last-child:nth-child(odd){grid-column:auto}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}dialog{margin:auto;border-radius:16px;padding:24px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;padding:12px 0;border-bottom:1px solid var(--line)}.stack tr:last-child{border:0}.stack td{border:0;padding:0;text-align:start!important}.stack td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mut)}.stack td.w{grid-column:1/-1;order:-1}.stack td.x{grid-column:1/-1}.stack td.w::before,.stack td.x::before{display:none}}
+
+.dash{display:grid;gap:14px}.dash>*{margin:0}
+.top{background:var(--navy);color:#fff;margin:-16px -16px 0;padding:10px 16px 20px}
+.top .step{margin:0 0 10px -12px}.top .step button{background:none;border:0;color:#fff}.top .step b{min-width:0;font-size:16px;font-weight:600}
+.top small{color:#c4cfda;font-size:14px}.top big{display:block;font-size:46px;font-weight:700;line-height:1.1;letter-spacing:-.02em;margin:2px 0 14px}
+.meter{height:8px;border-radius:8px;background:#ffffff26;overflow:hidden;margin-bottom:8px}.meter i{display:block;height:100%;background:var(--gold);border-radius:8px}
+.owe{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:14px}.owe b{display:block;font-size:18px}
+.quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.quick button{border:0;background:none;padding:4px 0;display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:600}
+.quick span{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:light-dark(#dcefe9,#17382f);color:var(--emt)}
+.need{background:light-dark(#fbf3df,#2b2617);border-radius:14px;padding:2px 14px}.need>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0}.need>div+div{border-top:1px solid light-dark(#eadcb6,#4a4126)}
+.need p{flex:1 1 150px;margin:0}.need p b{display:block;font-size:17px}.need p span{font-size:15px;color:var(--mut)}.need button{min-width:88px;font-weight:600}
+.team{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 2px}.team h2{margin:0;font-size:18px}.team label{margin:0}.team input{width:150px;min-height:44px;border-color:var(--line)}
+.cnt{display:flex;flex-wrap:wrap;gap:4px 12px;padding:10px 0 12px;font-size:14px;color:var(--mut)}.cnt b{font-size:17px}.cnt .z{opacity:.75}
+.who{width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:12px 0;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:2px 12px;align-items:center;text-align:start}
+.who i{grid-row:1/3;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:var(--bg);border:2px solid var(--k,var(--line))}.who b{font-size:17px}.who small{font-size:14px;color:var(--mut)}.who .num{text-align:end}
+.both{flex:1 1 230px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.dash .askbar{margin:0}@media(max-width:379px){.quick button{font-size:12px}}
+@media(min-width:900px){.dash{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;gap:18px}.top{margin:0;border-radius:14px;padding:14px 22px 22px;grid-row:1/4}.team{grid-column:1/-1;padding:16px 20px 4px}.quick button{font-size:14px}}
+#sync{border:0;background:none;color:#c4cfda;font-size:14px;padding:4px 0;text-align:end}#sync:disabled{opacity:1}#sync.bad{white-space:nowrap;background:#b3303a;color:#fff;padding:6px 12px;font-weight:600}
+header{padding-top:calc(12px + env(safe-area-inset-top))}
+#gate{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:max(24px,8vh) 20px;z-index:5}#gate[hidden]{display:none}#gate>div{max-width:400px;margin:auto}#gate h1{font-size:30px;line-height:1.1;margin:0 0 6px}#gate .go{width:100%;min-height:50px;margin-top:18px}#gate .lk{display:inline-block;margin-top:20px}#toast{border:1px solid #ffffff59}#g-err{color:var(--red);font-weight:600;min-height:24px;margin-top:12px}
+</style></head><body>
+<div id="app"><nav id="side" aria-label="Main menu"></nav><header><h1 id="ttl"></h1><button type="button" id="sync" data-do="retry" aria-live="polite"></button></header><main id="view"></main><nav id="bar" aria-label="Main menu"></nav></div>
+<div id="gate"><div><h1>SAGAR SMART 3</h1><p class="mut">Opening…</p></div></div>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<script>
+{
+const $=id=>document.getElementById(id),view=$('view'),dlg=$('dlg');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rs=n=>(n<0?'−':'')+'₹'+Math.abs(Math.round(n)).toLocaleString('en-IN');
+const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const dt=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c||1)};
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const today=()=>iso(new Date()),now=()=>today().slice(0,7);
+const addD=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)},addM=(m,n)=>{const d=dt(m);return iso(new Date(d.getFullYear(),d.getMonth()+n,1)).slice(0,7)};
+const mn=m=>MON[dt(m).getMonth()]+' '+m.slice(0,4),dn=s=>dt(s).getDate()+' '+MON[dt(s).getMonth()].slice(0,3)+' '+s.slice(0,4);
+const dim=m=>{const d=dt(m);return new Date(d.getFullYear(),d.getMonth()+1,0).getDate()};
+const ST={P:'Present',A:'Absent',H:'Half Day',OT:'Overtime',PL:'Paid Leave',UL:'Unpaid Leave',WO:'Week Off',HO:'Holiday'};
+const KIND={salary:'Salary payment',advance:'Advance',bonus:'Bonus',commission:'Commission',deduction:'Deduction'};
+/* Starting pay rules for an employee. The owner can change every one of them, for each employee. */
+const RULE={paid:1,adj:0,cut:'day',fix:0,half:'half',off:'no',adv:'all',max:1000};
+/* ---------- A new, empty book ---------- */
+const fresh=(start,ot)=>({v:3,rec:{},start,emp:[],att:{},ot:{},note:{},tx:[],appr:{},log:[],n:1,rules:{carry:'yes',div:'30',ot,wa:'yes'}});
+
+/* ---------- Rules and salary ---------- */
+let S;
+const emp=id=>S.emp.find(e=>e.id===id);
+const inactive=e=>e.off.some(o=>!o.to);
+const works=(e,d)=>d>=e.join&&!e.off.some(o=>o.from<=d&&(!o.to||d<o.to));
+const inMonth=(e,m)=>{for(let i=1;i<=dim(m);i++)if(works(e,m+'-'+p2(i)))return true;return false};
+const rate=(e,m)=>{let h=e.hist[0];for(const x of e.hist)if(x.from<=m)h=x;return h};
+const rule=(e,m)=>{let h=e.rules[0];for(const x of e.rules)if(x.from<=m)h=x;return h};
+/* A changed rule starts from the first month that is not approved yet. */
+const openMonth=e=>{let q=S.start;while(S.appr[e.id+q])q=addM(q,1);return q};
+const sumTx=(e,m,k)=>S.tx.reduce((z,t)=>z+(!t.void&&t.emp===e.id&&t.kind===k&&t.month===m?t.amt:0),0);
+function base(e,m){
+  const c={P:0,A:0,H:0,OT:0,PL:0,UL:0,WO:0,HO:0,none:0},n=dim(m),a=S.att[e.id]||{},h=rate(e,m);let w=0,hrs=0;
+  for(let i=1;i<=n;i++){const d=m+'-'+p2(i);if(!works(e,d))continue;w++;if(a[d]){c[a[d]]++;if(a[d]==='OT')hrs+=S.ot[e.id+d]||0}else if(d<=today())c.none++}
+  const u=rule(e,m),hc=u.half==='none'?0:.5,lost=c.A+c.UL+c.H*hc,worked=c.P+c.OT+c.H/2,day=h.type==='m'?h.pay/(S.rules.div==='30'?30:n):h.pay;
+  const days=c.P+c.OT+c.H*(1-hc)+c.PL+(u.off==='yes'?c.WO+c.HO:0),one=u.cut==='none'?0:u.cut==='fix'?u.fix:day;
+  const basic=Math.round(h.type==='m'?h.pay*w/n:days*h.pay),cut=h.type==='m'?Math.min(basic,Math.round(lost*one)):0;
+  const bonus=sumTx(e,m,'bonus'),com=sumTx(e,m,'commission'),ot=Math.round(hrs*S.rules.ot),ded=Math.min(sumTx(e,m,'deduction'),basic-cut+bonus+com+ot);
+  return{c,lost,worked,days,hrs,pay:h.pay,type:h.type,basic,cut,bonus,com,ot,ded,gross:basic-cut+bonus+com+ot-ded}}
+/* Goes month by month, so an advance is recovered once and the rest moves forward. An approved month keeps its saved figures. */
+const advLimit=(e,q)=>{const u=rule(e,q);return S.rec[e.id+q]??(u.adv==='all'?Infinity:u.adv==='part'?u.max:0)};
+function chain(e,m){
+  let old=0,out=0;
+  for(let q=S.start;;q=addM(q,1)){
+    const ap=S.appr[e.id+q],r=ap?ap.r:base(e,q),adv=sumTx(e,q,'advance'),due=old+adv;
+    const rec=ap?ap.r.rec:Math.min(due,r.gross,advLimit(e,q));
+    out+=adv-(ap?rec:0);
+    if(q>=m){const net=r.gross-rec,paid=sumTx(e,q,'salary');return{...r,old,adv,rec,left:due-rec,out,net,paid,pend:net-paid,ap:ap?.date}}
+    old=due-rec}}
+function leave(e,m){
+  const from=e.join.slice(0,7)>S.start?e.join.slice(0,7):S.start,used=q=>Object.entries(S.att[e.id]||{}).filter(([d,v])=>v==='PL'&&d.startsWith(q)).length;
+  const give=q=>rule(e,q).paid+(e.ladj?.[q]||0);
+  if(S.rules.carry==='no')return{cred:give(m),used:used(m),bal:give(m)-used(m)};
+  let cred=0,u=0;for(let q=from;q<=m;q=addM(q,1)){cred+=give(q);u+=used(q)}return{cred,used:u,bal:cred-u}}
+/* Checks every month up to the last paid leave, so a later month cannot go below zero. */
+function leaveShort(e){const l=Object.entries(S.att[e.id]||{}).filter(x=>x[1]==='PL').map(x=>x[0].slice(0,7)).sort().pop();for(let q=S.start;l&&q<=l;q=addM(q,1))if(leave(e,q).bal<0)return q;return''}
+const laterApproved=(id,m)=>Object.keys(S.appr).some(k=>k.startsWith(id)&&k.slice(id.length)>=m);
+/* Days up to today that still need attendance. Approved months are locked, so they are left out. */
+const needs=(e,d)=>works(e,d)&&!S.att[e.id]?.[d]&&!S.appr[e.id+d.slice(0,7)];
+const missed=()=>{const o=[];for(let d=S.start+'-01';d<=today();d=addD(d,1))if(S.emp.some(e=>needs(e,d)))o.push(d);return o};
+/* First guess for an empty day: the same weekday was a week off last time, or Present. */
+function guess(e,d){for(let q=addD(d,-7);q>=S.start+'-01';q=addD(q,-7)){const v=S.att[e.id]?.[q];if(v)return v==='WO'?'WO':'P'}return'P'}
+const missVal=(e,d)=>ui.miss[e.id+'|'+d]||{v:guess(e,d)};
+/* Early in a month the owner is still finishing last month's salary, so open that month first. */
+const firstMonth=()=>{const q=addM(now(),-1);return new Date().getDate()<=10&&q>=S.start&&S.emp.some(e=>inMonth(e,q)&&!S.appr[e.id+q])?q:now()};
+/* ---------- Saving: every change goes to the shop's database, one at a time ----------
+   Until it is confirmed, the change is also kept in this phone, so closing the app or losing the internet does not lose it. */
+const PEND='sg-staff-unsaved';
+let rev=0,user=null,newLog=[],dirty=false,sending=null,said='',state='';
+const keep=()=>{try{localStorage.setItem(PEND,JSON.stringify({user,rev:sending?.rev??rev,sent:sending,doc:S,log:newLog}))}catch{}};
+const drop=()=>{try{localStorage.removeItem(PEND)}catch{}};
+const pending=()=>{try{const p=JSON.parse(localStorage.getItem(PEND));return p?.user===user?p:null}catch{return null}};
+const log=x=>{S.log.unshift({t:Date.now(),x});S.log.length=Math.min(S.log.length,60);newLog.push(x)};
+const body=()=>{const{log,...d}=S;return d};
+function sync(t){state=t;const b=$('sync');b.className=t==='fail'?'bad':'';b.textContent={saving:'Saving…',saved:'Saved',fail:'Not saved. Try again'}[t]||'';b.disabled=t!=='fail'}
+const call=async(f,a)=>{try{return await sb.rpc(f,a)}catch(e){return{error:e}}};
+let running=false,bad='';
+const save=()=>{dirty=true;keep();send()};
+const send=async()=>{if(running)return;running=true;try{await push()}finally{running=false}};
+async function push(){
+  while(dirty||sending){
+    if(!sending){sending={id:crypto.randomUUID(),rev,doc:body(),log:newLog};newLog=[];dirty=false;keep()}
+    sync('saving');let q;
+    try{q=await sb.rpc('sg_payroll_save',{p_doc:sending.doc,p_rev:sending.rev,p_save_id:sending.id,p_log:sending.log})}catch(e){q={error:{message:String(e)}}}
+    if(q.error){const c=q.error.code;said='';sync('fail');
+      if(c==='42501'||c==='PGRST301'||c==='PGRST303')gate('Log in again to save your last change.');
+      else show(c==='22023'?q.error.message:'Not saved. Check the internet, then tap “Not saved” at the top.');return}
+    if(!q.data.ok){sending=null;dirty=false;newLog=[];drop();said='';if(dlg.open)close();await load();draw();show('This was changed on another phone. The newest records are open now. Please enter your last change again.',9000);return}
+    rev=q.data.rev;sending=null;if(dirty)keep();else drop()}
+  sync('saved');if(said){show(said);said=''}}
+async function load(){
+  const q=await sb.rpc('sg_payroll_load');if(q.error)throw q.error;
+  rev=q.data.rev;S=q.data.doc;if(S)S.log=q.data.log.map(l=>({t:Date.parse(l.t),x:l.x}));return S}
+/* Runs a change, and puts everything back if it returns an error text. */
+function attempt(f){const was=JSON.stringify(S),n=newLog.length,er=f();if(er){S=JSON.parse(was);newLog.length=n;bad=er;return er}bad='';save();return''}
+
+let ui={p:'dash',date:today(),m:now(),emp:null,who:null,draft:null,miss:{}},sheet=null;
+
+/* ---------- Screens ---------- */
+const PG={dash:['Dashboard','M3 11l9-8 9 8M5 10v10h14V10'],emp:['Employees','M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 7M19 15c2 1 3 3 3 6'],att:['Attendance','M8 2v4M16 2v4M4 4h16v17H4zM4 9h16M8 15l3 2 5-4'],leave:['Leave','M12 3v2M5 6l1 1M19 6l-1 1M4 20h16M6 16a6 6 0 0112 0'],sal:['Salary & Payroll','M6 2h9l4 4v16H6zM14 2v5h5M9 12h7M9 16h7'],pay:['Payments & Advances','M3 6h18v13H3zM3 10h18M7 15h4'],ask:['Ask','M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3M8 21h8'],rep:['Reports','M4 20V10M10 20V4M16 20v-7M21 20H3'],portal:['Employee View','M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6'],set:['Settings','M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4']};
+const ic=p=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
+const btn=(a,t,c='',v='',x='')=>`<button type="button" class="${c}" data-do="${a}" data-v="${esc(v)}" ${x}>${t}</button>`;
+const mstep=()=>`<div class="step">${btn('month','‹','','-1',`aria-label="Previous month" ${ui.m<=S.start?'disabled':''}`)}<b>${mn(ui.m)}</b>${btn('month','›','','1',`aria-label="Next month" ${ui.m>=now()?'disabled':''}`)}</div>`;
+const tb=(cls,h,rows)=>`<table class="${cls}"><thead><tr>${h.map(x=>`<th ${x[1]?'class="num"':''}>${x[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${h[i][1]?'num':''} ${h[i][2]||''}" data-l="${h[i][0]}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const per=h=>`${rs(h.pay)} per ${h.type==='m'?'month':'day'}`;
+const status=r=>r.ap?(r.pend<0?'<span class="bad">Overpaid</span>':r.pend?(r.paid?'<span class="amb">Part paid</span>':'<span class="amb">Approved, not paid</span>'):'<span class="ok">Paid</span>'):'<span class="mut">Draft</span>';
+const lines=r=>[[r.type==='m'?'Base salary':`Daily pay (${(r.days??r.worked+r.c.PL)} days × ${rs(r.pay)})`,r.basic],['Commission',r.com],['Bonus',r.bonus],[`Overtime (${r.hrs} hours)`,r.ot],[`Unpaid days (${r.lost})`,-r.cut],['Other deductions',-r.ded],['Advance recovered',-r.rec]].filter((x,i)=>!i||x[1]);
+const breakdown=r=>lines(r).map(([k,v])=>`<div class="ln"><span>${k}</span><span class="num">${rs(v)}</span></div>`).join('')+`<div class="ln t"><span>Net payable</span><span class="num">${rs(r.net)}</span></div><div class="ln"><span>Already paid</span><span class="num">${rs(r.paid)}</span></div><div class="ln"><b>${r.pend<0?'Overpaid':'Pending'}</b><b class="num">${rs(Math.abs(r.pend))}</b></div>`;
+const ruleText=(e,m=openMonth(e))=>{const u=rule(e,m),d=rate(e,m).type==='d';return[`${u.paid} paid leave day${u.paid===1?'':'s'} a month`,...(d?[u.off==='yes'?'Week off and holiday are paid':'Week off and holiday are not paid']:[u.cut==='day'?'Extra leave cuts one day’s salary':u.cut==='fix'?`Extra leave cuts ${rs(u.fix)} a day`:'Extra leave is not cut']),u.half==='half'?'Half day cuts half a day':'Half day is not cut',u.adv==='all'?'Advance is cut fully in the same month':u.adv==='part'?`Advance is cut up to ${rs(u.max)} a month`:'Advance is cut only when you enter it']};
+const ruleCard=e=>`<div class="card"><div class="flex sp"><b style="font-size:18px">${esc(e.name)}</b>${btn('rules','Edit rules','',e.id)}</div><ul style="margin:8px 0 0;padding-left:20px">${ruleText(e).map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+/* The message only opens in WhatsApp. The owner presses Send there. */
+const waText=t=>{const e=emp(t.emp),sal=t.kind==='salary',r=chain(e,sal?t.month:now());return`Sagar Garments\nHello ${e.name},\nYou received ${rs(t.amt)} as ${sal?'salary for '+mn(t.month):'an advance'} on ${dn(t.date)} (${t.mode}).${t.ref?`\nReference: ${t.ref}`:''}${t.note?`\nNote: ${t.note}`:''}\n${sal?`Salary pending: ${rs(Math.max(0,r.pend))}`:`Total advance balance: ${rs(r.out)}`}`};
+const waNum=p=>{const d=String(p).replace(/\D/g,'').replace(/^(0|91)(?=\d{10}$)/,'');return/^[6-9]\d{9}$/.test(d)?'91'+d:''};
+const waLink=(e,t)=>`https://wa.me/${waNum(e.phone)}?text=${encodeURIComponent(t)}`;
+const txRow=(t,act)=>[dn(t.date),`<b class="${t.void?'void':''}">${act?esc(emp(t.emp).name)+', ':''}${KIND[t.kind]}</b><br><span class="mut">${[t.kind==='salary'?'for '+mn(t.month):'',['salary','advance'].includes(t.kind)?t.mode:'',t.ref,t.note].filter(Boolean).map(esc).join(', ')}${t.void?' Cancelled: '+esc(t.void):''}</span>`,`<span class="${t.void?'void':''}">${rs(t.amt)}</span>`,...(act?[t.void?'':`<span class="lks">${btn('edittx','Edit','lk',t.id)}${btn('wa','WhatsApp','lk',t.id)}${btn('void','Cancel','lk',t.id)}</span>`]:[])];
+const calendar=(e,m)=>`<div class="cal">${['S','M','T','W','T','F','S'].map(x=>`<span>${x}</span>`).join('')}${'<div class="e"></div>'.repeat(dt(m).getDay())}${Array.from({length:dim(m)},(_,i)=>{const v=(S.att[e.id]||{})[m+'-'+p2(i+1)];return`<div ${v?`class="${v}" title="${ST[v]}"`:''}>${i+1}${v?`<i>${v}</i>`:''}</div>`}).join('')}</div><p class="mut">P Present, A Absent, H Half Day, OT Overtime, PL Paid Leave, UL Unpaid Leave, WO Week Off, HO Holiday</p>`;
+function runs(e){const o=[];for(const[d,v]of Object.entries(S.att[e.id]||{}).filter(x=>x[1]==='PL'||x[1]==='UL').sort((a,b)=>a[0]<b[0]?-1:1)){const l=o[o.length-1],note=S.note[e.id+d]||'';if(l&&l.v===v&&l.note===note&&addD(l.to,1)===d){l.to=d;l.n++}else o.push({e,v,from:d,to:d,n:1,note})}return o}
+const span=r=>r.from===r.to?dn(r.from):dn(r.from)+' to '+dn(r.to);
+const byDate=(a,b)=>a.date<b.date?1:a.date>b.date?-1:+b.id.slice(1)-+a.id.slice(1);
+
+/* ---------- Ask: finds the answer in the saved records, in the page itself. It reads only and sends nothing out. ---------- */
+const KN={'ಕ':'k','ಖ':'k','ಗ':'g','ಘ':'g','ಙ':'n','ಚ':'c','ಛ':'c','ಜ':'j','ಝ':'j','ಞ':'n','ಟ':'t','ಠ':'t','ಡ':'d','ಢ':'d','ಣ':'n','ತ':'t','ಥ':'t','ದ':'d','ಧ':'d','ನ':'n','ಪ':'p','ಫ':'p','ಬ':'b','ಭ':'b','ಮ':'m','ಯ':'y','ರ':'r','ಱ':'r','ಲ':'l','ವ':'v','ಶ':'s','ಷ':'s','ಸ':'s','ಹ':'h','ಳ':'l','ಂ':'n'};
+/* Only the consonants are compared, so ರವಿ, Ravi and Ravee are the same name. */
+const bones=w=>{w=w.toLowerCase().normalize('NFC');let o='';
+  if(/[\u0c80-\u0cff]/.test(w))for(const c of w)o+=KN[c]||(/[ಅ-ಔ]/.test(c)&&!o?'a':'');
+  else o=w.replace(/ph|f/g,'p').replace(/ch/g,'c').replace(/sh/g,'s').replace(/([kgtdbj])h/g,'$1').replace(/w/g,'v').replace(/z/g,'j').replace(/^[aeiou]/,'a').replace(/(?!^)[aeiou]/g,'').replace(/[^a-z]/g,'');
+  return o.replace(/m(?=[kgcjtdpb])/g,'n').replace(/(.)\1+/g,'$1')};
+const KMON=['ಜನವರಿ','ಫೆಬ್ರವರಿ|ಫೆಬ್ರುವರಿ','ಮಾರ್ಚ್','ಏಪ್ರಿಲ್|ಎಪ್ರಿಲ್','ಮೇ(?=\\s|$|ತಿಂ)','ಜೂನ್','ಜುಲೈ','ಆಗಸ್ಟ್','ಸೆಪ್ಟೆಂಬರ್|ಸೆಪ್ಟಂಬರ್','ಅಕ್ಟೋಬರ್','ನವೆಂಬರ್|ನವಂಬರ್','ಡಿಸೆಂಬರ್|ಡಿಸಂಬರ್'];
+const MRE=MON.map((m,i)=>new RegExp(`\\b(?:${m}|${m.slice(0,3)}|${i===8?'sept':m})\\b|${KMON[i]}`,'i'));
+const clean=q=>q.normalize('NFC').replace(/[\u200c\u200d]/g,'').replace(/[೦-೯]/g,c=>c.charCodeAt(0)-0xce6).toLowerCase().replace(/[?!]/g,' ').replace(/\s+/g,' ').trim();
+/* Returns {from,to} for a day or a range, or {m} for a whole month. */
+function when(q){
+  const t=today(),day=d=>({from:d,to:d}),has=x=>x.test(q);let m;
+  if(has(/ಮೊನ್ನೆ|day before yesterday/))return day(addD(t,-2));
+  if(has(/ನಿನ್ನೆ|\byesterday\b/))return day(addD(t,-1));
+  if(m=q.match(/(\d+)\s*(?:ದಿನದ? ?(?:ಹಿಂದೆ|ಮುಂಚೆ)|ದಿನಗಳ ಹಿಂದೆ|days? ago)/))return day(addD(t,-m[1]));
+  if(m=q.match(/(?:last|past|ಕಳೆದ|ಹಿಂದಿನ)\s*(\d+)\s*(?:days?|ದಿನ)/))return{from:addD(t,1-m[1]),to:t};
+  if(has(/(?:last|this|past) week|(?:ಕಳೆದ|ಹಿಂದಿನ|ಈ) ವಾರ/))return{from:addD(t,-6),to:t};
+  if(m=q.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/))return valid(m[1],m[2],m[3]);
+  if(m=q.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b/))return valid(m[3].length===2?'20'+m[3]:m[3],m[2],m[1]);
+  const mi=MRE.findIndex(x=>x.test(q)),yr=(q.match(/\b(20\d\d)\b/)||[])[1],rest=q.replace(/\b20\d\d\b/,' ');
+  const nums=(rest.match(/(?:^|[^\d₹,])(\d{1,2})(?!\d|,\d| ?(?:ರೂ|rs|hours?|ಗಂಟೆ))/g)||[]).map(x=>+x.replace(/\D/g,'')).filter(n=>n>0&&n<32);
+  const dayWord=has(/ತಾರೀ|ದಿನಾಂಕ|\bdate\b|\d ?(?:st|nd|rd|th)\b|\d ?(?:ನೇ|ನೆ|ರಂದು|ಕ್ಕೆ)/);
+  if(mi>=0){let y=yr||t.slice(0,4);if(!yr&&`${y}-${p2(mi+1)}`>now())y--;const ym=`${y}-${p2(mi+1)}`;
+    if(!nums.length)return{m:ym};
+    const a=valid(y,mi+1,nums[0]),b=nums[1]&&valid(y,mi+1,nums[1]);
+    return b&&!b.bad&&!a.bad&&b.from>a.from&&has(/ರಿಂದ|\bto\b|ವರೆಗೆ|\d ?- ?\d/)?{from:a.from,to:b.from}:a}
+  if(has(/(?:ಕಳೆದ|ಹಿಂದಿನ|ಹೋದ) ತಿಂಗಳ|(?:last|previous) month/))return{m:addM(now(),-1)};
+  if(has(/ಈ ತಿಂಗಳ|this month/))return{m:now()};
+  if(nums.length&&dayWord){const q0=now(),x=valid(q0.slice(0,4),q0.slice(5),nums[0]);if(!x.bad&&x.from<=t)return x;const q1=addM(q0,-1);return valid(q1.slice(0,4),q1.slice(5),nums[0])}
+  if(has(/ಇಂದು|ಇಂದಿನ|ಇವತ್ತ|ಈ ದಿನ|\btoday\b/))return day(t);
+  return null}
+function valid(y,m,d){const s=`${y}-${p2(+m)}-${p2(+d)}`;return iso(dt(s))===s?{from:s,to:s}:{bad:`${d}/${m}/${y} is not a real date.`}}
+function who(q){
+  const W=q.split(/[\s,]+/).filter(Boolean),all=[];
+  for(const e of S.emp){let best=0;for(const n of e.name.split(/\s+/)){const b=bones(n);if(!b)continue;
+    for(const w of W){const k=/[\u0c80-\u0cff]/.test(w),x=bones(w.replace(/['’]s$/,''));
+      /* A Kannada word can carry an ending such as ಗೆ or ನ, so it may be longer than the name. */
+      if(x===b&&(b.length>1||w===n.toLowerCase())||k&&b.length>1&&x.startsWith(b)&&x.length-b.length<=3)best=Math.max(best,b.length)}}
+    if(best)all.push([e,best])}
+  const top=Math.max(...all.map(x=>x[1]));return all.filter(x=>x[1]===top).map(x=>x[0])}
+const dd=n=>n+(n===1?' day':' days');
+const TOPIC=[['advance',/ಅಡ್ವಾನ್ಸ್|ಅಡ್ವಾನ್ಸ|ಮುಂಗಡ|advance/],['pending',/ಬಾಕಿ|ಉಳಿದ|ಕೊಡಬೇಕ|pending|\bdue\b|balance to pay|unpaid salary/],['paid',/ಪಾವತಿ|ಕೊಟ್ಟ|ಕೊಟ್ಟಿ|ನೀಡಿದ|payment|\bpaid\b/],['salary',/ಸಂಬಳ|ಸ್ಯಾಲರಿ|ಪಗಾರ|salary|payroll|payslip|\bnet\b/],['absent',/ಬಂದಿಲ್ಲ|ಬರಲಿಲ್ಲ|ಬಂದಿರಲಿಲ್ಲ|ಗೈರು|absent|did not come|not come/],['leave',/ರಜೆ|ರಜಾ|ಲೀವ್|leave|holiday/],['att',/ಹಾಜರಿ|ಅಟೆಂಡೆನ್ಸ್|ಬಂದ|ಬಂದಿದ್ದ|ಯಾರು|attendance|present|who|\bcame\b|worked/],['report',/ರಿಪೋರ್ಟ್|ವರದಿ|ಮಾಹಿತಿ|ಲೆಕ್ಕ|ವಿವರ|report|summary|detail/]];
+function answer(text){
+  const q=clean(text),E=who(q),w=when(q);let k=(TOPIC.find(x=>x[1].test(q))||[])[0];
+  if(k==='paid'&&/paid leave|unpaid leave/.test(q))k='leave';
+  const no=m=>({title:m,rows:[],ex:1});
+  if(w?.bad)return no(w.bad);
+  if(!k&&!E.length&&!w)return no('I could not find a name, date or subject in this question.');
+  const L=E.length?E:S.emp,names=E.length&&E.length<S.emp.length?E.map(e=>e.name).join(', '):'All employees';
+  const from=w?w.from||w.m+'-01':null,to=w?w.to||w.m+'-'+p2(dim(w.m)):null,one=from&&from===to,txt=w?(w.m?mn(w.m):one?dn(from):dn(from)+' to '+dn(to)):'';
+  if(from&&to<S.start+'-01')return no(`Records start from ${mn(S.start)}. There is nothing saved for ${txt}.`);
+  if(from&&from>today()&&k!=='leave')return no(`${txt} has not come yet.`);
+  const m=w?(w.m||to.slice(0,7)):null,inR=d=>!from||d>=from&&d<=to;
+  const txs=kind=>S.tx.filter(t=>!t.void&&t.kind===kind&&L.some(e=>e.id===t.emp)&&inR(t.date)).sort(byDate);
+  const txr=l=>l.map(t=>[`${dn(t.date)}, ${emp(t.emp).name}${t.note?' ('+t.note+')':''}`,rs(t.amt)]),sum=l=>l.reduce((z,t)=>z+t.amt,0);
+  if(k==='advance'){const l=txs('advance'),bal=L.map(e=>[`${e.name}, balance today`,rs(chain(e,now()).out)]);
+    return{title:`Advance, ${names}`,big:w?rs(sum(l)):rs(L.reduce((z,e)=>z+chain(e,now()).out,0)),sub:w?`Given ${one?'on':'in'} ${txt}`:'Advance balance today',rows:[...(w||E.length?txr(l):[]),...bal],go:['pay','Open Payments',(m||now())]}}
+  if(k==='paid'){const l=w?.m?S.tx.filter(t=>!t.void&&t.kind==='salary'&&t.month===w.m&&L.some(e=>e.id===t.emp)).sort(byDate):txs('salary');return{title:`Salary paid, ${names}`,big:rs(sum(l)),sub:w?(w.m?`For ${txt} salary`:txt):'All saved payments',rows:txr(l),go:['pay','Open Payments',l[0]?.date.slice(0,7)||m||now()],none:'No salary was paid in this time.'}}
+  if(k==='pending'||k==='salary'||(!k||k==='report')&&!one&&(!w||w.m)){const q0=m||firstMonth(),l=L.filter(e=>inMonth(e,q0)).map(e=>[e,chain(e,q0)]);
+    if(!l.length)return no(`No employee record for ${mn(q0)}.`);const sumk=x=>l.reduce((z,y)=>z+y[1][x],0),pen=k==='pending';
+    if(E.length===1&&!pen){const[e,r]=l[0];return{title:`${e.name}, ${mn(q0)}`,big:rs(r.net),sub:`Net payable, ${r.ap?'approved':'draft'}`,rows:[...lines(r).map(([a,b])=>[a,rs(b)]),['Already paid',rs(r.paid)],['Pending',rs(r.pend)],['Present',dd(r.c.P+r.c.OT)],['Half day',dd(r.c.H)],['Absent and unpaid leave',dd(r.c.A+r.c.UL)],['Paid leave',dd(r.c.PL)],['Advance balance today',rs(chain(e,now()).out)]],go:['sal','Open salary',q0,e.id]}}
+    return{title:`${pen?'Pending salary':'Salary report'}, ${names}, ${mn(q0)}`,big:rs(sumk(pen?'pend':'net')),sub:pen?'Still to pay':'Net payable',rows:[...l.map(([e,r])=>[`${e.name}${r.ap?'':' (draft)'}`,rs(pen?r.pend:r.net)]),...(pen?[]:[['Paid',rs(sumk('paid'))],['Pending',rs(sumk('pend'))]])],go:[pen?'sal':'rep',pen?'Open salary':'Open report PDFs',q0]}}
+  /* Attendance, absent and leave */
+  const a=from||(k==='leave'||E.length?(firstMonth()+'-01'):today()),b=to||(k==='leave'||E.length?firstMonth()+'-'+p2(dim(firstMonth())):today()),tt=w?txt:a===b?dn(a):mn(a.slice(0,7)),st=(e,d)=>(S.att[e.id]||{})[d];
+  const want=k==='absent'?['A','PL','UL']:k==='leave'?['PL','UL']:null,nm={absent:'Not at work',leave:'Leave'}[k]||'Attendance';
+  if(a===b){const l=L.filter(e=>works(e,a)).map(e=>[e,st(e,a)]),f=want?l.filter(x=>want.includes(x[1])):l,pres=l.filter(x=>['P','OT','H'].includes(x[1])).length,un=l.filter(x=>!x[1]).length;
+    return{title:`${nm}, ${names}, ${tt}`,big:want?String(f.length):E.length===1&&l.length?(ST[l[0][1]]||'Not marked'):`${pres} of ${l.length} present`,sub:un?`${un} not marked on this day`:dt(a).toLocaleDateString('en-IN',{weekday:'long'}),rows:f.map(([e,v])=>[e.name,(ST[v]||'Not marked')+(S.note[e.id+a]?', '+S.note[e.id+a]:'')]),go:['att','Open Attendance',a]}}
+  const D=[];for(let d=a;d<=b;d=addD(d,1))D.push(d);
+  if(want){const f=D.flatMap(d=>L.filter(e=>want.includes(st(e,d))).map(e=>[`${dn(d)}, ${e.name}`,ST[st(e,d)]+(S.note[e.id+d]?', '+S.note[e.id+d]:'')])),bal=k==='leave'?L.map(e=>[`${e.name}, paid leave balance`,dd(leave(e,b.slice(0,7)).bal)]):[];
+    return{title:`${nm}, ${names}, ${tt}`,big:dd(f.length),sub:'',rows:[...f,...bal],go:[k==='leave'?'leave':'att',k==='leave'?'Open Leave':'Open Attendance',k==='leave'?b.slice(0,7):a]}}
+  const cnt=e=>{const c={};D.forEach(d=>{const v=st(e,d)||(works(e,d)&&d<=today()?'none':0);if(v)c[v]=(c[v]||0)+1});return c},say=c=>Object.entries({...ST,none:'Not marked'}).filter(([v])=>c[v]).map(([v,t])=>`${c[v]} ${t}`).join(', ')||'No records';
+  const P=c=>(c.P||0)+(c.OT||0)+(c.H||0)/2;
+  return{title:`Attendance, ${names}, ${tt}`,big:E.length===1?dd(P(cnt(E[0])))+' worked':'',sub:'',rows:L.map(e=>[e.name,say(cnt(e))]),go:w?.m?['rep','Open report PDFs',m]:['att','Open Attendance',b>today()?today():b]}}
+const EX=['Who was absent yesterday?','Ravi advance','Last month salary report','Kiran attendance 10 to 20 December','Pending salary'];
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,micOff=false,tts=null;
+
+const MAXD=14;
+function todo(){
+  const L=missed(),past=L.filter(d=>d<today()),o=[];
+  const sh=d=>d===today()?'today':dn(d).slice(0,-5),row=(h,t,b)=>`<div><p><b>${h}</b><span>${t}</span></p>${b}</div>`;
+  if(past.length)o.push(row(`${L.length} day${L.length>1?'s':''} not marked`,`Attendance, ${sh(past[0])}${L.length>1?' to '+sh(L[L.length-1]):''}`,btn('go','Fill now','go','miss')));
+  else if(L.length)o.push(row('Today’s attendance','Not marked yet',`<div class="both">${btn('allin','All present','go')}${btn('marktoday','One by one')}</div>`));
+  const q=addM(now(),-1),n=q>=S.start?S.emp.filter(e=>inMonth(e,q)&&!S.appr[e.id+q]).length:0;
+  if(n)o.push(row(`${mn(q).split(' ')[0]} salary`,`${n} waiting for your approval`,btn('opensalm','Review','',q)));
+  return o.length?`<div class="todo need">${o.join('')}</div>`:''}
+
+const V={
+ask(){
+  const A=ui.ask||[];
+  return(SR&&!micOff?btn('mic',ic(PG.ask[1])+`<span>${rec?'Listening. Tap to stop':'Tap and speak'}</span>`,'mic '+(rec?'on':'go')):'')+
+  `<form id="askf" class="askrow"><input id="ask-q" type="search" maxlength="200" aria-label="Your question" placeholder="Name, date, salary, advance, leave" value="${esc(ui.q||'')}"><button class="go">Ask</button></form>
+  <p class="mut">${SR&&!micOff?'Speak or type in Kannada or English.':'Type in Kannada or English, or use the mic on your keyboard.'} You can ask about old dates too.</p>
+  <div class="ex">${EX.map(x=>btn('askex',esc(x),'',x)).join('')}</div>`+
+  A.map((t,i)=>{const a=answer(t);return`<div class="card"><p class="mut" style="margin-top:0">${esc(t)}</p><b style="font-size:18px">${esc(a.title)}</b>${a.big?`<div class="num" style="font-size:32px;font-weight:700;line-height:1.25;white-space:normal">${esc(a.big)}</div>`:''}${a.sub?`<p class="mut" style="margin-top:0">${esc(a.sub)}</p>`:''}${a.rows.map(([x,y])=>`<div class="ln"><span>${esc(x)}</span><b style="text-align:end">${esc(y)}</b></div>`).join('')||(a.none?`<p>${a.none}</p>`:'')}${a.ex?'<p>Try a name with a subject and a date, such as “Ravi leave December”.</p>':''}<div class="flex" style="margin-top:12px">${a.go?btn('askgo',a.go[1],'',a.go.slice(0,1).concat(a.go.slice(2)).join('|')):''}${tts&&!a.ex?btn('say','Read aloud','',i):''}</div></div>`}).join('')},
+miss(){
+  const all=missed(),D=all.slice(0,MAXD),L=S.emp.filter(e=>D.some(d=>works(e,d)));
+  if(!D.length)return'<div class="card"><b>No missed days</b><p>Attendance is marked for every day up to today.</p></div>'+btn('go','Back to Attendance','','att');
+  const c={};for(const d of D)for(const e of L)if(needs(e,d)){const v=missVal(e,d).v;c[v]=(c[v]||0)+1}
+  return`<p style="margin-top:0"><b>Everyone is filled as Present.</b> Tap a box only if it was different. Tap a date to change everyone that day.</p>${Object.values(c).length&&c.WO?'<p class="mut">Week Off is filled from the usual weekday. Change it if wrong.</p>':''}
+  <div class="card" style="padding:12px 10px"><div class="grid" style="grid-template-columns:78px repeat(${L.length},minmax(76px,1fr))"><span></span>${L.map(e=>`<b>${esc(e.name.split(' ')[0])}</b>`).join('')}${D.map(d=>btn('pickday',`${dt(d).getDate()} ${MON[dt(d).getMonth()].slice(0,3)}<small>${d===today()?'Today':dt(d).toLocaleDateString('en-IN',{weekday:'short'})}</small>`,'d',d,`aria-label="Change everyone on ${dn(d)}"`)+L.map(e=>{if(!needs(e,d)){const v=S.att[e.id]?.[d];return`<span class="had">${v?ST[v]:'–'}</span>`}const x=missVal(e,d);return btn('pickone',x.h?`Overtime<br>${x.h} h`:ST[x.v],'c '+x.v,e.id+'|'+d,`aria-label="${esc(e.name)}, ${dn(d)}, ${ST[x.v]}. Change"`)}).join('')).join('')}</div></div>${all.length>MAXD?`<p class="mut">${all.length-MAXD} more days come after you save these.</p>`:''}
+  <div class="save"><span class="mut">${Object.entries(c).map(([k,n])=>n+' '+ST[k]).join(', ')}</span>${btn('savemiss',`Save ${D.length} day${D.length>1?'s':''}`,'go')}</div>`},
+dash(){
+  const L=S.emp.filter(e=>inMonth(e,ui.m)).map(e=>[e,chain(e,ui.m)]),T=k=>L.reduce((z,x)=>z+x[1][k],0),d=ui.date,n={in:0,A:0,lv:0,none:0};
+  const day=S.emp.filter(e=>works(e,d));day.forEach(e=>{const v=(S.att[e.id]||{})[d];v?(['P','OT','H'].includes(v)?n.in++:v==='A'?n.A++:['PL','UL'].includes(v)?n.lv++:0):n.none++});
+  let early=0;for(let q=S.start;q<ui.m;q=addM(q,1))S.emp.filter(e=>inMonth(e,q)).forEach(e=>early+=chain(e,q).pend);
+  const net=T('net'),paid=T('paid'),open=L.filter(x=>!x[1].ap).length,c=(n,t,k)=>`<span class="${n?'':'z'}"><b class="${n?k:''}">${n}</b> ${t}</span>`;
+  if(!S.emp.length)return none();
+  return`<div class="dash"><section class="top">${mstep()}<small>Pending salary${open?`, ${open===L.length?'':open+' '}not approved yet`:''}</small><big class="num">${rs(T('pend'))}</big>
+  <div class="meter"><i style="width:${net>0?Math.max(0,Math.min(100,paid/net*100)):0}%"></i></div><small class="num">${rs(paid)} paid of ${rs(net)}</small>
+  <div class="owe"><div><small>Advances due</small><b class="num">${rs(T('out'))}</b></div>${early?`<div><small>Earlier months pending</small><b class="num">${rs(early)}</b></div>`:''}</div></section>
+  ${todo()}
+  <div class="quick">${[['go','Attendance','att','att','Mark Attendance'],['newpay','Payment','salary','pay','Add Payment'],['newpay','Advance','advance','adv','Add Advance'],['editemp','Employee','','add','Add Employee'],['go','Reports','rep','rep','View Reports']].map(([a,t,v,p,l])=>btn(a,`<span>${ic({adv:'M12 3v12M7 10l5 5 5-5M4 20h16',add:'M10 11a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-6 7-6 1.500 0 3 .3 4 1M18 14v7M14.500 17.500h7'}[p]||PG[p][1])}</span>${t}`,'',v,`aria-label="${l}"`)).join('')}</div>
+  ${btn('go',ic(PG.ask[1])+'Ask about any employee or date','askbar','ask')}
+  <section class="team"><div class="flex sp"><h2>${S.emp.filter(e=>!inactive(e)).length} employees</h2><input id="d-date" type="date" aria-label="Attendance date" value="${d}" min="${S.start}-01" max="${today()}"></div>
+  <div class="cnt">${c(n.in,'present','ok')}${c(n.A,'absent','bad')}${c(n.lv,'on leave','blue')}${c(n.none,'not marked','amb')}</div>
+  <div class="flex sp mut" style="font-size:14px;padding-bottom:6px"><span>Attendance</span><span>Pending salary</span></div>
+  ${L.map(([e,r])=>{const v=(S.att[e.id]||{})[d];return`<button type="button" class="who ${v||''}" data-do="opensal" data-v="${e.id}"><i>${esc(e.name.split(/\s+/).map(x=>x[0]).slice(0,2).join(''))}</i><b>${esc(e.name)}</b><b class="num">${rs(r.pend)}</b><small>${v?`<span class="k">${ST[v]}</span>`:'Not marked'}, ${r.worked} days in ${MON[dt(ui.m).getMonth()].slice(0,3)}</small><small class="num">${r.net>0&&r.pend<=0?'Fully paid':`of ${rs(r.net)}`}</small></button>`}).join('')}</section></div>`},
+emp(){
+  if(ui.emp)return V.one();
+  return`<div class="flex sp" style="margin-bottom:14px"><span class="mut">${S.emp.filter(e=>!inactive(e)).length} active, ${S.emp.filter(inactive).length} inactive</span>${btn('editemp','Add Employee','go')}</div>`+S.emp.map(e=>{const h=rate(e,now());return`<div class="card"><div class="flex sp"><b style="font-size:18px">${esc(e.name)}</b><span class="${inactive(e)?'bad':'ok'}">${inactive(e)?'Inactive':'Active'}</span></div><p class="mut">${esc(e.code)}, ${esc(e.role)}, ${esc(e.phone)}</p><div class="flex sp"><b class="num">${rs(h.pay)} per ${h.type==='m'?'month':'day'}</b>${btn('openemp','View profile','',e.id)}</div></div>`}).join('')},
+one(){
+  const e=emp(ui.emp),h=rate(e,now());
+  return btn('back','‹ All employees')+`<div style="height:12px"></div><div class="card"><div class="flex sp"><b style="font-size:24px">${esc(e.name)}</b><span class="${inactive(e)?'bad':'ok'}">${inactive(e)?'Inactive':'Active'}</span></div>${[['Employee ID',e.code],['Phone',e.phone],['Job role',e.role],['Joining date',dn(e.join)],['Salary',rs(h.pay)+' per '+(h.type==='m'?'month':'day')],['Notes',e.notes||'None']].map(([k,v])=>`<div class="ln"><span class="mut">${k}</span><span>${esc(v)}</span></div>`).join('')}<div class="two">${btn('editemp','Edit','go',e.id)}${btn('active',inactive(e)?'Reactivate':'Deactivate','',e.id)}</div></div>
+  <h2>Pay rules</h2>${ruleCard(e)}<h2>Salary history</h2><div class="card">${e.hist.map(x=>`<div class="ln"><span>From ${mn(x.from)}</span><span class="num">${rs(x.pay)} per ${x.type==='m'?'month':'day'}</span></div>`).join('')}</div><h2>Attendance</h2>${mstep()}<div class="card">${calendar(e,ui.m)}</div>`},
+att(){
+  const d=ui.date,L=S.emp.filter(e=>works(e,d)),past=missed().filter(x=>x<today()).length,dr=ui.draft||{},get=e=>dr[e.id]?.v??(S.att[e.id]||{})[d],n=Object.keys(dr).length;
+  return(past?`<div class="card todo"><div><b>${past} day${past>1?'s':''} missed</b><div class="flex" style="margin-top:8px">${btn('go','Fill missed days','go','miss')}</div></div></div>`:'')+`<div class="step">${btn('day','‹','','-1',`aria-label="Previous day" ${d<=S.start+'-01'?'disabled':''}`)}<input id="a-date" type="date" aria-label="Date" style="width:170px" value="${d}" min="${S.start}-01" max="${today()}">${btn('day','›','','1',`aria-label="Next day" ${d>=today()?'disabled':''}`)}<span class="mut">${d===today()?'Today':dt(d).toLocaleDateString('en-IN',{weekday:'long'})}</span></div>`+
+  (L.map(e=>{const v=get(e),lock=S.appr[e.id+d.slice(0,7)];return`<div class="card"><div class="flex sp"><b style="font-size:18px">${esc(e.name)}</b>${lock?'<span class="mut">Payroll approved, locked</span>':v?`<span class="k ${v}">${ST[v]}</span>`:'<span class="mut">Not marked</span>'}</div><div class="sts">${['P','A','H'].map(k=>`<button class="${k}" data-do="mark" data-e="${e.id}" data-v="${k}" aria-pressed="${v===k}" ${lock?'disabled':''}>${ST[k]}</button>`).join('')}<button class="${v||''}" data-do="pickatt" data-v="${e.id}" aria-pressed="${!!v&&!'PAH'.includes(v)}" ${lock?'disabled':''}>${v&&!'PAH'.includes(v)?ST[v]:'More'}</button></div>${v==='OT'?`<label for="ot-${e.id}">Overtime hours</label><input id="ot-${e.id}" data-ot="${e.id}" type="number" min="0.5" max="12" step="0.5" inputmode="decimal" style="max-width:140px" value="${dr[e.id]?.h??S.ot[e.id+d]??2}" ${lock?'disabled':''}>`:''}</div>`}).join('')||'<p>No employees were working on this date.</p>')+
+  `<div class="save"><span class="${n?'amb':'mut'}">${n?n+' not saved':'All saved'}</span>${n?btn('saveall','Save All','go'):btn('present','Mark the rest Present','','',L.every(e=>get(e)||S.appr[e.id+d.slice(0,7)])?'disabled':'')}</div>`},
+leave(){
+  const L=S.emp.filter(e=>inMonth(e,ui.m)),R=S.emp.flatMap(runs).sort((a,b)=>a.from<b.from?1:-1);
+  return`<div class="flex sp">${mstep()}${btn('newleave','Add Leave','go')}</div><h2 style="margin-top:8px">Paid leave balance</h2><div class="card">${tb('stack',[['Name',0,'w'],['Credited',1],['Used',1],['Balance',1]],L.map(e=>{const l=leave(e,ui.m);return[`<span class="flex sp"><b>${esc(e.name)}</b>${btn('editbal','Edit balance','lk',e.id)}</span>`,l.cred,l.used,`<b class="${l.bal<0?'bad':''}">${l.bal}</b>`]}))}<p class="mut">Each employee has their own number of paid days. Change it in Settings. ${S.rules.carry==='yes'?`Unused days carry forward, counted from ${mn(S.start)}.`:'Unused days do not carry forward.'}</p></div>
+  <h2>Leave history</h2><div class="card">${R.length?tb('stack',[['Name',0,'w'],['Dates'],['Days'],['Action',0,'x']],R.map(r=>[`<b>${esc(r.e.name)}</b>, <span class="k ${r.v}">${ST[r.v]}</span>${r.note?', '+esc(r.note):''}`,span(r),r.n,`<span class="lks">${btn('editleave','Edit','lk',[r.e.id,r.from,r.to].join())}${btn('delleave','Remove','lk',[r.e.id,r.from,r.to].join())}</span>`])):'<p>No leave recorded yet.</p>'}</div>`},
+sal(){
+  if(ui.emp){const e=emp(ui.emp),r=chain(e,ui.m),adj=S.tx.filter(t=>t.emp===e.id&&t.month===ui.m&&['bonus','commission','deduction'].includes(t.kind)).sort(byDate);
+    return btn('back','‹ All salaries')+`<div style="height:12px"></div>`+mstep()+(inMonth(e,ui.m)?`<div class="pair"><div class="card"><div class="flex sp"><b style="font-size:22px">${esc(e.name)}</b>${status(r)}</div><p class="mut">${r.type==='m'?'Monthly salary':'Daily pay'}, ${per(r)}</p>${breakdown(r)}${r.left?`<p class="mut">Advance moving to next month: ${rs(r.left)}</p>`:''}</div>
+    <div><div class="card"><div class="day"><div><b>${r.c.P+r.c.OT}</b><span>Present</span></div><div><b>${r.c.H}</b><span>Half days</span></div><div><b>${r.c.PL}</b><span>Paid leave</span></div><div><b>${r.c.A+r.c.UL}</b><span>Unpaid</span></div></div>${!r.ap&&r.c.none?`<p class="amb">${r.c.none} day${r.c.none>1?'s':''} not marked. ${r.type==='m'?'They are not cut from salary.':'They are not paid.'}</p>${btn('go','Fill missed days','','miss')}`:''}</div>
+    <div class="acts" style="grid-template-columns:1fr 1fr">${r.ap?(r.pend>0?btn('newpay','Add Payment','go','salary'):'')+btn('reopen','Reopen salary'):btn('approve','Review and approve','go')+btn('newpay','Add bonus or deduction','','commission')+(r.old+r.adv?btn('advcut','Change advance cut'):'')}${btn('slip','Payslip PDF')}</div>${r.ap?`<p class="mut">Approved on ${dn(r.ap)}. Figures are locked.</p>`:''}</div></div>
+    ${adj.length?`<h2>Additions and deductions</h2><div class="card">${tb('stack',[['Date'],['Details',0,'w'],['Amount',1]],adj.map(t=>{const x=txRow(t);if(!t.void&&!r.ap)x[1]+=`<span class="lks">${btn('edittx','Edit','lk',t.id)}${btn('void','Cancel','lk',t.id)}</span>`;return x}))}</div>`:''}`:'<p>This employee was not working in this month.</p>')}
+  const L=S.emp.filter(e=>inMonth(e,ui.m)).map(e=>[e,chain(e,ui.m)]),T=k=>L.reduce((z,x)=>z+x[1][k],0);
+  return mstep()+`<div class="hero"><small>Net payable, all employees</small><big class="num">${rs(T('net'))}</big><div class="in"><div><small>Paid</small><b class="num">${rs(T('paid'))}</b></div><div><small>Pending</small><b class="num">${rs(T('pend'))}</b></div><div><small>Approved</small><b>${L.filter(x=>x[1].ap).length} of ${L.length}</b></div></div></div>`+
+  L.map(([e,r])=>`<div class="card"><div class="flex sp"><b style="font-size:18px">${esc(e.name)}</b>${status(r)}</div><p class="mut">${per(r)}${r.type==='d'?`, ${(r.days??r.worked+r.c.PL)} paid days`:''}</p><div class="flex sp"><span><b class="num" style="font-size:22px">${rs(r.net)}</b> <span class="mut">pending ${rs(r.pend)}</span></span>${btn('opensal','View salary','',e.id)}</div></div>`).join('')},
+pay(){
+  const L=S.tx.filter(t=>['salary','advance'].includes(t.kind)&&t.date.startsWith(ui.m)).sort(byDate),A=S.emp.map(e=>[e,chain(e,now())]);
+  return`<div class="flex sp">${mstep()}<div class="flex">${btn('newpay','Add Payment','go','salary')}${btn('newpay','Add Advance','go','advance')}</div></div>
+  <h2>Entries in ${mn(ui.m)}</h2><div class="card">${L.length?tb('stack',[['Date'],['Details',0,'w'],['Amount',1],['Actions',0,'x']],L.map(t=>txRow(t,1))):'<p>No payments or advances in this month.</p>'}</div>
+  <h2>Advance balance today</h2><div class="card">${tb('stack',[['Name',0,'w'],['Given',1],['Recovered',1],['Balance',1]],A.map(([e,r])=>{const g=S.tx.reduce((z,t)=>z+(!t.void&&t.emp===e.id&&t.kind==='advance'?t.amt:0),0);return[`<b>${esc(e.name)}</b>`,rs(g),rs(g-r.out),`<b>${rs(r.out)}</b>`]}))}<p class="mut">An advance counts as recovered when that month’s salary is approved.</p></div>`},
+rep(){
+  const L=S.emp.filter(e=>inMonth(e,ui.m));
+  return mstep()+`<div class="card flex sp"><div><b>Payroll register</b><p class="mut">Salary, additions, deductions, paid and pending</p></div>${btn('pdf','Open PDF','go','payroll')}</div><div class="card flex sp"><div><b>Attendance report</b><p class="mut">Monthly totals for every employee</p></div>${btn('pdf','Open PDF','go','att')}</div><h2>Payslips</h2>`+L.map(e=>`<div class="card flex sp"><div><b>${esc(e.name)}</b><p class="mut">${chain(e,ui.m).ap?'Approved':'Draft, not approved yet'}</p></div>${btn('pdf','Payslip PDF','','slip:'+e.id)}</div>`).join('')},
+portal(){
+  const e=emp(ui.who)||S.emp[0],r=chain(e,ui.m),l=leave(e,ui.m),lv=runs(e).reverse(),tx=S.tx.filter(t=>t.emp===e.id&&!t.void&&['salary','advance'].includes(t.kind)).sort(byDate);
+  return`<div class="card"><label for="p-who" style="margin-top:0">Owner preview: see what this employee sees</label><select id="p-who">${S.emp.map(x=>`<option value="${x.id}" ${x===e?'selected':''}>${esc(x.name)}</option>`).join('')}</select><p class="mut">View only. Only you can open this page.</p></div>${mstep()}
+  ${inMonth(e,ui.m)?`<div class="pair"><div class="card"><b style="font-size:22px">${esc(e.name)}</b><p class="mut">${esc(e.code)}, ${esc(e.role)}, joined ${dn(e.join)}</p>${r.ap?breakdown(r)+btn('pdf','Payslip PDF','','slip:'+e.id):'<p>Salary for this month appears here after the owner approves it.</p>'}<div class="ln"><span>Paid leave balance</span><b>${l.bal} days</b></div><div class="ln"><span>Advance balance</span><b class="num">${rs(r.out)}</b></div></div><div class="card">${calendar(e,ui.m)}</div></div>`:'<p>No records for this month.</p>'}
+  <h2>Payment history</h2><div class="card">${tx.length?tb('stack',[['Date'],['Details',0,'w'],['Amount',1]],tx.map(t=>txRow(t))):'<p>No payments yet.</p>'}</div><h2>Leave history</h2><div class="card">${lv.map(x=>`<div class="ln"><span>${span(x)}</span><span class="k ${x.v}">${ST[x.v]}, ${x.n}</span></div>`).join('')||'<p>No leave recorded.</p>'}</div>`},
+set(){
+  const r=S.rules,o=(id,l,a)=>`<label for="r-${id}">${l}</label><select id="r-${id}">${a.map(([v,t])=>`<option value="${v}" ${r[id]===v?'selected':''}>${t}</option>`).join('')}</select>`,n=(id,l,s=1)=>`<label for="r-${id}">${l}</label><input id="r-${id}" type="number" min="0" step="${s}" inputmode="decimal" value="${r[id]}">`;
+  return`<h2 style="margin-top:0">Rules for each employee</h2>${S.emp.filter(e=>!inactive(e)).map(ruleCard).join('')}
+  <h2>Rules for the whole shop</h2><div class="card">${o('carry','Carry unused paid leave forward?',[['yes','Yes'],['no','No']])}${o('div','One day’s salary for monthly staff',[['30','Monthly salary ÷ 30'],['real','Monthly salary ÷ days in that month']])}${n('ot','Overtime pay per hour (₹)')}${o('wa','Show WhatsApp message after a payment or advance',[['yes','On'],['no','Off']])}<p class="mut">Approved months do not change.</p></div>
+  <h2>Activity log</h2><div class="card">${S.log.slice(0,60).map(l=>`<div class="ln"><span>${esc(l.x)}</span><span class="mut">Owner, ${new Date(l.t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span></div>`).join('')}</div>
+  <h2>Backup</h2><div class="card"><p style="margin-top:0">Every save is also kept as a copy in your shop’s database. Once a month, save one file in your phone or Google Drive too.</p><div class="flex">${btn('backup','Save backup file','go')}${btn('copies','Bring back an older copy')}${btn('pickfile','Open a backup file')}</div><input type="file" id="b-file" accept=".json,application/json" hidden></div>
+  <div class="flex" style="margin-top:20px">${btn('install','Install on this phone')}<a href="admin.html" class="lk" style="padding:10px 0">Open Admin</a>${btn('logout','Log out')}</div>`},
+more(){return ['ask','emp','leave','rep','portal','set'].map(k=>btn('go',ic(PG[k][1])+' '+PG[k][0],'flex',k,'style="width:100%;margin-bottom:10px;min-height:56px;font-weight:600"')).join('')}};
+
+function draw(keep){
+  const y=view.scrollTop;if(ui.emp&&!emp(ui.emp))ui.emp=null;
+  $('ttl').textContent=ui.p==='more'?'More':ui.p==='miss'?'Missed days':PG[ui.p][0];
+  $('side').innerHTML='<strong>SAGAR SMART 3</strong>'+Object.entries(PG).map(([k,[t,p]])=>btn('go',ic(p)+t,'',k,(ui.p==='miss'?'att':ui.p)===k?'aria-current="page"':'')).join('');
+  $('bar').innerHTML=[['dash','Home'],['att','Attendance'],['sal','Salary'],['pay','Payments'],['more','More']].map(([k,t])=>btn('go',ic(k==='more'?'M5 12h.01M12 12h.01M19 12h.01':PG[k][1])+t,'',k,(ui.p==='miss'?'att':ui.p)===k||k==='more'&&['ask','emp','leave','rep','portal','set'].includes(ui.p)?'aria-current="page"':'')).join('');
+  view.innerHTML=!S.emp.length&&!['dash','more','set'].includes(ui.p)?none():V[ui.p]();view.scrollTop=keep?y:0;mark()}
+const none=()=>`<div class="card"><b style="font-size:20px">Add your staff first</b><p>Enter each person’s name, real joining date and salary. Attendance and salary open after that.</p>${btn('editemp','Add Employee','go')}</div>`;
+/* The phone's Back button moves between pages. */
+let at='',popping=false;
+function mark(){const k=ui.p+'|'+(ui.emp||'');if(k===at)return;if(!popping)history[at?'pushState':'replaceState']({p:ui.p,emp:ui.emp},'');at=k}
+addEventListener('popstate',e=>{if(!S||!e.state)return;const go=()=>{if(dlg.open)close();popping=true;ui.p=e.state.p;ui.emp=e.state.emp;draw();popping=false};
+  if(ui.draft){at='';mark();guard(go)}else go()});
+let tm;
+/* “Saved” is shown only after the database confirms it. */
+const toast=t=>{if((sending||dirty)&&t!==bad)said=t;else show(t)};
+const show=(t,ms=3500)=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(tm);tm=setTimeout(()=>e.hidden=true,ms)};
+
+/* ---------- Forms ---------- */
+const inp=(id,l,v,x='')=>`<label for="${id}">${l}</label><input id="${id}" value="${esc(v)}" ${x}>`;
+const sel=(id,l,v,a)=>`<label for="${id}">${l}</label><select id="${id}">${a.map(([k,t])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+const form=(k,t,b,ok='Save')=>`<form data-f="${k}"><h2>${t}</h2>${b}<div id="err" role="alert"></div><div class="two">${btn('close','Close')}<button class="go">${ok}</button></div></form>`;
+const names=()=>S.emp.map(e=>[e.id,e.name]);
+const payMonths=id=>{const o=[],x=S.tx.find(t=>t.id===sheet?.a.id&&t.emp===id);for(let q=S.start;q<=now();q=addM(q,1)){const r=chain(emp(id),q);if(x?.month===q)r.pend+=x.amt;if(r.ap&&r.pend>0)o.push([q,`${mn(q)}, pending ${rs(r.pend)}`])}return o};
+const F={
+emp({id}={}){const e=emp(id)||{code:'SG-'+String(S.emp.length+1).padStart(3,'0'),name:'',phone:'',role:'',join:today(),notes:''},h=id?rate(e,now()):{pay:'',type:'m'};
+  return form('emp',id?'Edit employee':'Add employee',inp('f-name','Full name',e.name,'required maxlength="40"')+inp('f-code','Employee ID',e.code,'required maxlength="12"')+inp('f-phone','Phone number',e.phone,'type="tel" maxlength="16"')+inp('f-role','Job role',e.role,'maxlength="30"')+inp('f-join','Joining date (the real one, even if it is years ago)',id?e.join:'',`type="date" required max="${today()}"`)+sel('f-type','Salary type',h.type,[['m','Monthly salary'],['d','Daily pay']])+inp('f-pay',`Salary for one <span id="f-unit">${h.type==='m'?'month':'day'}</span> (₹)`,h.pay,'type="number" min="1" step="1" inputmode="numeric" required')+(id?`<p class="mut">A new salary starts from ${mn(now())}. Older months keep the old salary.</p>`:'')+inp('f-notes','Notes',e.notes,'maxlength="100"'))},
+rules({id}){const e=emp(id),q=openMonth(e),u=rule(e,q),d=rate(e,q).type==='d',num=(i,l,v,st=1)=>inp(i,l,v,`type="number" min="0" step="${st}" inputmode="decimal" required`);
+  return form('rules',`Rules for ${esc(e.name)}`,num('u-paid','Paid leave days each month',u.paid,.5)+(d?sel('u-off','Pay for week off and holiday?',u.off,[['no','No'],['yes','Yes']]):sel('u-cut','Cut for one extra leave or absent day',u.cut,[['day','One day’s salary'],['fix','A fixed amount'],['none','No cut']])+`<div id="u-fixb" ${u.cut==='fix'?'':'hidden'}>${num('u-fix','Cut for one day (₹)',u.fix)}</div>`)+sel('u-half','Cut for a half day',u.half,[['half','Half a day'],['none','No cut']])+sel('u-adv','Take back advance from salary',u.adv,[['all','Full amount in the same month'],['part','Up to a fixed amount each month'],['ask','Only when I enter it']])+`<div id="u-maxb" ${u.adv==='part'?'':'hidden'}>${num('u-max','Most to cut each month (₹)',u.max)}</div><label class="flex"><input type="checkbox" id="u-all" style="width:24px;min-height:24px"> Use these rules for all employees</label><p class="mut">Starts from ${mn(q)}. Approved months do not change.</p>`)},
+balance({id,m}){const e=emp(id),l=leave(e,m);return form('balance',`Paid leave balance, ${esc(e.name)}`,inp('b-bal',`Balance in ${mn(m)} (days)`,l.bal,'type="number" min="0" max="365" step="0.5" inputmode="decimal" required')+`<p class="mut">${l.cred} credited, ${l.used} used. Enter the correct number of days left.</p>`)},
+advcut({id,m}){const r=chain(emp(id),m);return form('advcut',`Advance cut, ${mn(m)}`,`<div class="ln"><span>Advance to take back</span><b class="num">${rs(r.old+r.adv)}</b></div>`+inp('c-amt','Cut from this salary (₹)',r.rec,`type="number" min="0" max="${Math.min(r.old+r.adv,r.gross)}" step="1" inputmode="numeric" required`)+'<p class="mut">The rest moves to the next month. Enter 0 to cut nothing.</p>')},
+wa({id}){const t=S.tx.find(x=>x.id===id),e=emp(t.emp),m=waText(t);return`<h2>Tell ${esc(e.name)} on WhatsApp</h2><label for="w-text">Message (you can change it)</label><textarea id="w-text">${esc(m)}</textarea><p class="mut">${waNum(e.phone)?`Opens the chat with ${esc(e.phone)}. Press Send in WhatsApp.`:'No working phone number is saved for this employee, so WhatsApp will ask you to choose a contact.'}</p><div class="two">${btn('close','Not now')}<a class="go" id="w-go" target="_blank" rel="noopener" href="${esc(waLink(e,m))}">Open WhatsApp</a></div>`},
+pay({kind,emp:id,id:tid}){const old=S.tx.find(t=>t.id===tid);if(old){kind=old.kind;id=old.emp}const adj=!['salary','advance'].includes(kind);id=id||S.emp[0].id;
+  return form('pay',old?`Edit ${KIND[kind].toLowerCase()}`:adj?'Add bonus or deduction':kind==='salary'?'Add salary payment':'Add advance',sel('f-emp','Employee',id,names())+(adj?sel('f-kind','Type',kind,[['commission','Commission'],['bonus','Bonus'],['deduction','Deduction']]):'')+(kind==='salary'?'<div id="f-mbox"></div>':'')+inp('f-amt',kind==='salary'&&!old?'Amount (₹), full pending is filled in':'Amount (₹)',old?.amt??'','type="number" min="1" step="1" inputmode="numeric" required')+inp('f-date','Date',old?.date||today(),`type="date" required min="${S.start}-01" max="${today()}"`)+(adj?'':sel('f-mode','Payment mode',old?.mode||'Cash',['Cash','UPI','Bank transfer'].map(x=>[x,x]))+inp('f-ref','Reference number (optional)',old?.ref||'','maxlength="40"'))+inp('f-note','Note (optional)',old?.note||'','maxlength="100" placeholder="Example: for school fees"')+'<div id="dup"></div>')},
+leave({emp:id,old}){const[oe,of,ot]=(old||'').split(',');return form('leave',old?'Edit leave':'Add leave',sel('f-emp','Employee',oe||id||S.emp[0].id,names())+sel('f-type','Leave type',old?S.att[oe][of]:'PL',[['PL','Paid Leave'],['UL','Unpaid Leave']])+inp('f-from','From',of||today(),`type="date" required min="${S.start}-01" max="${addD(today(),90)}"`)+inp('f-to','To',ot||today(),`type="date" required min="${S.start}-01" max="${addD(today(),90)}"`)+inp('f-note','Note (optional)',old?S.note[oe+of]||'':'','maxlength="60"')+`<p class="mut">${old?'Days you take out of the leave need attendance again.':'Saved leave also shows in Attendance.'}</p>`)},
+approve({emp:id,m}){const r=chain(emp(id),m);return form('approve',`Approve ${esc(emp(id).name)}, ${mn(m)}`,breakdown(r)+(m===now()?`<p class="amb">${mn(m)} is not over yet. After approval, attendance for this month is locked.</p>`:'')+(r.c.none?`<p class="amb">${r.c.none} day${r.c.none>1?'s are':' is'} still not marked.</p>`:''),'Approve salary')},
+reason({what}){return form('reason',what==='reopen'?'Reopen approved salary':'Cancel this entry',`<p class="mut">${what==='reopen'?'You can correct the salary and approve it again. Payments already made stay.':'It stays in the history, marked as cancelled.'}</p>`+inp('f-why','Reason','','required maxlength="60"'),what==='reopen'?'Reopen':'Cancel entry')},
+pick({how,id,d}){const e=how==='day'?null:emp(id);return`<h2>${e?esc(e.name):'Everyone'}, ${dn(d)}</h2><div class="pick">${Object.entries(ST).filter(x=>x[0]!=='OT').map(([k,t])=>btn('picked',t,k,k)).join('')}</div><p style="margin-top:16px"><b>Overtime</b></p><div class="pick h" style="margin-top:8px">${[1,2,3,4].map(h=>btn('picked',h+' h','OT','OT:'+h)).join('')}</div><div class="two" style="grid-template-columns:1fr">${btn('close','Close')}</div>`},
+unsaved(){return`<h2>Attendance is not saved</h2><p>Save the changes for ${dn(ui.date)}?</p><div id="err" role="alert"></div><div class="two">${btn('discard','Do not save')}${btn('savego','Save All','go')}</div>`},
+copies({list}){return`<h2>Bring back an older copy</h2><p>The copy replaces everything entered after that time. Today’s records stay in the list, so you can come back.</p>${list.map(c=>btn('bring',new Date(c.t).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}),'',c.rev,'style="width:100%;margin-top:8px;min-height:50px"')).join('')||'<p>No copies yet.</p>'}<div class="two" style="grid-template-columns:1fr">${btn('close','Close')}</div>`},
+sure({doc,name}){return`<h2>Use this copy?</h2><p><b>${esc(name)}</b></p><p>${doc.emp.length} employees, ${doc.tx.length} money entries. It replaces what is open now.</p><div class="two">${btn('close','Close')}${btn('useit','Use this copy','go')}</div>`},
+pdf({k}){return`<h2>${k==='payroll'?'Payroll register':k==='att'?'Attendance report':'Payslip'}</h2><canvas id="cv" role="img" aria-label="PDF page preview"></canvas><p class="mut" id="pm"></p><div class="two">${btn('close','Close')}${btn('savepdf','Save PDF','go')}</div>`}};
+function open(k,a={}){sheet={k,a};dlg.innerHTML=F[k](a);if(!dlg.open)dlg.showModal();if(k==='pdf')paint(a.k);if(k==='pay')mbox()}
+function fillAmt(){const m=$('f-month')?.value;$('f-amt').value=m?chain(emp($('f-emp').value),m).pend:''}
+function mbox(){const b=$('f-mbox');if(!b)return;const o=payMonths($('f-emp').value);b.innerHTML=o.length?sel('f-month','Salary month',[S.tx.find(t=>t.id===sheet.a.id)?.month,ui.m,o[0][0]].find(q=>o.some(x=>x[0]===q)),o):'<p class="amb">No approved salary is pending for this employee. Approve the salary first, or use Add Advance.</p>';if(!sheet.a.id)fillAmt()}
+const close=()=>{sheet=null;dlg.close()};
+/* Leaving Attendance with unsaved marks asks first. */
+let next=null;const guard=f=>{if(ui.draft){next=f;open('unsaved')}else f()};
+function setAtt(e,d,x){
+  const a=S.att[e.id]??={},k=e.id+d,old=a[d],oh=S.ot[k];
+  if(S.appr[e.id+d.slice(0,7)])return`${e.name}: this month is approved and locked.`;
+  if(x.v==='OT'&&!(x.h>0&&x.h<=12))return`${e.name}: enter overtime hours from 0.5 to 12.`;
+  a[d]=x.v;delete S.ot[k];if(x.v==='OT')S.ot[k]=x.h;if(x.v!==old)delete S.note[k];
+  if(x.v==='PL'&&old!=='PL'&&leaveShort(e))return`${e.name} has no paid leave left for ${dn(d)}. Choose Unpaid Leave, or edit the balance in Leave.`;
+  if(old!==x.v||oh!==S.ot[k])log(`Attendance ${dn(d)}, ${e.name}: ${old?ST[old]+' to ':''}${ST[x.v]}${x.v==='OT'?' '+x.h+' hours':''}`)}
+const saveAll=l=>attempt(()=>{for(const[e,d,x]of l){const er=setAtt(e,d,x);if(er)return er}});
+const saveAtt=()=>saveAll(Object.entries(ui.draft).map(([id,x])=>[emp(id),ui.date,x]));
+
+let after=null;
+const SUB={
+emp(v,a){const pay=+v('f-pay'),type=v('f-type'),n={name:v('f-name'),code:v('f-code'),phone:v('f-phone'),role:v('f-role'),join:v('f-join'),notes:v('f-notes')};
+  return attempt(()=>{if(!n.name)return'Enter the full name.';if(S.emp.some(e=>e.id!==a.id&&e.code.toLowerCase()===n.code.toLowerCase()))return'This Employee ID is already used.';
+    if(a.id){const e=emp(a.id),h=rate(e,now());if(n.join!==e.join&&laterApproved(e.id,S.start))return'Joining date cannot change after a salary is approved.';Object.assign(e,n);
+      if(h.pay!==pay||h.type!==type){if(S.appr[e.id+now()])return`${mn(now())} salary is approved. Reopen it before changing the salary.`;e.hist=e.hist.filter(x=>x.from!==now()).concat({from:now(),pay,type});log(`${n.name}: salary ${rs(h.pay)} to ${rs(pay)} per ${type==='m'?'month':'day'}`)}else log(`${n.name}: profile edited`)}
+    else{const id='e'+S.n+++'_';S.emp.push({id,...n,hist:[{from:S.start,pay,type}],off:[],rules:[{from:S.start,...RULE}]});S.att[id]={};log(`${n.name}: employee added`);after=()=>open('rules',{id})}})},
+pay(v,a){const old=S.tx.find(t=>t.id===a.id),id=v('f-emp'),kind=$('f-kind')?v('f-kind'):old?.kind||a.kind,date=v('f-date'),amt=+v('f-amt'),e=emp(id),month=kind==='salary'?($('f-month')?v('f-month'):''):date.slice(0,7);
+  return attempt(()=>{
+    if(old){if(old.kind!=='salary'&&laterApproved(old.emp,old.month))return'This amount is already in an approved salary. Reopen that salary first.';S.tx=S.tx.filter(t=>t!==old)}
+    if(kind==='salary'){if(!month)return'Approve the salary first.';const r=chain(e,month);if(amt>r.pend)return`Only ${rs(r.pend)} is pending for ${mn(month)}.`}
+    else if(!inMonth(e,month))return'This employee was not working in that month.';
+    else if(kind!=='advance'&&S.appr[id+month])return`${mn(month)} salary is approved. Reopen it first.`;
+    if(S.tx.some(t=>!t.void&&t.emp===id&&t.kind===kind&&t.date===date&&t.amt===amt)&&!$('f-dup')?.checked){if(!$('f-dup'))$('dup').innerHTML='<label class="flex"><input type="checkbox" id="f-dup" style="width:24px;min-height:24px"> This is a second, separate entry</label>';return'The same entry is already saved. Tick the box if this is a separate one.'}
+    const t={id:old?.id||'T'+S.n++,emp:id,kind,date,amt,month,mode:$('f-mode')?v('f-mode'):'',ref:$('f-ref')?v('f-ref'):'',note:v('f-note')};S.tx.push(t);
+    log(old?`${e.name}: ${KIND[kind]} edited, ${old.emp===id?'':emp(old.emp).name+' '}${rs(old.amt)} on ${dn(old.date)} to ${rs(amt)} on ${dn(date)}`:`${e.name}: ${KIND[kind]} ${rs(amt)} added`);
+    if(ui.p==='pay')ui.m=date.slice(0,7);
+    if(S.rules.wa==='yes'&&['salary','advance'].includes(kind))after=()=>open('wa',{id:t.id})})},
+rules(v,a){const all=$('u-all').checked,g=(i,d)=>$(i)?v(i):d;
+  return attempt(()=>{for(const e of all?S.emp:[emp(a.id)]){const q=openMonth(e),u=rule(e,q),n={...u,from:q,paid:+v('u-paid'),off:g('u-off',u.off),cut:g('u-cut',u.cut),fix:+g('u-fix',u.fix),half:v('u-half'),adv:v('u-adv'),max:+v('u-max')};
+    e.rules=e.rules.filter(x=>x.from<q).concat(n);log(`${e.name}: rules changed from ${mn(q)}. ${ruleText(e,q).join(', ')}`)}})},
+balance(v,{id,m}){const e=emp(id),l=leave(e,m),n=+v('b-bal');return attempt(()=>{(e.ladj??={})[m]=(e.ladj[m]||0)+n-l.bal;log(`${e.name}: paid leave balance ${l.bal} to ${n} in ${mn(m)}`)})},
+advcut(v,{id,m}){const e=emp(id),r=chain(e,m),n=+v('c-amt');return attempt(()=>{S.rec[id+m]=n;log(`${e.name}: advance cut for ${mn(m)} ${rs(r.rec)} to ${rs(n)}`)})},
+leave(v,a){const e=emp(v('f-emp')),t=v('f-type'),f=v('f-from'),to=v('f-to');if(to<f)return'“To” date must be after “From” date.';
+  return attempt(()=>{let n=0;if(a.old){const[oe,of,ot]=a.old.split(',');for(let q=of;q<=ot;q=addD(q,1)){if(S.appr[oe+q.slice(0,7)])return`${mn(q)} salary is approved. Reopen it first.`;delete S.att[oe][q];delete S.note[oe+q]}}
+    for(let d=f;d<=to;d=addD(d,1)){if(!works(e,d))continue;if(S.appr[e.id+d.slice(0,7)])return`${mn(d)} salary is approved and locked.`;const a=S.att[e.id]??={};if(['WO','HO'].includes(a[d]))continue;a[d]=t;delete S.ot[e.id+d];S.note[e.id+d]=v('f-note');n++}
+    if(!n)return'No working days in these dates.';if(t==='PL'){const q=leaveShort(e);if(q)return`Not enough paid leave in ${mn(q)}. Use Unpaid Leave, or edit the balance first.`}log(`${e.name}: ${a.old?'leave edited, ':''}${ST[t]}, ${n} day${n>1?'s':''} from ${dn(f)}`)})},
+approve(v,{emp:id,m}){const e=emp(id);return attempt(()=>{for(let q=S.start;q<m;q=addM(q,1))if(inMonth(e,q)&&!S.appr[id+q])return`Approve ${mn(q)} first.`;const r=chain(e,m);S.appr[id+m]={date:today(),r};log(`${e.name}: ${mn(m)} salary approved, ${rs(r.net)}`)})},
+reason(v,a){const why=v('f-why');if(!why)return'Enter a reason.';return attempt(()=>{
+  if(a.what==='reopen'){const e=emp(a.emp);if(laterApproved(e.id,addM(a.m,1)))return'A later month is approved. Reopen that month first.';delete S.appr[e.id+a.m];log(`${e.name}: ${mn(a.m)} salary reopened. Reason: ${why}`)}
+  else{const t=S.tx.find(x=>x.id===a.id);if(t.kind!=='salary'&&laterApproved(t.emp,t.month))return'This amount is already in an approved salary. Reopen that salary first.';t.void=why;log(`${emp(t.emp).name}: ${KIND[t.kind]} ${rs(t.amt)} cancelled. Reason: ${why}`)}})}};
+
+/* ---------- PDF: the page is painted once and stored as a picture ---------- */
+async function paint(k){
+  const cv=$('cv');try{await Promise.all([400,600,700].map(w=>document.fonts.load(w+' 30px Figtree')))}catch{}
+  if(!cv.isConnected)return;
+  const id=k.startsWith('slip:')&&k.slice(5),L=S.emp.filter(e=>inMonth(e,ui.m)).map(e=>[e,chain(e,ui.m)]),W=id?1240:1754,g=cv.getContext('2d');
+  cv.width=W;cv.height=id?1754:Math.max(1240,560+L.length*70);
+  const X=80,R=W-80;let y;
+  const tx=(t,x,y,z=28,w=400,al='left',c='#101c2c',max)=>{g.font=`${w} ${z}px Figtree,sans-serif`;g.textAlign=al;g.fillStyle=c;t=String(t);if(max)while(t.length>1&&g.measureText(t).width>max)t=t.slice(0,-1);g.fillText(t,x,y)};
+  const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+  box(0,0,W,cv.height,'#fff');box(0,0,W,180,'#101c2c');box(0,180,W,8,'#d5b66b');
+  tx('Sagar Garments',X,90,52,700,'left','#fff');tx('Belagavi',X,136,28,400,'left','#c4cfda');
+  tx(id?'Payslip':k==='att'?'Attendance report':'Payroll register',R,90,44,700,'right','#fff');tx(mn(ui.m),R,136,30,400,'right','#d5b66b');
+  if(id){const[e,r]=L.find(x=>x[0].id===id);
+    tx(e.name,X,275,46,700,'left','#101c2c',620);tx(`${e.code}, ${e.role}`,X,320,28,400,'left','#53606e',620);tx(`${rs(r.pay)} per ${r.type==='m'?'month':'day'}`,R,275,32,600,'right');tx('Joined '+dn(e.join),R,320,28,400,'right','#53606e');box(X,350,R-X,2,'#dbe1e5');
+    [['Present',r.c.P+r.c.OT],['Half days',r.c.H],['Paid leave',r.c.PL],['Unpaid days',r.c.A+r.c.UL],['Week off',r.c.WO],['Holiday',r.c.HO]].forEach(([t,v],i)=>{tx(v,X+i*184,420,42,700);tx(t,X+i*184,458,26,400,'left','#53606e')});box(X,490,R-X,2,'#dbe1e5');
+    y=560;for(const[t,v]of lines(r)){tx(t,X,y,32);tx(rs(v),R,y,34,600,'right');y+=60}
+    box(X,y-20,R-X,100,'#16866a');tx('Net payable',X+28,y+42,36,700,'left','#fff');tx(rs(r.net),R-28,y+44,48,700,'right','#fff');y+=140;
+    tx('Already paid',X,y,32);tx(rs(r.paid),R,y,34,600,'right');y+=54;tx(r.pend<0?'Overpaid':'Pending',X,y,32,700);tx(rs(Math.abs(r.pend)),R,y,34,700,'right');y+=54;
+    tx('Advance balance after this salary',X,y,32);tx(rs(r.left),R,y,34,600,'right');y+=70;
+    tx(r.ap?'Approved on '+dn(r.ap):'DRAFT, not approved yet',X,y,30,700,'left',r.ap?'#137459':'#b3303a');
+    box(X,1600,340,2,'#101c2c');box(R-340,1600,340,2,'#101c2c');tx('Employee signature',X,1640,26);tx('Owner signature',R,1640,26,400,'right')
+  }else{
+    const C=k==='att'?[['Present',r=>r.c.P],['Overtime',r=>r.c.OT],['Half day',r=>r.c.H],['Absent',r=>r.c.A],['Paid leave',r=>r.c.PL],['Unpaid leave',r=>r.c.UL],['Week off',r=>r.c.WO],['Holiday',r=>r.c.HO],['Not marked',r=>r.c.none]]:[['Base',r=>r.basic],['Additions',r=>r.com+r.bonus+r.ot],['Deductions',r=>r.cut+r.ded],['Advance',r=>r.rec],['Net payable',r=>r.net],['Paid',r=>r.paid],['Pending',r=>r.pend]],f=k==='att'?String:rs,cx=i=>R-(C.length-1-i)*(k==='att'?142:176);
+    y=260;tx('Employee',X,y,26,600);C.forEach((c,i)=>tx(c[0],cx(i),y,k==='att'?23:26,600,'right'));box(X,y+20,R-X,3,'#101c2c');y+=70;
+    for(const[e,r]of L){tx(e.name,X,y,28,600,'left','#101c2c',k==='att'?300:360);C.forEach((c,i)=>tx(f(c[1](r)),cx(i),y,28,400,'right'));if(k==='payroll'&&!r.ap)tx('Draft',X,y+26,20,400,'left','#b3303a');box(X,y+34,R-X,1,'#dbe1e5');y+=70}
+    tx('Total',X,y+10,30,700);C.forEach((c,i)=>tx(f(L.reduce((z,x)=>z+c[1](x[1]),0)),cx(i),y+10,28,700,'right'))}
+  tx(`Made on ${dn(today())}`,W/2,cv.height-36,24,400,'center','#53606e')}
+function pdf(cv){
+  const w=cv.width>1500?842:595,h=(w*cv.height/cv.width).toFixed(1),bin=atob(cv.toDataURL('image/jpeg',.9).split(',')[1]),q=`q ${w} 0 0 ${h} 0 0 cm /I Do Q`;
+  const o=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>',`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>`,`<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${bin.length}>>\nstream\n${bin}\nendstream`,`<</Length ${q.length}>>\nstream\n${q}\nendstream`];
+  let s='%PDF-1.4\n',x='';o.forEach((b,i)=>{x+=String(s.length).padStart(10,'0')+' 00000 n \n';s+=`${i+1} 0 obj\n${b}\nendobj\n`});
+  s+=`xref\n0 6\n0000000000 65535 f \n${x}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${s.length}\n%%EOF`;
+  return new Blob([Uint8Array.from(s,c=>c.charCodeAt(0))],{type:'application/pdf'})}
+
+/* ---------- Actions ---------- */
+const ask=t=>{t=t.trim();if(!t)return;ui.ask=[t,...(ui.ask||[]).filter(x=>x!==t)].slice(0,8);ui.q='';draw();};
+/* The browser turns the speech into text. Where the mic is not allowed, the button goes away and typing stays. */
+function listen(){
+  if(rec){rec.stop();return}
+  const x=new SR();let said='';rec=x;x.lang='kn-IN';x.interimResults=true;
+  x.onresult=e=>{said=[...e.results].map(r=>r[0].transcript).join(' ');const i=$('ask-q');if(i)i.value=said};
+  x.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){micOff=true;toast('Voice is not available here. Use the mic on your keyboard.')}else if(e.error!=='aborted')toast('I did not hear that. Tap and speak again.')};
+  x.onend=()=>{rec=null;if(said&&ui.p==='ask')ask(said);else if(ui.p==='ask')draw(1)};
+  try{x.start();draw(1)}catch{rec=null;micOff=true;draw(1)}}
+const DO={
+mic(){listen()},askex(d){ask(d.v)},
+askgo(d){const[p,x,id]=d.v.split('|');ui.emp=null;if(p==='att')ui.date=x;else if(x)ui.m=x>now()?now():x;if(id)ui.emp=id;ui.p=p;draw()},
+say(d){const a=answer(ui.ask[+d.v]);tts.speak([a.title,a.big,a.sub,...a.rows.slice(0,12).map(x=>x.join(', '))].filter(Boolean).join('. ').replace(/₹([\d,]+)/g,'$1 rupees').slice(0,1900),{language:'en'}).catch(()=>toast('Could not read it aloud'))},
+go(d){guard(()=>{if(rec)rec.abort();ui.p=d.v;ui.emp=null;draw()})},back(){ui.emp=null;draw()},close,
+month(d){ui.m=addM(ui.m,+d.v);draw(1)},day(d){guard(()=>{ui.date=addD(ui.date,+d.v);draw(1)})},
+openemp(d){ui.emp=d.v;draw()},opensal(d){ui.p='sal';ui.emp=d.v;draw()},
+editemp(d){open('emp',{id:d.v||null})},newpay(d){if(!S.emp.length)return open('emp');open('pay',{kind:d.v,emp:ui.p==='sal'?ui.emp:null})},newleave(){if(!S.emp.length)return open('emp');open('leave')},
+active(d){const e=emp(d.v),er=attempt(()=>{const o=e.off.find(x=>!x.to);if(o){o.to=today();log(`${e.name}: reactivated`)}else{e.off.push({from:S.att[e.id]?.[today()]?addD(today(),1):today(),to:null});log(`${e.name}: deactivated`)}});toast(er||'Saved');draw(1)},
+mark(d){const x=ui.draft??={},v=S.att[d.e]?.[ui.date];if(v===d.v&&d.v!=='OT')delete x[d.e];else x[d.e]={v:d.v,...(d.v==='OT'?{h:S.ot[d.e+ui.date]||2}:{})};if(!Object.keys(x).length)ui.draft=null;draw(1)},
+present(){const x={};S.emp.filter(e=>works(e,ui.date)&&!S.att[e.id]?.[ui.date]&&!S.appr[e.id+ui.date.slice(0,7)]).forEach(e=>x[e.id]={v:'P'});ui.draft=x;draw(1)},
+marktoday(){ui.p='att';ui.date=today();draw()},opensalm(d){ui.p='sal';ui.emp=null;ui.m=d.v;draw()},
+allin(){const d=today(),er=saveAll(S.emp.filter(e=>needs(e,d)).map(e=>[e,d,{v:'P'}]));toast(er||'Everyone marked Present today');draw(1)},
+pickatt(d){open('pick',{how:'att',id:d.v,d:ui.date})},pickone(d){const[id,q]=d.v.split('|');open('pick',{how:'one',id,d:q})},pickday(d){open('pick',{how:'day',d:d.v})},
+picked(b){const[v,h]=b.v.split(':'),a=sheet.a,x={v,...(h?{h:+h}:{})};close();
+  if(a.how==='att'){(ui.draft??={})[a.id]=x;if(S.att[a.id]?.[a.d]===v&&v!=='OT')delete ui.draft[a.id];if(!Object.keys(ui.draft).length)ui.draft=null}
+  else for(const e of a.how==='day'?S.emp.filter(e=>needs(e,a.d)):[emp(a.id)])ui.miss[e.id+'|'+a.d]=x;
+  draw(1)},
+rules(d){open('rules',{id:d.v})},editbal(d){open('balance',{id:d.v,m:ui.m})},advcut(){open('advcut',{id:ui.emp,m:ui.m})},edittx(d){open('pay',{id:d.v})},wa(d){open('wa',{id:d.v})},editleave(d){open('leave',{old:d.v})},
+savemiss(){const D=missed().slice(0,MAXD),er=saveAll(D.flatMap(d=>S.emp.filter(e=>needs(e,d)).map(e=>[e,d,missVal(e,d)])));if(er){toast(er);return}ui.miss={};if(!missed().length)ui.p='att';draw();toast(`${D.length} day${D.length>1?'s':''} saved`)},
+saveall(){const er=saveAtt();if(!er)ui.draft=null;toast(er||'Attendance saved');draw(1)},
+savego(){const er=saveAtt();if(er){$('err').textContent=er;return}ui.draft=null;close();toast('Attendance saved');next?.()},discard(){ui.draft=null;close();next?.()},
+delleave(d){const[id,f,t]=d.v.split(','),e=emp(id),er=attempt(()=>{for(let q=f;q<=t;q=addD(q,1)){if(S.appr[id+q.slice(0,7)])return`${mn(q)} salary is approved. Reopen it first.`;delete S.att[id][q];delete S.note[id+q]}log(`${e.name}: leave removed, ${dn(f)}`)});toast(er||'Leave removed. Mark attendance for those days.');draw(1)},
+approve(){open('approve',{emp:ui.emp,m:ui.m})},reopen(){open('reason',{what:'reopen',emp:ui.emp,m:ui.m})},void(d){open('reason',{what:'void',id:d.v})},
+slip(){open('pdf',{k:'slip:'+ui.emp})},pdf(d){open('pdf',{k:d.v})},
+async retry(){if(state!=='fail')return;if(sending||dirty)send()},
+backup(){const b=new Blob([JSON.stringify({app:'sagar-smart-3',made:new Date().toISOString(),doc:body()})],{type:'application/json'});file(b,`staff-backup-${today()}.json`);toast('Backup file saved in Downloads')},
+async copies(){if(sending||dirty)return show('Wait until everything is saved.');const q=await call('sg_payroll_copies');q.error?show('Could not open the copies. Check the internet.'):open('copies',{list:q.data})},
+async bring(d){const t=[...dlg.querySelectorAll('[data-do=bring]')].find(b=>b.dataset.v===d.v).textContent,q=await call('sg_payroll_copy',{p_rev:+d.v});q.error||!q.data?show('Could not open this copy. Check the internet.'):open('sure',{doc:q.data,name:t})},
+pickfile(){if(sending||dirty)return show('Wait until everything is saved.');$('b-file').click()},
+async useit(){const{doc,name}=sheet.a;close();sync('saving');
+  const q=await call('sg_payroll_save',{p_doc:doc,p_rev:rev,p_save_id:crypto.randomUUID(),p_log:['Older copy brought back: '+name],p_restore:true});
+  if(q.error||!q.data.ok){sync(state==='fail'?'fail':'saved');show('Not changed. Check the internet and try again.');return}
+  try{await load()}catch{location.reload();return}ui={p:'dash',date:today(),m:firstMonth(),emp:null,who:null,draft:null,miss:{}};sync('saved');draw();show('The older copy is open now')},
+install(){if(inst){inst.prompt();inst=null}else show(matchMedia('(display-mode: standalone)').matches?'It is already installed on this phone.':/iphone|ipad/i.test(navigator.userAgent)?'In Safari, tap Share, then “Add to Home Screen”.':'In Chrome, tap the ⋮ menu, then “Install app” or “Add to Home screen”.',7000)},
+async logout(){if(sending||dirty)return show('Your last change is not saved yet. Save it before you log out.');await sb.auth.signOut();location.reload()},
+savepdf(){const k=sheet.a.k;file(pdf($('cv')),(k.startsWith('slip')?'payslip-'+emp(k.slice(5)).name.replace(/[^\w]+/g,'-'):k==='att'?'attendance-report':'payroll-register')+'-'+ui.m+'.pdf');$('pm').textContent='The PDF is in Downloads.'}};
+function file(b,name){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)DO[b.dataset.do](b.dataset)});
+dlg.addEventListener('close',()=>{if(!dlg.open)sheet=null});
+dlg.addEventListener('input',e=>{if(e.target.id==='w-text')$('w-go').href=waLink(emp(S.tx.find(t=>t.id===sheet.a.id).emp),e.target.value)});
+dlg.addEventListener('change',e=>{if(e.target.id==='u-cut')$('u-fixb').hidden=e.target.value!=='fix';if(e.target.id==='u-adv')$('u-maxb').hidden=e.target.value!=='part';if(e.target.id==='f-type'&&$('f-unit'))$('f-unit').textContent=e.target.value==='m'?'month':'day';if(e.target.id==='f-emp')mbox();if(e.target.id==='f-month')fillAmt()});
+dlg.addEventListener('submit',e=>{e.preventDefault();const er=SUB[e.target.dataset.f](i=>$(i).value.trim(),sheet.a);if(er){after=null;$('err').textContent=er;return}close();draw(1);toast('Saved');const f=after;after=null;f?.()});
+view.addEventListener('submit',e=>{e.preventDefault();ask($('ask-q').value)});
+view.addEventListener('input',e=>{if(e.target.id==='ask-q'){ui.q=e.target.value;return}const id=e.target.dataset.ot;if(id){(ui.draft??={})[id]={v:'OT',h:+e.target.value};const s=view.querySelector('.save');s.innerHTML=`<span class="amb">${Object.keys(ui.draft).length} not saved</span>${btn('saveall','Save All','go')}`}});
+view.addEventListener('change',async e=>{const t=e.target,v=t.value;
+  if(t.id==='b-file'){try{const f=t.files[0],x=JSON.parse(await f.text());t.value='';if(x.app!=='sagar-smart-3'||!Array.isArray(x.doc?.emp)||!Array.isArray(x.doc.tx))throw 0;open('sure',{doc:x.doc,name:f.name})}catch{show('This is not a backup file of this app.')}return}
+  if(t.id==='d-date'||t.id==='a-date'){if(v&&v>=S.start+'-01'&&v<=today())guard(()=>{ui.date=v;draw(1)});draw(1)}
+  else if(t.id==='p-who'){ui.who=v;draw(1)}
+  else if(t.id.startsWith('r-')){const k=t.id.slice(2),l=t.labels[0].textContent;S.rules[k]=t.type==='number'?Math.max(0,+v||0):v;log(`Setting changed: ${l} ${t.type==='number'?S.rules[k]:t.selectedOptions[0].text}`);save();draw(1);toast('Setting saved')}});
+
+tts=window.speechSynthesis?{speak:t=>new Promise((ok,no)=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-IN';u.onend=ok;u.onerror=e=>e.error==='interrupted'||e.error==='canceled'?ok():no(e);speechSynthesis.speak(u)})}:null;
+/* The same login as Admin, kept under the same name, so one login opens both. */
+const sb=supabase.createClient('https://gfvyasgyceysfprvxysj.supabase.co','sb_publishable_lIsXaKvZIyGmqApK1M7qgA_7hcX7vZU',{auth:{storageKey:'sg-admin-auth'}});
+const G=$('gate'),gd=(t,b)=>{G.hidden=false;G.innerHTML=`<div><h1>SAGAR SMART 3</h1><p class="mut">${t}</p>${b}<div id="g-err" role="alert"></div></div>`},gerr=t=>{$('g-err').textContent=t};
+const gate=(t='Use your Admin login.')=>gd(t,`<form data-g="login"><label for="g-mail">Email</label><input id="g-mail" type="email" autocomplete="username" required><label for="g-pass">Password</label><input id="g-pass" type="password" autocomplete="current-password" required><button class="go">Log in</button></form><a class="lk" href="admin.html">Forgot password? Open Admin</a>`);
+const code=()=>{gd('Type the 6-digit code from your Authenticator app.',`<form data-g="code"><label for="g-code">Code</label><input id="g-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required><button class="go">Open</button></form>${btn('logout2','Use another login','lk')}`);$('g-code').focus()};
+DO.logout2=async()=>{await sb.auth.signOut().catch(()=>{});gate()};DO.again=()=>boot();
+const first=()=>{const m=now(),p=addM(m,-1);gd('Two questions before you start.',`<form data-g="first">${sel('g-start','Keep records from',m,[[m,`1 ${mn(m)}`],[p,`1 ${mn(p)}`]])}${inp('g-ot','Overtime pay for one hour (₹)','','type="number" min="0" step="1" inputmode="numeric" required')}<p class="mut">If you do not pay overtime, enter 0. You can change this later in Settings.</p><button class="go">Start</button></form>`)};
+async function boot(){
+  try{
+    const{data}=await sb.auth.getSession();if(!data.session)return gate();
+    user=data.session.user.id;
+    const a=await sb.auth.mfa.getAuthenticatorAssuranceLevel();if(a.data?.nextLevel==='aal2'&&a.data.currentLevel!=='aal2')return code();
+    if(S&&(sending||dirty)){await sb.rpc('sg_payroll_load').then(q=>{if(q.error)throw q.error});G.hidden=true;return send()}
+    await load();
+    const p=pending();
+    if(p){/* A change made here was not confirmed. Send the same save again: if it had arrived, nothing happens twice. */
+      const old=S;
+      if(p.sent||p.rev===rev){S=p.doc;S.log??=[];sending=p.sent;newLog=p.log||[];dirty=JSON.stringify(body())!==JSON.stringify(p.sent?.doc);open1();return send()}
+      S=old;drop();setTimeout(()=>show('A change on this phone was not saved, because another phone saved first. Please check your last entry.',9000),600)}
+    if(!S)return first();
+    open1();sync('saved')
+  }catch(e){
+    if(e?.code==='42501')return gd('Only the owner can open this page.',btn('logout2','Use another login','go'));
+    gd(e?.code==='PGRST202'?'The staff storage is not ready in the database yet.':'Could not open. Check the internet.',btn('again','Try again','go'))}}
+function open1(){G.hidden=true;ui.m=firstMonth();draw()}
+G.addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.go'),k=e.target.dataset.g;gerr('');
+  if(k==='first'){S=fresh($('g-start').value,+$('g-ot').value||0);log('Book started from '+mn(S.start));save();open1();return}
+  b.disabled=true;let er;
+  try{if(k==='login'){const q=await sb.auth.signInWithPassword({email:$('g-mail').value.trim(),password:$('g-pass').value});er=q.error&&(q.error.status===400?'Wrong email or password.':'Could not log in. Check the internet.')}
+    else{const f=await sb.auth.mfa.listFactors(),t=f.data?.totp?.[0],q=t?await sb.auth.mfa.challengeAndVerify({factorId:t.id,code:$('g-code').value.replace(/\D/g,'')}):{error:1};er=q.error&&'Wrong code. Type the newest code from the app.'}}
+  catch{er='Check the internet and try again.'}
+  b.disabled=false;if(er)gerr(er);else boot()});
+/* Coming back to the app: if nothing is half done, show what another phone may have saved, and today's date. */
+let day=today();
+document.addEventListener('visibilitychange',async()=>{if(document.hidden||!S||!G.hidden||sending||dirty||ui.draft||dlg.open||Object.keys(ui.miss).length||ui.q)return;
+  const was=rev,o=S;try{await load()}catch{S=o;rev=was;return}if(!S){S=o;rev=was;return}if(rev!==was||day!==today()){if(day!==today()){day=today();ui.date=day}draw(1)}});
+addEventListener('online',()=>{if(state==='fail'&&(sending||dirty))send()});
+addEventListener('beforeunload',e=>{if(ui.draft||sending||dirty)e.preventDefault()});
+let inst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e});
+if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+boot();
+}
+</script></body></html>
