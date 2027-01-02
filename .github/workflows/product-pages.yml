@@ -1,6 +1,7 @@
 # Short product links for WhatsApp: https://sagargarments.in/p/<product id>
 # Every hour this makes one small page per product with its own name, price and photo,
-# so WhatsApp shows the product preview and Google can list the product. It also rewrites sitemap.xml,
+# so WhatsApp shows the product preview and Google can list the product. It also rewrites sitemap.xml
+# and google-products.xml (the product file for Google Merchant Center),
 # so new products are added for Google and deleted ones are taken out.
 # Reads only public product data; changes nothing in the shop.
 name: Product share pages
@@ -26,10 +27,10 @@ jobs:
           python-version: "3.12"
       - run: pip install --quiet pillow
       - name: Make product pages
-        run: python .github/scripts/product_pages.py p sitemap.xml
+        run: python .github/scripts/product_pages.py p sitemap.xml google-products.xml
       - name: Save changes
         run: |
-          git add -A p sitemap.xml
+          git add -A p sitemap.xml google-products.xml
           if git diff --cached --quiet; then echo "No product changes"; exit 0; fi
           git config user.name "store-bot"; git config user.email "store-bot@users.noreply.github.com"
           git commit -q -m "Update product share pages"
