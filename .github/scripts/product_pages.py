@@ -124,6 +124,7 @@ def page(p, vs, img_url, design, others):
     page_url = SITE + "/p/" + pid
     lines = [ln.strip() for ln in str(p.get("description") or "").splitlines() if ln.strip()]
     in_stock = num(p.get("stock")) > 0
+    avail = "in stock" if in_stock else "out of stock"
     sizes = uniq(r.get("size") for r in vs if num(r.get("stock")) > 0) or uniq(str(p.get("sizes") or "").split(","))
     brand = str(p.get("brand") or "").strip()
     # For Google the product's own words come first; the WhatsApp preview keeps the short price line.
@@ -179,6 +180,10 @@ def page(p, vs, img_url, design, others):
 <meta property="og:image:alt" content="{e(name)}">
 <meta property="product:price:amount" content="{e(price)}">
 <meta property="product:price:currency" content="INR">
+<meta property="product:availability" content="{avail}">
+<meta property="product:condition" content="new">
+<meta property="product:brand" content="{e(brand or 'Sagar Garments')}">
+<meta property="product:retailer_item_id" content="{e(pid)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icons/store-apple-180.png">
 <script src="/ga.js"></script>
