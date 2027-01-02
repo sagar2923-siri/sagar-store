@@ -208,6 +208,19 @@ const txRow=(t,act)=>[dn(t.date),`<b class="${t.void?'void':''}">${act?esc(emp(t
 const calendar=(e,m)=>`<div class="cal">${['S','M','T','W','T','F','S'].map(x=>`<span>${x}</span>`).join('')}${'<div class="e"></div>'.repeat(dt(m).getDay())}${Array.from({length:dim(m)},(_,i)=>{const v=(S.att[e.id]||{})[m+'-'+p2(i+1)];return`<div ${v?`class="${v}" title="${ST[v]}"`:''}>${i+1}${v?`<i>${v}</i>`:''}</div>`}).join('')}</div><p class="mut">P Present, A Absent, H Half Day, OT Overtime, PL Paid Leave, UL Unpaid Leave, WO Week Off, HO Holiday</p>`;
 function runs(e){const o=[];for(const[d,v]of Object.entries(S.att[e.id]||{}).filter(x=>x[1]==='PL'||x[1]==='UL').sort((a,b)=>a[0]<b[0]?-1:1)){const l=o[o.length-1],note=S.note[e.id+d]||'';if(l&&l.v===v&&l.note===note&&addD(l.to,1)===d){l.to=d;l.n++}else o.push({e,v,from:d,to:d,n:1,note})}return o}
 const span=r=>r.from===r.to?dn(r.from):dn(r.from)+' to '+dn(r.to);
+/* One employee's month with every date. The screen and the PDF both use this list. */
+function monthly(e,m){
+  const r=chain(e,m),wd=d=>dt(d).toLocaleDateString('en-IN',{weekday:'long'}),day=d=>`${dn(d)}, ${wd(d)}`,a=Object.entries(S.att[e.id]||{}).filter(([d])=>d.startsWith(m)).sort();
+  const off=a.filter(([,v])=>['A','PL','UL','H'].includes(v)),n=off.reduce((z,[,v])=>z+(v==='H'?.5:1),0),ot=a.filter(([,v])=>v==='OT');
+  const tx=f=>S.tx.filter(t=>!t.void&&t.emp===e.id&&f(t)).sort((a,b)=>-byDate(a,b)),inf=t=>[t.mode,t.ref,t.note].filter(Boolean).join(', '),sum=l=>rs(l.reduce((z,t)=>z+t.amt,0));
+  const adv=tx(t=>t.kind==='advance'&&t.month===m),sal=tx(t=>t.kind==='salary'&&(t.month===m||t.date.startsWith(m))),ex=tx(t=>['bonus','commission','deduction'].includes(t.kind)&&t.month===m);
+  return[{t:'Leave and absent days',sum:n+(n===1?' day':' days'),rows:off.map(([d,v])=>[day(d),S.note[e.id+d]||'',ST[v]]),none:'No leave or absent days marked.'},
+    {t:'Advances taken',sum:sum(adv),rows:adv.map(t=>[day(t.date),inf(t),rs(t.amt)]),none:'No advance taken.'},
+    {t:'Salary payments',sum:sum(sal),rows:sal.map(t=>[day(t.date),`For ${mn(t.month)}, ${inf(t)}`,rs(t.amt)]),none:'No salary paid yet.'},
+    ...(ex.length?[{t:'Commission, bonus, deductions',sum:'',rows:ex.map(t=>[day(t.date),[KIND[t.kind],inf(t)].filter(Boolean).join(', '),(t.kind==='deduction'?'−':'')+rs(t.amt)])}]:[]),
+    ...(ot.length?[{t:'Overtime',sum:`${r.hrs} hour${r.hrs===1?'':'s'}`,rows:ot.map(([d])=>[day(d),'',`${S.ot[e.id+d]||0} h`])}]:[]),
+    {t:'Days',sum:'',rows:[['Present','',r.c.P+r.c.OT],['Half day','',r.c.H],['Week off and holiday','',r.c.WO+r.c.HO],...(r.c.none?[['Not marked','',r.c.none]]:[])].map(x=>[x[0],x[1],String(x[2])])},
+    {t:'Salary',sum:r.ap?'Approved':'Not approved yet',rows:[['Net payable','',rs(r.net)],['Paid','',rs(r.paid)],[r.pend<0?'Overpaid':'Pending','',rs(Math.abs(r.pend))],['Advance balance','',rs(r.out)]]}]}
 const byDate=(a,b)=>a.date<b.date?1:a.date>b.date?-1:+b.id.slice(1)-+a.id.slice(1);
 
 /* ---------- Ask: finds the answer in the saved records, in the page itself. It reads only and sends nothing out. ---------- */
@@ -333,7 +346,7 @@ emp(){
   return`<div class="flex sp" style="margin-bottom:14px"><span class="mut">${S.emp.filter(e=>!inactive(e)).length} active, ${S.emp.filter(inactive).length} inactive</span>${btn('editemp','Add Employee','go')}</div>`+S.emp.map(e=>{const h=rate(e,now());return`<div class="card"><div class="flex sp"><b style="font-size:18px">${esc(e.name)}</b><span class="${inactive(e)?'bad':'ok'}">${inactive(e)?'Inactive':'Active'}</span></div><p class="mut">${esc(e.code)}, ${esc(e.role)}, ${esc(e.phone)}</p><div class="flex sp"><b class="num">${rs(h.pay)} per ${h.type==='m'?'month':'day'}</b>${btn('openemp','View profile','',e.id)}</div></div>`}).join('')},
 one(){
   const e=emp(ui.emp),h=rate(e,now());
-  return btn('back','‹ All employees')+`<div style="height:12px"></div><div class="card"><div class="flex sp"><b style="font-size:24px">${esc(e.name)}</b><span class="${inactive(e)?'bad':'ok'}">${inactive(e)?'Inactive':'Active'}</span></div>${[['Employee ID',e.code],['Phone',e.phone],['Job role',e.role],['Joining date',dn(e.join)],['Salary',rs(h.pay)+' per '+(h.type==='m'?'month':'day')],['Notes',e.notes||'None']].map(([k,v])=>`<div class="ln"><span class="mut">${k}</span><span>${esc(v)}</span></div>`).join('')}<div class="two">${btn('editemp','Edit','go',e.id)}${btn('active',inactive(e)?'Reactivate':'Deactivate','',e.id)}</div></div>
+  return btn('back','‹ All employees')+`<div style="height:12px"></div><div class="card"><div class="flex sp"><b style="font-size:24px">${esc(e.name)}</b><span class="${inactive(e)?'bad':'ok'}">${inactive(e)?'Inactive':'Active'}</span></div>${[['Employee ID',e.code],['Phone',e.phone],['Job role',e.role],['Joining date',dn(e.join)],['Salary',rs(h.pay)+' per '+(h.type==='m'?'month':'day')],['Notes',e.notes||'None']].map(([k,v])=>`<div class="ln"><span class="mut">${k}</span><span>${esc(v)}</span></div>`).join('')}<div class="two">${btn('openmon','Monthly report','go',e.id)}${btn('editemp','Edit','',e.id)}${btn('active',inactive(e)?'Reactivate':'Deactivate','',e.id)}</div></div>
   <h2>Pay rules</h2>${ruleCard(e)}<h2>Salary history</h2><div class="card">${e.hist.map(x=>`<div class="ln"><span>From ${mn(x.from)}</span><span class="num">${rs(x.pay)} per ${x.type==='m'?'month':'day'}</span></div>`).join('')}</div><h2>Attendance</h2>${mstep()}<div class="card">${calendar(e,ui.m)}</div>`},
 att(){
   const d=ui.date,L=S.emp.filter(e=>works(e,d)),past=missed().filter(x=>x<today()).length,dr=ui.draft||{},get=e=>dr[e.id]?.v??(S.att[e.id]||{})[d],n=Object.keys(dr).length;
@@ -358,9 +371,13 @@ pay(){
   return`<div class="flex sp">${mstep()}<div class="flex">${btn('newpay','Add Payment','go','salary')}${btn('newpay','Add Advance','go','advance')}</div></div>
   <h2>Entries in ${mn(ui.m)}</h2><div class="card">${L.length?tb('stack',[['Date'],['Details',0,'w'],['Amount',1],['Actions',0,'x']],L.map(t=>txRow(t,1))):'<p>No payments or advances in this month.</p>'}</div>
   <h2>Advance balance today</h2><div class="card">${tb('stack',[['Name',0,'w'],['Given',1],['Recovered',1],['Balance',1]],A.map(([e,r])=>{const g=S.tx.reduce((z,t)=>z+(!t.void&&t.emp===e.id&&t.kind==='advance'?t.amt:0),0);return[`<b>${esc(e.name)}</b>`,rs(g),rs(g-r.out),`<b>${rs(r.out)}</b>`]}))}<p class="mut">An advance counts as recovered when that month’s salary is approved.</p></div>`},
+mon(){
+  const e=emp(ui.emp),m=ui.m,ok=inMonth(e,m);
+  return btn('back','‹ All reports')+`<div class="flex sp" style="margin:14px auto 0"><b style="font-size:24px">${esc(e.name)}</b>${ok?btn('pdf','Save as PDF','go','mon:'+e.id):''}</div>`+mstep()+(ok?monthly(e,m).map(x=>`<div class="card"><div class="flex sp"><b style="font-size:18px">${x.t}</b><b class="num" style="font-size:18px">${x.sum}</b></div>${x.rows.map(r=>`<div class="ln" style="border-top:1px solid var(--line);padding:10px 0"><span>${esc(r[0])}${r[1]?`<br><span class="mut">${esc(r[1])}</span>`:''}</span><b class="num">${esc(r[2])}</b></div>`).join('')||`<p class="mut">${x.none}</p>`}</div>`).join(''):'<p>No records for this month.</p>')},
 rep(){
+  if(ui.emp)return V.mon();
   const L=S.emp.filter(e=>inMonth(e,ui.m));
-  return mstep()+`<div class="card flex sp"><div><b>Payroll register</b><p class="mut">Salary, additions, deductions, paid and pending</p></div>${btn('pdf','Open PDF','go','payroll')}</div><div class="card flex sp"><div><b>Attendance report</b><p class="mut">Monthly totals for every employee</p></div>${btn('pdf','Open PDF','go','att')}</div><h2>Payslips</h2>`+L.map(e=>`<div class="card flex sp"><div><b>${esc(e.name)}</b><p class="mut">${chain(e,ui.m).ap?'Approved':'Draft, not approved yet'}</p></div>${btn('pdf','Payslip PDF','','slip:'+e.id)}</div>`).join('')},
+  return mstep()+`<h2 style="margin-top:0">One employee, full month</h2><p class="mut">Leave dates, advance dates and payment dates</p>${L.map(e=>`<div class="card"><b style="font-size:18px">${esc(e.name)}</b><div class="two" style="margin-top:10px">${btn('openmon','Monthly report','go',e.id)}${btn('pdf','Payslip PDF','','slip:'+e.id)}</div></div>`).join('')}<h2>All employees</h2><div class="card flex sp"><div><b>Payroll register</b><p class="mut">Salary, additions, deductions, paid and pending</p></div>${btn('pdf','Open PDF','go','payroll')}</div><div class="card flex sp"><div><b>Attendance report</b><p class="mut">Monthly totals for every employee</p></div>${btn('pdf','Open PDF','go','att')}</div>`},
 portal(){
   const e=emp(ui.who)||S.emp[0],r=chain(e,ui.m),l=leave(e,ui.m),lv=runs(e).reverse(),tx=S.tx.filter(t=>t.emp===e.id&&!t.void&&['salary','advance'].includes(t.kind)).sort(byDate);
   return`<div class="card"><label for="p-who" style="margin-top:0">Owner preview: see what this employee sees</label><select id="p-who">${S.emp.map(x=>`<option value="${x.id}" ${x===e?'selected':''}>${esc(x.name)}</option>`).join('')}</select><p class="mut">View only. Only you can open this page.</p></div>${mstep()}
@@ -415,7 +432,7 @@ pick({how,id,d}){const e=how==='day'?null:emp(id);return`<h2>${e?esc(e.name):'Ev
 unsaved(){return`<h2>Attendance is not saved</h2><p>Save the changes for ${dn(ui.date)}?</p><div id="err" role="alert"></div><div class="two">${btn('discard','Do not save')}${btn('savego','Save All','go')}</div>`},
 copies({list}){return`<h2>Bring back an older copy</h2><p>The copy replaces everything entered after that time. Today’s records stay in the list, so you can come back.</p>${list.map(c=>btn('bring',new Date(c.t).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}),'',c.rev,'style="width:100%;margin-top:8px;min-height:50px"')).join('')||'<p>No copies yet.</p>'}<div class="two" style="grid-template-columns:1fr">${btn('close','Close')}</div>`},
 sure({doc,name}){return`<h2>Use this copy?</h2><p><b>${esc(name)}</b></p><p>${doc.emp.length} employees, ${doc.tx.length} money entries. It replaces what is open now.</p><div class="two">${btn('close','Close')}${btn('useit','Use this copy','go')}</div>`},
-pdf({k}){return`<h2>${k==='payroll'?'Payroll register':k==='att'?'Attendance report':'Payslip'}</h2><canvas id="cv" role="img" aria-label="PDF page preview"></canvas><p class="mut" id="pm"></p><div class="two">${btn('close','Close')}${btn('savepdf','Save PDF','go')}</div>`}};
+pdf({k}){return`<h2>${k==='payroll'?'Payroll register':k==='att'?'Attendance report':k.startsWith('mon:')?'Monthly report':'Payslip'}</h2><canvas id="cv" role="img" aria-label="PDF page preview"></canvas><p class="mut" id="pm"></p><div class="two">${btn('close','Close')}${btn('savepdf','Save PDF','go')}</div>`}};
 function open(k,a={}){sheet={k,a};dlg.innerHTML=F[k](a);if(!dlg.open)dlg.showModal();if(k==='pdf')paint(a.k);if(k==='pay')mbox()}
 function fillAmt(){const m=$('f-month')?.value;$('f-amt').value=m?chain(emp($('f-emp').value),m).pend:''}
 function mbox(){const b=$('f-mbox');if(!b)return;const o=payMonths($('f-emp').value);b.innerHTML=o.length?sel('f-month','Salary month',[S.tx.find(t=>t.id===sheet.a.id)?.month,ui.m,o[0][0]].find(q=>o.some(x=>x[0]===q)),o):'<p class="amb">No approved salary is pending for this employee. Approve the salary first, or use Add Advance.</p>';if(!sheet.a.id)fillAmt()}
@@ -468,23 +485,24 @@ reason(v,a){const why=v('f-why');if(!why)return'Enter a reason.';return attempt(
 async function paint(k){
   const cv=$('cv');try{await Promise.all([400,600,700].map(w=>document.fonts.load(w+' 30px Figtree')))}catch{}
   if(!cv.isConnected)return;
-  const id=k.startsWith('slip:')&&k.slice(5),L=S.emp.filter(e=>inMonth(e,ui.m)).map(e=>[e,chain(e,ui.m)]),W=id?1240:1754,g=cv.getContext('2d');
-  cv.width=W;cv.height=id?1754:Math.max(1240,560+L.length*70);
+  const mon=k.startsWith('mon:'),id=(mon||k.startsWith('slip:'))&&k.split(':')[1],M=mon?monthly(emp(id),ui.m):[],L=S.emp.filter(e=>inMonth(e,ui.m)).map(e=>[e,chain(e,ui.m)]),W=id?1240:1754,g=cv.getContext('2d');
+  cv.width=W;cv.height=mon?Math.max(1754,470+M.reduce((z,x)=>z+118+Math.max(1,x.rows.length)*52,0)):id?1754:Math.max(1240,560+L.length*70);
   const X=80,R=W-80;let y;
   const tx=(t,x,y,z=28,w=400,al='left',c='#101c2c',max)=>{g.font=`${w} ${z}px Figtree,sans-serif`;g.textAlign=al;g.fillStyle=c;t=String(t);if(max)while(t.length>1&&g.measureText(t).width>max)t=t.slice(0,-1);g.fillText(t,x,y)};
   const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
   box(0,0,W,cv.height,'#fff');box(0,0,W,180,'#101c2c');box(0,180,W,8,'#d5b66b');
   tx('Sagar Garments',X,90,52,700,'left','#fff');tx('Belagavi',X,136,28,400,'left','#c4cfda');
-  tx(id?'Payslip':k==='att'?'Attendance report':'Payroll register',R,90,44,700,'right','#fff');tx(mn(ui.m),R,136,30,400,'right','#d5b66b');
+  tx(mon?'Monthly report':id?'Payslip':k==='att'?'Attendance report':'Payroll register',R,90,44,700,'right','#fff');tx(mn(ui.m),R,136,30,400,'right','#d5b66b');
   if(id){const[e,r]=L.find(x=>x[0].id===id);
     tx(e.name,X,275,46,700,'left','#101c2c',620);tx(`${e.code}, ${e.role}`,X,320,28,400,'left','#53606e',620);tx(`${rs(r.pay)} per ${r.type==='m'?'month':'day'}`,R,275,32,600,'right');tx('Joined '+dn(e.join),R,320,28,400,'right','#53606e');box(X,350,R-X,2,'#dbe1e5');
-    [['Present',r.c.P+r.c.OT],['Half days',r.c.H],['Paid leave',r.c.PL],['Unpaid days',r.c.A+r.c.UL],['Week off',r.c.WO],['Holiday',r.c.HO]].forEach(([t,v],i)=>{tx(v,X+i*184,420,42,700);tx(t,X+i*184,458,26,400,'left','#53606e')});box(X,490,R-X,2,'#dbe1e5');
+    if(mon){y=410;for(const x of M){box(X,y-38,R-X,54,'#e6f1ee');tx(x.t,X+16,y,30,700);tx(x.sum,R-16,y,30,700,'right');y+=58;for(const q of x.rows){tx(q[0],X+16,y,27);if(q[1])tx(q[1],X+470,y,25,400,'left','#53606e',440);tx(q[2],R-16,y,28,600,'right');box(X,y+17,R-X,1,'#dbe1e5');y+=52}if(!x.rows.length){tx(x.none,X+16,y,27,400,'left','#53606e');y+=52}y+=60}}
+    else{[['Present',r.c.P+r.c.OT],['Half days',r.c.H],['Paid leave',r.c.PL],['Unpaid days',r.c.A+r.c.UL],['Week off',r.c.WO],['Holiday',r.c.HO]].forEach(([t,v],i)=>{tx(v,X+i*184,420,42,700);tx(t,X+i*184,458,26,400,'left','#53606e')});box(X,490,R-X,2,'#dbe1e5');
     y=560;for(const[t,v]of lines(r)){tx(t,X,y,32);tx(rs(v),R,y,34,600,'right');y+=60}
     box(X,y-20,R-X,100,'#16866a');tx('Net payable',X+28,y+42,36,700,'left','#fff');tx(rs(r.net),R-28,y+44,48,700,'right','#fff');y+=140;
     tx('Already paid',X,y,32);tx(rs(r.paid),R,y,34,600,'right');y+=54;tx(r.pend<0?'Overpaid':'Pending',X,y,32,700);tx(rs(Math.abs(r.pend)),R,y,34,700,'right');y+=54;
     tx('Advance balance after this salary',X,y,32);tx(rs(r.left),R,y,34,600,'right');y+=70;
     tx(r.ap?'Approved on '+dn(r.ap):'DRAFT, not approved yet',X,y,30,700,'left',r.ap?'#137459':'#b3303a');
-    box(X,1600,340,2,'#101c2c');box(R-340,1600,340,2,'#101c2c');tx('Employee signature',X,1640,26);tx('Owner signature',R,1640,26,400,'right')
+    box(X,1600,340,2,'#101c2c');box(R-340,1600,340,2,'#101c2c');tx('Employee signature',X,1640,26);tx('Owner signature',R,1640,26,400,'right')}
   }else{
     const C=k==='att'?[['Present',r=>r.c.P],['Overtime',r=>r.c.OT],['Half day',r=>r.c.H],['Absent',r=>r.c.A],['Paid leave',r=>r.c.PL],['Unpaid leave',r=>r.c.UL],['Week off',r=>r.c.WO],['Holiday',r=>r.c.HO],['Not marked',r=>r.c.none]]:[['Base',r=>r.basic],['Additions',r=>r.com+r.bonus+r.ot],['Deductions',r=>r.cut+r.ded],['Advance',r=>r.rec],['Net payable',r=>r.net],['Paid',r=>r.paid],['Pending',r=>r.pend]],f=k==='att'?String:rs,cx=i=>R-(C.length-1-i)*(k==='att'?142:176);
     y=260;tx('Employee',X,y,26,600);C.forEach((c,i)=>tx(c[0],cx(i),y,k==='att'?23:26,600,'right'));box(X,y+20,R-X,3,'#101c2c');y+=70;
@@ -514,7 +532,7 @@ askgo(d){const[p,x,id]=d.v.split('|');ui.emp=null;if(p==='att')ui.date=x;else if
 say(d){const a=answer(ui.ask[+d.v]);tts.speak([a.title,a.big,a.sub,...a.rows.slice(0,12).map(x=>x.join(', '))].filter(Boolean).join('. ').replace(/₹([\d,]+)/g,'$1 rupees').slice(0,1900),{language:'en'}).catch(()=>toast('Could not read it aloud'))},
 go(d){guard(()=>{if(rec)rec.abort();ui.p=d.v;ui.emp=null;draw()})},back(){ui.emp=null;draw()},close,
 month(d){ui.m=addM(ui.m,+d.v);draw(1)},day(d){guard(()=>{ui.date=addD(ui.date,+d.v);draw(1)})},
-openemp(d){ui.emp=d.v;draw()},opensal(d){ui.p='sal';ui.emp=d.v;draw()},
+openemp(d){ui.emp=d.v;draw()},openmon(d){ui.p='rep';ui.emp=d.v;draw()},opensal(d){ui.p='sal';ui.emp=d.v;draw()},
 editemp(d){open('emp',{id:d.v||null})},newpay(d){if(!S.emp.length)return open('emp');open('pay',{kind:d.v,emp:ui.p==='sal'?ui.emp:null})},newleave(){if(!S.emp.length)return open('emp');open('leave')},
 active(d){const e=emp(d.v),er=attempt(()=>{const o=e.off.find(x=>!x.to);if(o){o.to=today();log(`${e.name}: reactivated`)}else{e.off.push({from:S.att[e.id]?.[today()]?addD(today(),1):today(),to:null});log(`${e.name}: deactivated`)}});toast(er||'Saved');draw(1)},
 mark(d){const x=ui.draft??={},v=S.att[d.e]?.[ui.date];if(v===d.v&&d.v!=='OT')delete x[d.e];else x[d.e]={v:d.v,...(d.v==='OT'?{h:S.ot[d.e+ui.date]||2}:{})};if(!Object.keys(x).length)ui.draft=null;draw(1)},
@@ -544,7 +562,7 @@ async useit(){const{doc,name}=sheet.a;close();sync('saving');
   try{await load()}catch{location.reload();return}ui={p:'dash',date:today(),m:firstMonth(),emp:null,who:null,draft:null,miss:{}};sync('saved');draw();show('The older copy is open now')},
 install(){if(inst){inst.prompt();inst=null}else show(matchMedia('(display-mode: standalone)').matches?'It is already installed on this phone.':/iphone|ipad/i.test(navigator.userAgent)?'In Safari, tap Share, then “Add to Home Screen”.':'In Chrome, tap the ⋮ menu, then “Install app” or “Add to Home screen”.',7000)},
 async logout(){if(sending||dirty)return show('Your last change is not saved yet. Save it before you log out.');await sb.auth.signOut();location.reload()},
-savepdf(){const k=sheet.a.k;file(pdf($('cv')),(k.startsWith('slip')?'payslip-'+emp(k.slice(5)).name.replace(/[^\w]+/g,'-'):k==='att'?'attendance-report':'payroll-register')+'-'+ui.m+'.pdf');$('pm').textContent='The PDF is in Downloads.'}};
+savepdf(){const k=sheet.a.k;file(pdf($('cv')),(/^(slip|mon):/.test(k)?(k[0]==='m'?'monthly-report-':'payslip-')+emp(k.split(':')[1]).name.replace(/[^\w]+/g,'-'):k==='att'?'attendance-report':'payroll-register')+'-'+ui.m+'.pdf');$('pm').textContent='The PDF is in Downloads.'}};
 function file(b,name){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)DO[b.dataset.do](b.dataset)});
 dlg.addEventListener('close',()=>{if(!dlg.open)sheet=null});
