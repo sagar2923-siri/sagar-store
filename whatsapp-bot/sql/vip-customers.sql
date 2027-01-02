@@ -3,6 +3,7 @@
 
 alter table public.wa_customers add column if not exists vip boolean not null default false;
 alter table public.wa_customers add column if not exists vip_ok boolean not null default false;   -- said yes to WhatsApp messages
+alter table public.wa_customers add column if not exists vip_size text;                           -- 'XL, 34, UK 8'
 alter table public.wa_customers add column if not exists vip_lang text not null default 'kn';
 alter table public.wa_customers add column if not exists vip_said_at timestamptz;                  -- owner's last VIP message
 alter table public.wa_customers add column if not exists vip_said_what text;
@@ -59,7 +60,7 @@ begin
   if not private.is_sg_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
   return jsonb_build_object(
     'customers', (select coalesce(jsonb_agg(jsonb_build_object(
-        'id', c.id, 'phone', c.phone, 'who', coalesce(c.name, c.wa_profile_name), 'notes', c.notes, 'ok', c.vip_ok, 'lang', c.vip_lang,
+        'id', c.id, 'phone', c.phone, 'who', coalesce(c.name, c.wa_profile_name), 'notes', c.notes, 'ok', c.vip_ok, 'lang', c.vip_lang, 'size', c.vip_size,
         'said_at', c.vip_said_at, 'said_what', c.vip_said_what, 'later', c.vip_later,
         'chat', (select v.id from public.wa_conversations v where v.customer_id = c.id order by v.last_message_at desc limit 1),
         'buys', (select coalesce(jsonb_agg(to_jsonb(b) order by b.at desc, b.id), '[]'::jsonb) from (
@@ -82,7 +83,8 @@ begin
              group by s.id) b))), '[]'::jsonb)
       from public.wa_customers c where c.vip),
     'products', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'price', p.price,
-                    'type', private.wa_type(p.category, p.name), 'brand', nullif(trim(p.brand), '')) order by p.created_at desc), '[]'::jsonb)
+                    'type', private.wa_type(p.category, p.name), 'brand', nullif(trim(p.brand), ''),
+                    'sizes', private.wa_stock(p.id, null, null)->'sizes_in_stock') order by p.created_at desc), '[]'::jsonb)
                    from public.sg_products p where coalesce(p.stock, 0) > 0));
 end $$;
 revoke all on function public.wa_admin_vip() from public, anon;
