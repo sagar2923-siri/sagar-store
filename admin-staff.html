@@ -102,11 +102,13 @@ const addD=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)},addM=(m
 const mn=m=>MON[dt(m).getMonth()]+' '+m.slice(0,4),dn=s=>dt(s).getDate()+' '+MON[dt(s).getMonth()].slice(0,3)+' '+s.slice(0,4);
 const dim=m=>{const d=dt(m);return new Date(d.getFullYear(),d.getMonth()+1,0).getDate()};
 const ST={P:'Present',A:'Absent',H:'Half Day',OT:'Overtime',PL:'Paid Leave',UL:'Unpaid Leave',WO:'Week Off',HO:'Holiday'};
-const KIND={salary:'Salary payment',advance:'Advance',bonus:'Bonus',commission:'Commission',deduction:'Deduction'};
+const KIND={salary:'Salary payment',advance:'Advance',commission:'Sales bonus',clearance:'Stock clearance commission',bonus:'Other bonus',deduction:'Deduction'};
+/* Money added to or cut from a month's salary. The owner types each amount. */
+const ADJ=['commission','clearance','bonus','deduction'];
 /* Starting pay rules for an employee. The owner can change every one of them, for each employee. */
 const RULE={paid:1,adj:0,cut:'day',fix:0,half:'half',off:'no',adv:'all',max:1000};
 /* ---------- A new, empty book ---------- */
-const fresh=(start,ot)=>({v:3,rec:{},start,emp:[],att:{},ot:{},note:{},tx:[],appr:{},log:[],n:1,rules:{carry:'yes',div:'30',ot,wa:'yes'}});
+const fresh=start=>({v:3,rec:{},start,emp:[],att:{},ot:{},note:{},tx:[],appr:{},log:[],n:1,rules:{carry:'yes',div:'30',ot:0,wa:'yes'}});
 
 /* ---------- Rules and salary ---------- */
 let S;
@@ -116,8 +118,10 @@ const works=(e,d)=>d>=e.join&&!e.off.some(o=>o.from<=d&&(!o.to||d<o.to));
 const inMonth=(e,m)=>{for(let i=1;i<=dim(m);i++)if(works(e,m+'-'+p2(i)))return true;return false};
 const rate=(e,m)=>{let h=e.hist[0];for(const x of e.hist)if(x.from<=m)h=x;return h};
 const rule=(e,m)=>{let h=e.rules[0];for(const x of e.rules)if(x.from<=m)h=x;return h};
-/* A changed rule starts from the first month that is not approved yet. */
-const openMonth=e=>{let q=S.start;while(S.appr[e.id+q])q=addM(q,1);return q};
+/* Overtime pay is set for each employee. Books started before that had one amount for the shop, used until the owner sets one. */
+const otRate=(e,m)=>rule(e,m).ot??S.rules.ot??0;
+/* A changed rule starts after the last approved month. Months before the employee joined are never approved, so they cannot be used to count. */
+const openMonth=e=>{const l=Object.keys(S.appr).filter(k=>k.startsWith(e.id)).map(k=>k.slice(e.id.length)).sort().pop();return l?addM(l,1):S.start};
 const sumTx=(e,m,k)=>S.tx.reduce((z,t)=>z+(!t.void&&t.emp===e.id&&t.kind===k&&t.month===m?t.amt:0),0);
 function base(e,m){
   const c={P:0,A:0,H:0,OT:0,PL:0,UL:0,WO:0,HO:0,none:0},n=dim(m),a=S.att[e.id]||{},h=rate(e,m);let w=0,hrs=0;
@@ -125,8 +129,8 @@ function base(e,m){
   const u=rule(e,m),hc=u.half==='none'?0:.5,lost=c.A+c.UL+c.H*hc,worked=c.P+c.OT+c.H/2,day=h.type==='m'?h.pay/(S.rules.div==='30'?30:n):h.pay;
   const days=c.P+c.OT+c.H*(1-hc)+c.PL+(u.off==='yes'?c.WO+c.HO:0),one=u.cut==='none'?0:u.cut==='fix'?u.fix:day;
   const basic=Math.round(h.type==='m'?h.pay*w/n:days*h.pay),cut=h.type==='m'?Math.min(basic,Math.round(lost*one)):0;
-  const bonus=sumTx(e,m,'bonus'),com=sumTx(e,m,'commission'),ot=Math.round(hrs*S.rules.ot),ded=Math.min(sumTx(e,m,'deduction'),basic-cut+bonus+com+ot);
-  return{c,lost,worked,days,hrs,pay:h.pay,type:h.type,basic,cut,bonus,com,ot,ded,gross:basic-cut+bonus+com+ot-ded}}
+  const bonus=sumTx(e,m,'bonus'),com=sumTx(e,m,'commission'),clr=sumTx(e,m,'clearance'),ot=Math.round(hrs*otRate(e,m)),ded=Math.min(sumTx(e,m,'deduction'),basic-cut+bonus+com+clr+ot);
+  return{c,lost,worked,days,hrs,pay:h.pay,type:h.type,basic,cut,bonus,com,clr,ot,ded,gross:basic-cut+bonus+com+clr+ot-ded}}
 /* Goes month by month, so an advance is recovered once and the rest moves forward. An approved month keeps its saved figures. */
 const advLimit=(e,q)=>{const u=rule(e,q);return S.rec[e.id+q]??(u.adv==='all'?Infinity:u.adv==='part'?u.max:0)};
 function chain(e,m){
@@ -194,9 +198,9 @@ const mstep=()=>`<div class="step">${btn('month','‹','','-1',`aria-label="Prev
 const tb=(cls,h,rows)=>`<table class="${cls}"><thead><tr>${h.map(x=>`<th ${x[1]?'class="num"':''}>${x[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${h[i][1]?'num':''} ${h[i][2]||''}" data-l="${h[i][0]}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 const per=h=>`${rs(h.pay)} per ${h.type==='m'?'month':'day'}`;
 const status=r=>r.ap?(r.pend<0?'<span class="bad">Overpaid</span>':r.pend?(r.paid?'<span class="amb">Part paid</span>':'<span class="amb">Approved, not paid</span>'):'<span class="ok">Paid</span>'):'<span class="mut">Draft</span>';
-const lines=r=>[[r.type==='m'?'Base salary':`Daily pay (${(r.days??r.worked+r.c.PL)} days × ${rs(r.pay)})`,r.basic],['Commission',r.com],['Bonus',r.bonus],[`Overtime (${r.hrs} hours)`,r.ot],[`Unpaid days (${r.lost})`,-r.cut],['Other deductions',-r.ded],['Advance recovered',-r.rec]].filter((x,i)=>!i||x[1]);
+const lines=r=>[[r.type==='m'?'Base salary':`Daily pay (${(r.days??r.worked+r.c.PL)} days × ${rs(r.pay)})`,r.basic],['Sales bonus',r.com],['Stock clearance commission',r.clr||0],['Other bonus',r.bonus],[`Overtime (${r.hrs} hours)`,r.ot],[`Unpaid days (${r.lost})`,-r.cut],['Other deductions',-r.ded],['Advance recovered',-r.rec]].filter((x,i)=>!i||x[1]||x[0].startsWith('Overtime')&&r.hrs);
 const breakdown=r=>lines(r).map(([k,v])=>`<div class="ln"><span>${k}</span><span class="num">${rs(v)}</span></div>`).join('')+`<div class="ln t"><span>Net payable</span><span class="num">${rs(r.net)}</span></div><div class="ln"><span>Already paid</span><span class="num">${rs(r.paid)}</span></div><div class="ln"><b>${r.pend<0?'Overpaid':'Pending'}</b><b class="num">${rs(Math.abs(r.pend))}</b></div>`;
-const ruleText=(e,m=openMonth(e))=>{const u=rule(e,m),d=rate(e,m).type==='d';return[`${u.paid} paid leave day${u.paid===1?'':'s'} a month`,...(d?[u.off==='yes'?'Week off and holiday are paid':'Week off and holiday are not paid']:[u.cut==='day'?'Extra leave cuts one day’s salary':u.cut==='fix'?`Extra leave cuts ${rs(u.fix)} a day`:'Extra leave is not cut']),u.half==='half'?'Half day cuts half a day':'Half day is not cut',u.adv==='all'?'Advance is cut fully in the same month':u.adv==='part'?`Advance is cut up to ${rs(u.max)} a month`:'Advance is cut only when you enter it']};
+const ruleText=(e,m=openMonth(e))=>{const u=rule(e,m),d=rate(e,m).type==='d';return[`${u.paid} paid leave day${u.paid===1?'':'s'} a month`,...(d?[u.off==='yes'?'Week off and holiday are paid':'Week off and holiday are not paid']:[u.cut==='day'?'Extra leave cuts one day’s salary':u.cut==='fix'?`Extra leave cuts ${rs(u.fix)} a day`:'Extra leave is not cut']),u.half==='half'?'Half day cuts half a day':'Half day is not cut',u.adv==='all'?'Advance is cut fully in the same month':u.adv==='part'?`Advance is cut up to ${rs(u.max)} a month`:'Advance is cut only when you enter it',otRate(e,m)?`Overtime pays ${rs(otRate(e,m))} an hour`:'Overtime pays nothing (₹0 an hour)']};
 const ruleCard=e=>`<div class="card"><div class="flex sp"><b style="font-size:18px">${esc(e.name)}</b>${btn('rules','Edit rules','',e.id)}</div><ul style="margin:8px 0 0;padding-left:20px">${ruleText(e).map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
 /* The message only opens in WhatsApp. The owner presses Send there. */
 const waText=t=>{const e=emp(t.emp),sal=t.kind==='salary',r=chain(e,sal?t.month:now());return`Sagar Garments\nHello ${e.name},\nYou received ${rs(t.amt)} as ${sal?'salary for '+mn(t.month):'an advance'} on ${dn(t.date)} (${t.mode}).${t.ref?`\nReference: ${t.ref}`:''}${t.note?`\nNote: ${t.note}`:''}\n${sal?`Salary pending: ${rs(Math.max(0,r.pend))}`:`Total advance balance: ${rs(r.out)}`}`};
@@ -331,7 +335,7 @@ emp(){
   return`<div class="flex sp" style="margin-bottom:14px"><span class="mut">${S.emp.filter(e=>!inactive(e)).length} active, ${S.emp.filter(inactive).length} inactive</span>${btn('editemp','Add Employee','go')}</div>`+S.emp.map(e=>{const h=rate(e,now());return`<div class="card"><div class="flex sp"><b style="font-size:18px">${esc(e.name)}</b><span class="${inactive(e)?'bad':'ok'}">${inactive(e)?'Inactive':'Active'}</span></div><p class="mut">${esc(e.code)}, ${esc(e.role)}, ${esc(e.phone)}</p><div class="flex sp"><b class="num">${rs(h.pay)} per ${h.type==='m'?'month':'day'}</b>${btn('openemp','View profile','',e.id)}</div></div>`}).join('')},
 one(){
   const e=emp(ui.emp),h=rate(e,now());
-  return btn('back','‹ All employees')+`<div style="height:12px"></div><div class="card"><div class="flex sp"><b style="font-size:24px">${esc(e.name)}</b><span class="${inactive(e)?'bad':'ok'}">${inactive(e)?'Inactive':'Active'}</span></div>${[['Employee ID',e.code],['Phone',e.phone],['Job role',e.role],['Joining date',dn(e.join)],['Salary',rs(h.pay)+' per '+(h.type==='m'?'month':'day')],['Notes',e.notes||'None']].map(([k,v])=>`<div class="ln"><span class="mut">${k}</span><span>${esc(v)}</span></div>`).join('')}<div class="two">${btn('editemp','Edit','go',e.id)}${btn('active',inactive(e)?'Reactivate':'Deactivate','',e.id)}</div></div>
+  return btn('back','‹ All employees')+`<div style="height:12px"></div><div class="card"><div class="flex sp"><b style="font-size:24px">${esc(e.name)}</b><span class="${inactive(e)?'bad':'ok'}">${inactive(e)?'Inactive':'Active'}</span></div>${[['Employee ID',e.code],['Phone',e.phone],['Job role',e.role],['Joining date',dn(e.join)],['Salary',rs(h.pay)+' per '+(h.type==='m'?'month':'day')],['Notes',e.notes||'None']].map(([k,v])=>`<div class="ln"><span class="mut">${k}</span><span>${esc(v)}</span></div>`).join('')}<div class="two">${btn('openslip','Salary slip PDF','go',e.id)}${btn('editemp','Edit','',e.id)}${btn('active',inactive(e)?'Reactivate':'Deactivate','',e.id)}</div></div>
   <h2>Pay rules</h2>${ruleCard(e)}<h2>Salary history</h2><div class="card">${e.hist.map(x=>`<div class="ln"><span>From ${mn(x.from)}</span><span class="num">${rs(x.pay)} per ${x.type==='m'?'month':'day'}</span></div>`).join('')}</div><h2>Attendance</h2>${mstep()}<div class="card">${calendar(e,ui.m)}</div>`},
 att(){
   const d=ui.date,L=S.emp.filter(e=>works(e,d)),past=missed().filter(x=>x<today()).length,dr=ui.draft||{},get=e=>dr[e.id]?.v??(S.att[e.id]||{})[d],n=Object.keys(dr).length;
@@ -343,10 +347,10 @@ leave(){
   return`<div class="flex sp">${mstep()}${btn('newleave','Add Leave','go')}</div><h2 style="margin-top:8px">Paid leave balance</h2><div class="card">${tb('stack',[['Name',0,'w'],['Credited',1],['Used',1],['Balance',1]],L.map(e=>{const l=leave(e,ui.m);return[`<span class="flex sp"><b>${esc(e.name)}</b>${btn('editbal','Edit balance','lk',e.id)}</span>`,l.cred,l.used,`<b class="${l.bal<0?'bad':''}">${l.bal}</b>`]}))}<p class="mut">Each employee has their own number of paid days. Change it in Settings. ${S.rules.carry==='yes'?`Unused days carry forward, counted from ${mn(S.start)}.`:'Unused days do not carry forward.'}</p></div>
   <h2>Leave history</h2><div class="card">${R.length?tb('stack',[['Name',0,'w'],['Dates'],['Days'],['Action',0,'x']],R.map(r=>[`<b>${esc(r.e.name)}</b>, <span class="k ${r.v}">${ST[r.v]}</span>${r.note?', '+esc(r.note):''}`,span(r),r.n,`<span class="lks">${btn('editleave','Edit','lk',[r.e.id,r.from,r.to].join())}${btn('delleave','Remove','lk',[r.e.id,r.from,r.to].join())}</span>`])):'<p>No leave recorded yet.</p>'}</div>`},
 sal(){
-  if(ui.emp){const e=emp(ui.emp),r=chain(e,ui.m),adj=S.tx.filter(t=>t.emp===e.id&&t.month===ui.m&&['bonus','commission','deduction'].includes(t.kind)).sort(byDate);
+  if(ui.emp){const e=emp(ui.emp),r=chain(e,ui.m),adj=S.tx.filter(t=>t.emp===e.id&&t.month===ui.m&&ADJ.includes(t.kind)).sort(byDate);
     return btn('back','‹ All salaries')+`<div style="height:12px"></div>`+mstep()+(inMonth(e,ui.m)?`<div class="pair"><div class="card"><div class="flex sp"><b style="font-size:22px">${esc(e.name)}</b>${status(r)}</div><p class="mut">${r.type==='m'?'Monthly salary':'Daily pay'}, ${per(r)}</p>${breakdown(r)}${r.left?`<p class="mut">Advance moving to next month: ${rs(r.left)}</p>`:''}</div>
     <div><div class="card"><div class="day"><div><b>${r.c.P+r.c.OT}</b><span>Present</span></div><div><b>${r.c.H}</b><span>Half days</span></div><div><b>${r.c.PL}</b><span>Paid leave</span></div><div><b>${r.c.A+r.c.UL}</b><span>Unpaid</span></div></div>${!r.ap&&r.c.none?`<p class="amb">${r.c.none} day${r.c.none>1?'s':''} not marked. ${r.type==='m'?'They are not cut from salary.':'They are not paid.'}</p>${btn('go','Fill missed days','','miss')}`:''}</div>
-    <div class="acts" style="grid-template-columns:1fr 1fr">${r.ap?(r.pend>0?btn('newpay','Add Payment','go','salary'):'')+btn('reopen','Reopen salary'):btn('approve','Review and approve','go')+btn('newpay','Add bonus or deduction','','commission')+(r.old+r.adv?btn('advcut','Change advance cut'):'')}${btn('slip','Payslip PDF')}</div>${r.ap?`<p class="mut">Approved on ${dn(r.ap)}. Figures are locked.</p>`:''}</div></div>
+    <div class="acts" style="grid-template-columns:1fr 1fr">${r.ap?(r.pend>0?btn('newpay','Add Payment','go','salary'):'')+btn('reopen','Reopen salary'):btn('approve','Review and approve','go')+btn('newpay','Add bonus or deduction','','commission')+(r.old+r.adv?btn('advcut','Change advance cut'):'')}${btn('slip','Salary slip PDF')}</div>${r.ap?`<p class="mut">Approved on ${dn(r.ap)}. Figures are locked.</p>`:''}</div></div>
     ${adj.length?`<h2>Additions and deductions</h2><div class="card">${tb('stack',[['Date'],['Details',0,'w'],['Amount',1]],adj.map(t=>{const x=txRow(t);if(!t.void&&!r.ap)x[1]+=`<span class="lks">${btn('edittx','Edit','lk',t.id)}${btn('void','Cancel','lk',t.id)}</span>`;return x}))}</div>`:''}`:'<p>This employee was not working in this month.</p>')}
   const L=S.emp.filter(e=>inMonth(e,ui.m)).map(e=>[e,chain(e,ui.m)]),T=k=>L.reduce((z,x)=>z+x[1][k],0);
   return mstep()+`<div class="hero"><small>Net payable, all employees</small><big class="num">${rs(T('net'))}</big><div class="in"><div><small>Paid</small><b class="num">${rs(T('paid'))}</b></div><div><small>Pending</small><b class="num">${rs(T('pend'))}</b></div><div><small>Approved</small><b>${L.filter(x=>x[1].ap).length} of ${L.length}</b></div></div></div>`+
@@ -358,16 +362,16 @@ pay(){
   <h2>Advance balance today</h2><div class="card">${tb('stack',[['Name',0,'w'],['Given',1],['Recovered',1],['Balance',1]],A.map(([e,r])=>{const g=S.tx.reduce((z,t)=>z+(!t.void&&t.emp===e.id&&t.kind==='advance'?t.amt:0),0);return[`<b>${esc(e.name)}</b>`,rs(g),rs(g-r.out),`<b>${rs(r.out)}</b>`]}))}<p class="mut">An advance counts as recovered when that month’s salary is approved.</p></div>`},
 rep(){
   const L=S.emp.filter(e=>inMonth(e,ui.m));
-  return mstep()+`<div class="card flex sp"><div><b>Payroll register</b><p class="mut">Salary, additions, deductions, paid and pending</p></div>${btn('pdf','Open PDF','go','payroll')}</div><div class="card flex sp"><div><b>Attendance report</b><p class="mut">Monthly totals for every employee</p></div>${btn('pdf','Open PDF','go','att')}</div><h2>Payslips</h2>`+L.map(e=>`<div class="card flex sp"><div><b>${esc(e.name)}</b><p class="mut">${chain(e,ui.m).ap?'Approved':'Draft, not approved yet'}</p></div>${btn('pdf','Payslip PDF','','slip:'+e.id)}</div>`).join('')},
+  return mstep()+`<h2 style="margin-top:0">Salary slip for one employee</h2><p class="mut">One PDF with everything: days worked, leave dates, bonus, advances, payments and salary. Ready to forward.</p>${L.map(e=>`<div class="card flex sp"><b style="font-size:18px">${esc(e.name)}</b>${btn('pdf','Salary slip PDF','go','slip:'+e.id)}</div>`).join('')}<h2>All employees</h2><div class="card flex sp"><div><b>Payroll register</b><p class="mut">Salary, additions, deductions, paid and pending</p></div>${btn('pdf','Open PDF','go','payroll')}</div><div class="card flex sp"><div><b>Attendance report</b><p class="mut">Monthly totals for every employee</p></div>${btn('pdf','Open PDF','go','att')}</div>`},
 portal(){
   const e=emp(ui.who)||S.emp[0],r=chain(e,ui.m),l=leave(e,ui.m),lv=runs(e).reverse(),tx=S.tx.filter(t=>t.emp===e.id&&!t.void&&['salary','advance'].includes(t.kind)).sort(byDate);
   return`<div class="card"><label for="p-who" style="margin-top:0">Owner preview: see what this employee sees</label><select id="p-who">${S.emp.map(x=>`<option value="${x.id}" ${x===e?'selected':''}>${esc(x.name)}</option>`).join('')}</select><p class="mut">View only. Only you can open this page.</p></div>${mstep()}
-  ${inMonth(e,ui.m)?`<div class="pair"><div class="card"><b style="font-size:22px">${esc(e.name)}</b><p class="mut">${esc(e.code)}, ${esc(e.role)}, joined ${dn(e.join)}</p>${r.ap?breakdown(r)+btn('pdf','Payslip PDF','','slip:'+e.id):'<p>Salary for this month appears here after the owner approves it.</p>'}<div class="ln"><span>Paid leave balance</span><b>${l.bal} days</b></div><div class="ln"><span>Advance balance</span><b class="num">${rs(r.out)}</b></div></div><div class="card">${calendar(e,ui.m)}</div></div>`:'<p>No records for this month.</p>'}
+  ${inMonth(e,ui.m)?`<div class="pair"><div class="card"><b style="font-size:22px">${esc(e.name)}</b><p class="mut">${esc(e.code)}, ${esc(e.role)}, joined ${dn(e.join)}</p>${r.ap?breakdown(r)+btn('pdf','Salary slip PDF','','slip:'+e.id):'<p>Salary for this month appears here after the owner approves it.</p>'}<div class="ln"><span>Paid leave balance</span><b>${l.bal} days</b></div><div class="ln"><span>Advance balance</span><b class="num">${rs(r.out)}</b></div></div><div class="card">${calendar(e,ui.m)}</div></div>`:'<p>No records for this month.</p>'}
   <h2>Payment history</h2><div class="card">${tx.length?tb('stack',[['Date'],['Details',0,'w'],['Amount',1]],tx.map(t=>txRow(t))):'<p>No payments yet.</p>'}</div><h2>Leave history</h2><div class="card">${lv.map(x=>`<div class="ln"><span>${span(x)}</span><span class="k ${x.v}">${ST[x.v]}, ${x.n}</span></div>`).join('')||'<p>No leave recorded.</p>'}</div>`},
 set(){
-  const r=S.rules,o=(id,l,a)=>`<label for="r-${id}">${l}</label><select id="r-${id}">${a.map(([v,t])=>`<option value="${v}" ${r[id]===v?'selected':''}>${t}</option>`).join('')}</select>`,n=(id,l,s=1)=>`<label for="r-${id}">${l}</label><input id="r-${id}" type="number" min="0" step="${s}" inputmode="decimal" value="${r[id]}">`;
+  const r=S.rules,o=(id,l,a)=>`<label for="r-${id}">${l}</label><select id="r-${id}">${a.map(([v,t])=>`<option value="${v}" ${r[id]===v?'selected':''}>${t}</option>`).join('')}</select>`;
   return`<h2 style="margin-top:0">Rules for each employee</h2>${S.emp.filter(e=>!inactive(e)).map(ruleCard).join('')}
-  <h2>Rules for the whole shop</h2><div class="card">${o('carry','Carry unused paid leave forward?',[['yes','Yes'],['no','No']])}${o('div','One day’s salary for monthly staff',[['30','Monthly salary ÷ 30'],['real','Monthly salary ÷ days in that month']])}${n('ot','Overtime pay per hour (₹)')}${o('wa','Show WhatsApp message after a payment or advance',[['yes','On'],['no','Off']])}<p class="mut">Approved months do not change.</p></div>
+  <h2>Rules for the whole shop</h2><div class="card">${o('carry','Carry unused paid leave forward?',[['yes','Yes'],['no','No']])}${o('div','One day’s salary for monthly staff',[['30','Monthly salary ÷ 30'],['real','Monthly salary ÷ days in that month']])}${o('wa','Show WhatsApp message after a payment or advance',[['yes','On'],['no','Off']])}<p class="mut">Approved months do not change.</p></div>
   <h2>Activity log</h2><div class="card">${S.log.slice(0,15).map(l=>`<div class="ln"><span>${esc(l.x)}</span><span class="mut">Owner, ${new Date(l.t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span></div>`).join('')}</div>
   <h2>Backup</h2><div class="card"><p style="margin-top:0">Every save is also kept as a copy in your shop’s database. Once a month, save one file in your phone or Google Drive too.</p><div class="flex">${btn('backup','Save backup file','go')}${btn('copies','Bring back an older copy')}${btn('pickfile','Open a backup file')}</div><input type="file" id="b-file" accept=".json,application/json" hidden></div>
   <div class="flex" style="margin-top:20px">${btn('install','Install on this phone')}<a href="admin.html" class="lk" style="padding:10px 0">Open Admin</a>${btn('logout','Log out')}</div>`},
@@ -395,25 +399,27 @@ const inp=(id,l,v,x='')=>`<label for="${id}">${l}</label><input id="${id}" value
 const sel=(id,l,v,a)=>`<label for="${id}">${l}</label><select id="${id}">${a.map(([k,t])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
 const form=(k,t,b,ok='Save')=>`<form data-f="${k}"><h2>${t}</h2>${b}<div id="err" role="alert"></div><div class="two">${btn('close','Close')}<button class="go">${ok}</button></div></form>`;
 const names=()=>S.emp.map(e=>[e.id,e.name]);
+/* This month first, then older months that are not approved, so a wrong salary can be put right. */
+const monthsTo=a=>{const o=[];for(let q=now();q>=a;q=addM(q,-1))o.push(q);return o};
 const payMonths=id=>{const o=[],x=S.tx.find(t=>t.id===sheet?.a.id&&t.emp===id);for(let q=S.start;q<=now();q=addM(q,1)){const r=chain(emp(id),q);if(x?.month===q)r.pend+=x.amt;if(r.ap&&r.pend>0)o.push([q,`${mn(q)}, pending ${rs(r.pend)}`])}return o};
 const F={
 emp({id}={}){const e=emp(id)||{code:'SG-'+String(S.emp.length+1).padStart(3,'0'),name:'',phone:'',role:'',join:today(),notes:''},h=id?rate(e,now()):{pay:'',type:'m'};
-  return form('emp',id?'Edit employee':'Add employee',inp('f-name','Full name',e.name,'required maxlength="40"')+inp('f-code','Employee ID',e.code,'required maxlength="12"')+inp('f-phone','Phone number',e.phone,'type="tel" maxlength="16"')+inp('f-role','Job role',e.role,'maxlength="30"')+inp('f-join','Joining date (the real one, even if it is years ago)',id?e.join:'',`type="date" required max="${today()}"`)+sel('f-type','Salary type',h.type,[['m','Monthly salary'],['d','Daily pay']])+inp('f-pay',`Salary for one <span id="f-unit">${h.type==='m'?'month':'day'}</span> (₹)`,h.pay,'type="number" min="1" step="1" inputmode="numeric" required')+(id?`<p class="mut">A new salary starts from ${mn(now())}. Older months keep the old salary.</p>`:'')+inp('f-notes','Notes',e.notes,'maxlength="100"'))},
+  return form('emp',id?'Edit employee':'Add employee',inp('f-name','Full name',e.name,'required maxlength="40"')+inp('f-code','Employee ID',e.code,'required maxlength="12"')+inp('f-phone','Phone number',e.phone,'type="tel" maxlength="16"')+inp('f-role','Job role',e.role,'maxlength="30"')+inp('f-join','Joining date (the real one, even if it is years ago)',id?e.join:'',`type="date" required max="${today()}"`)+sel('f-type','Salary type',h.type,[['m','Monthly salary'],['d','Daily pay']])+inp('f-pay',`Salary for one <span id="f-unit">${h.type==='m'?'month':'day'}</span> (₹)`,h.pay,'type="number" min="1" step="1" inputmode="numeric" required')+(id?(openMonth(e)<now()?sel('f-from','A changed salary starts from',now(),monthsTo(openMonth(e)).map(q=>[q,mn(q)])):`<p class="mut">A new salary starts from ${mn(now())}. Older months keep the old salary.</p>`):'')+inp('f-notes','Notes',e.notes,'maxlength="100"'))},
 rules({id}){const e=emp(id),q=openMonth(e),u=rule(e,q),d=rate(e,q).type==='d',num=(i,l,v,st=1)=>inp(i,l,v,`type="number" min="0" step="${st}" inputmode="decimal" required`);
-  return form('rules',`Rules for ${esc(e.name)}`,num('u-paid','Paid leave days each month',u.paid,.5)+(d?sel('u-off','Pay for week off and holiday?',u.off,[['no','No'],['yes','Yes']]):sel('u-cut','Cut for one extra leave or absent day',u.cut,[['day','One day’s salary'],['fix','A fixed amount'],['none','No cut']])+`<div id="u-fixb" ${u.cut==='fix'?'':'hidden'}>${num('u-fix','Cut for one day (₹)',u.fix)}</div>`)+sel('u-half','Cut for a half day',u.half,[['half','Half a day'],['none','No cut']])+sel('u-adv','Take back advance from salary',u.adv,[['all','Full amount in the same month'],['part','Up to a fixed amount each month'],['ask','Only when I enter it']])+`<div id="u-maxb" ${u.adv==='part'?'':'hidden'}>${num('u-max','Most to cut each month (₹)',u.max)}</div><label class="flex"><input type="checkbox" id="u-all" style="width:24px;min-height:24px"> Use these rules for all employees</label><p class="mut">Starts from ${mn(q)}. Approved months do not change.</p>`)},
+  return form('rules',`Rules for ${esc(e.name)}`,num('u-paid','Paid leave days each month',u.paid,.5)+(d?sel('u-off','Pay for week off and holiday?',u.off,[['no','No'],['yes','Yes']]):sel('u-cut','Cut for one extra leave or absent day',u.cut,[['day','One day’s salary'],['fix','A fixed amount'],['none','No cut']])+`<div id="u-fixb" ${u.cut==='fix'?'':'hidden'}>${num('u-fix','Cut for one day (₹)',u.fix)}</div>`)+sel('u-half','Cut for a half day',u.half,[['half','Half a day'],['none','No cut']])+sel('u-adv','Take back advance from salary',u.adv,[['all','Full amount in the same month'],['part','Up to a fixed amount each month'],['ask','Only when I enter it']])+`<div id="u-maxb" ${u.adv==='part'?'':'hidden'}>${num('u-max','Most to cut each month (₹)',u.max)}</div>${num('u-ot','Overtime pay for one hour (₹), 0 if none',otRate(e,q))}<label class="flex" style="flex-wrap:nowrap"><input type="checkbox" id="u-all" style="width:24px;min-height:24px;flex:none"> Use these rules for all employees (overtime pay stays separate)</label><p class="mut">Starts from ${mn(q)}. Approved months do not change.</p>`)},
 balance({id,m}){const e=emp(id),l=leave(e,m);return form('balance',`Paid leave balance, ${esc(e.name)}`,inp('b-bal',`Balance in ${mn(m)} (days)`,l.bal,'type="number" min="0" max="365" step="0.5" inputmode="decimal" required')+`<p class="mut">${l.cred} credited, ${l.used} used. Enter the correct number of days left.</p>`)},
 advcut({id,m}){const r=chain(emp(id),m);return form('advcut',`Advance cut, ${mn(m)}`,`<div class="ln"><span>Advance to take back</span><b class="num">${rs(r.old+r.adv)}</b></div>`+inp('c-amt','Cut from this salary (₹)',r.rec,`type="number" min="0" max="${Math.min(r.old+r.adv,r.gross)}" step="1" inputmode="numeric" required`)+'<p class="mut">The rest moves to the next month. Enter 0 to cut nothing.</p>')},
 wa({id}){const t=S.tx.find(x=>x.id===id),e=emp(t.emp),m=waText(t);return`<h2>Tell ${esc(e.name)} on WhatsApp</h2><label for="w-text">Message (you can change it)</label><textarea id="w-text">${esc(m)}</textarea><p class="mut">${waNum(e.phone)?`Opens the chat with ${esc(e.phone)}. Press Send in WhatsApp.`:'No working phone number is saved for this employee, so WhatsApp will ask you to choose a contact.'}</p><div class="two">${btn('close','Not now')}<a class="go" id="w-go" target="_blank" rel="noopener" href="${esc(waLink(e,m))}">Open WhatsApp</a></div>`},
 pay({kind,emp:id,id:tid}){const old=S.tx.find(t=>t.id===tid);if(old){kind=old.kind;id=old.emp}const adj=!['salary','advance'].includes(kind);id=id||S.emp[0].id;
-  return form('pay',old?`Edit ${KIND[kind].toLowerCase()}`:adj?'Add bonus or deduction':kind==='salary'?'Add salary payment':'Add advance',sel('f-emp','Employee',id,names())+(adj?sel('f-kind','Type',kind,[['commission','Commission'],['bonus','Bonus'],['deduction','Deduction']]):'')+(kind==='salary'?'<div id="f-mbox"></div>':'')+inp('f-amt',kind==='salary'&&!old?'Amount (₹), full pending is filled in':'Amount (₹)',old?.amt??'','type="number" min="1" step="1" inputmode="numeric" required')+inp('f-date','Date',old?.date||today(),`type="date" required min="${S.start}-01" max="${today()}"`)+(adj?'':sel('f-mode','Payment mode',old?.mode||'Cash',['Cash','UPI','Bank transfer'].map(x=>[x,x]))+inp('f-ref','Reference number (optional)',old?.ref||'','maxlength="40"'))+inp('f-note','Note (optional)',old?.note||'','maxlength="100" placeholder="Example: for school fees"')+'<div id="dup"></div>')},
+  return form('pay',old?`Edit ${KIND[kind].toLowerCase()}`:adj?'Add bonus or deduction':kind==='salary'?'Add salary payment':'Add advance',sel('f-emp','Employee',id,names())+(adj?sel('f-kind','Type',kind,ADJ.map(x=>[x,KIND[x]])):'')+(kind==='salary'?'<div id="f-mbox"></div>':'')+inp('f-amt',kind==='salary'&&!old?'Amount (₹), full pending is filled in':'Amount (₹)',old?.amt??'','type="number" min="1" step="1" inputmode="numeric" required')+inp('f-date','Date',old?.date||(adj&&ui.p==='sal'&&ui.m<now()?ui.m+'-'+p2(dim(ui.m)):today()),`type="date" required min="${S.start}-01" max="${today()}"`)+(adj?'':sel('f-mode','Payment mode',old?.mode||'Cash',['Cash','UPI','Bank transfer'].map(x=>[x,x]))+inp('f-ref','Reference number (optional)',old?.ref||'','maxlength="40"'))+inp('f-note','Note (optional)',old?.note||'','maxlength="100" placeholder="Example: for school fees"')+'<div id="dup"></div>')},
 leave({emp:id,old}){const[oe,of,ot]=(old||'').split(',');return form('leave',old?'Edit leave':'Add leave',sel('f-emp','Employee',oe||id||S.emp[0].id,names())+sel('f-type','Leave type',old?S.att[oe][of]:'PL',[['PL','Paid Leave'],['UL','Unpaid Leave']])+inp('f-from','From',of||today(),`type="date" required min="${S.start}-01" max="${addD(today(),90)}"`)+inp('f-to','To',ot||today(),`type="date" required min="${S.start}-01" max="${addD(today(),90)}"`)+inp('f-note','Note (optional)',old?S.note[oe+of]||'':'','maxlength="60"')+`<p class="mut">${old?'Days you take out of the leave need attendance again.':'Saved leave also shows in Attendance.'}</p>`)},
-approve({emp:id,m}){const r=chain(emp(id),m);return form('approve',`Approve ${esc(emp(id).name)}, ${mn(m)}`,breakdown(r)+(m===now()?`<p class="amb">${mn(m)} is not over yet. After approval, attendance for this month is locked.</p>`:'')+(r.c.none?`<p class="amb">${r.c.none} day${r.c.none>1?'s are':' is'} still not marked.</p>`:''),'Approve salary')},
+approve({emp:id,m}){const r=chain(emp(id),m);return form('approve',`Approve ${esc(emp(id).name)}, ${mn(m)}`,breakdown(r)+(m===now()?`<p class="amb">${mn(m)} is not over yet. After approval, attendance for this month is locked.</p>`:'')+(r.c.none?`<p class="amb">${r.c.none} day${r.c.none>1?'s are':' is'} still not marked.</p>`:'')+(r.hrs&&!r.ot?`<p class="amb">${r.hrs} overtime hour${r.hrs===1?'':'s'}, but overtime pay for ${esc(emp(id).name)} is ₹0. Set it in Edit rules first.</p>`:'')+(r.ded<sumTx(emp(id),m,'deduction')?`<p class="amb">The deduction is ${rs(sumTx(emp(id),m,'deduction'))}, but only ${rs(r.ded)} can be cut from this salary. The rest does not move to the next month.</p>`:''),'Approve salary')},
 reason({what}){return form('reason',what==='reopen'?'Reopen approved salary':'Cancel this entry',`<p class="mut">${what==='reopen'?'You can correct the salary and approve it again. Payments already made stay.':'It stays in the history, marked as cancelled.'}</p>`+inp('f-why','Reason','','required maxlength="60"'),what==='reopen'?'Reopen':'Cancel entry')},
 pick({how,id,d}){const e=how==='day'?null:emp(id);return`<h2>${e?esc(e.name):'Everyone'}, ${dn(d)}</h2><div class="pick">${Object.entries(ST).filter(x=>x[0]!=='OT').map(([k,t])=>btn('picked',t,k,k)).join('')}</div><p style="margin-top:16px"><b>Overtime</b></p><div class="pick h" style="margin-top:8px">${[1,2,3,4].map(h=>btn('picked',h+' h','OT','OT:'+h)).join('')}</div><div class="two" style="grid-template-columns:1fr">${btn('close','Close')}</div>`},
 unsaved(){return`<h2>Attendance is not saved</h2><p>Save the changes for ${dn(ui.date)}?</p><div id="err" role="alert"></div><div class="two">${btn('discard','Do not save')}${btn('savego','Save All','go')}</div>`},
 copies({list}){return`<h2>Bring back an older copy</h2><p>The copy replaces everything entered after that time. Today’s records stay in the list, so you can come back.</p>${list.map(c=>btn('bring',new Date(c.t).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}),'',c.rev,'style="width:100%;margin-top:8px;min-height:50px"')).join('')||'<p>No copies yet.</p>'}<div class="two" style="grid-template-columns:1fr">${btn('close','Close')}</div>`},
 sure({doc,name}){return`<h2>Use this copy?</h2><p><b>${esc(name)}</b></p><p>${doc.emp.length} employees, ${doc.tx.length} money entries. It replaces what is open now.</p><div class="two">${btn('close','Close')}${btn('useit','Use this copy','go')}</div>`},
-pdf({k}){return`<h2>${k==='payroll'?'Payroll register':k==='att'?'Attendance report':'Payslip'}</h2><canvas id="cv" role="img" aria-label="PDF page preview"></canvas><p class="mut" id="pm"></p><div class="two">${btn('close','Close')}${btn('savepdf','Save PDF','go')}</div>`}};
+pdf({k}){return`<h2>${k==='payroll'?'Payroll register':k==='att'?'Attendance report':'Salary slip'}</h2><canvas id="cv" role="img" aria-label="PDF page preview"></canvas><p class="mut" id="pm"></p><div class="two">${k.startsWith('slip')&&canShare()?btn('savepdf','Save PDF')+btn('sharepdf','Forward PDF','go'):btn('close','Close')+btn('savepdf','Save PDF','go')}</div>${k.startsWith('slip')&&canShare()?btn('close','Close','lk'):''}`}};
 function open(k,a={}){sheet={k,a};dlg.innerHTML=F[k](a);if(!dlg.open)dlg.showModal();if(k==='pdf')paint(a.k);if(k==='pay')mbox()}
 function fillAmt(){const m=$('f-month')?.value;$('f-amt').value=m?chain(emp($('f-emp').value),m).pend:''}
 function mbox(){const b=$('f-mbox');if(!b)return;const o=payMonths($('f-emp').value);b.innerHTML=o.length?sel('f-month','Salary month',[S.tx.find(t=>t.id===sheet.a.id)?.month,ui.m,o[0][0]].find(q=>o.some(x=>x[0]===q)),o):'<p class="amb">No approved salary is pending for this employee. Approve the salary first, or use Add Advance.</p>';if(!sheet.a.id)fillAmt()}
@@ -434,8 +440,8 @@ let after=null;
 const SUB={
 emp(v,a){const pay=+v('f-pay'),type=v('f-type'),n={name:v('f-name'),code:v('f-code'),phone:v('f-phone'),role:v('f-role'),join:v('f-join'),notes:v('f-notes')};
   return attempt(()=>{if(!n.name)return'Enter the full name.';if(S.emp.some(e=>e.id!==a.id&&e.code.toLowerCase()===n.code.toLowerCase()))return'This Employee ID is already used.';
-    if(a.id){const e=emp(a.id),h=rate(e,now());if(n.join!==e.join&&laterApproved(e.id,S.start))return'Joining date cannot change after a salary is approved.';Object.assign(e,n);
-      if(h.pay!==pay||h.type!==type){if(S.appr[e.id+now()])return`${mn(now())} salary is approved. Reopen it before changing the salary.`;e.hist=e.hist.filter(x=>x.from!==now()).concat({from:now(),pay,type});log(`${n.name}: salary ${rs(h.pay)} to ${rs(pay)} per ${type==='m'?'month':'day'}`)}else log(`${n.name}: profile edited`)}
+    if(a.id){const e=emp(a.id),from=$('f-from')?v('f-from'):now(),h=rate(e,from);if(n.join!==e.join&&laterApproved(e.id,S.start))return'Joining date cannot change after a salary is approved.';Object.assign(e,n);
+      if(h.pay!==pay||h.type!==type||e.hist.some(x=>x.from>from)){if(S.appr[e.id+now()])return`${mn(now())} salary is approved. Reopen it before changing the salary.`;e.hist=e.hist.filter(x=>x.from<from).concat({from,pay,type});log(`${n.name}: salary ${rs(h.pay)} to ${rs(pay)} per ${type==='m'?'month':'day'} from ${mn(from)}`)}else log(`${n.name}: profile edited`)}
     else{const id='e'+S.n+++'_';S.emp.push({id,...n,hist:[{from:S.start,pay,type}],off:[],rules:[{from:S.start,...RULE}]});S.att[id]={};log(`${n.name}: employee added`);after=()=>open('rules',{id})}})},
 pay(v,a){const old=S.tx.find(t=>t.id===a.id),id=v('f-emp'),kind=$('f-kind')?v('f-kind'):old?.kind||a.kind,date=v('f-date'),amt=+v('f-amt'),e=emp(id),month=kind==='salary'?($('f-month')?v('f-month'):''):date.slice(0,7);
   return attempt(()=>{
@@ -449,8 +455,8 @@ pay(v,a){const old=S.tx.find(t=>t.id===a.id),id=v('f-emp'),kind=$('f-kind')?v('f
     if(ui.p==='pay')ui.m=date.slice(0,7);
     if(S.rules.wa==='yes'&&['salary','advance'].includes(kind))after=()=>open('wa',{id:t.id})})},
 rules(v,a){const all=$('u-all').checked,g=(i,d)=>$(i)?v(i):d;
-  return attempt(()=>{for(const e of all?S.emp:[emp(a.id)]){const q=openMonth(e),u=rule(e,q),n={...u,from:q,paid:+v('u-paid'),off:g('u-off',u.off),cut:g('u-cut',u.cut),fix:+g('u-fix',u.fix),half:v('u-half'),adv:v('u-adv'),max:+v('u-max')};
-    e.rules=e.rules.filter(x=>x.from<q).concat(n);log(`${e.name}: rules changed from ${mn(q)}. ${ruleText(e,q).join(', ')}`)}})},
+  return attempt(()=>{for(const e of all?S.emp:[emp(a.id)]){const q=openMonth(e),u=rule(e,q),short=leaveShort(e),n={...u,from:q,paid:+v('u-paid'),off:g('u-off',u.off),cut:g('u-cut',u.cut),fix:+g('u-fix',u.fix),half:v('u-half'),adv:v('u-adv'),max:+v('u-max'),ot:e.id===a.id?+v('u-ot'):otRate(e,q)};
+    e.rules=e.rules.filter(x=>x.from<q).concat(n);if(!short&&leaveShort(e))return`${e.name} has already used more paid leave than this. Change the leave to Unpaid Leave first.`;log(`${e.name}: rules changed from ${mn(q)}. ${ruleText(e,q).join(', ')}`)}})},
 balance(v,{id,m}){const e=emp(id),l=leave(e,m),n=+v('b-bal');return attempt(()=>{(e.ladj??={})[m]=(e.ladj[m]||0)+n-l.bal;log(`${e.name}: paid leave balance ${l.bal} to ${n} in ${mn(m)}`)})},
 advcut(v,{id,m}){const e=emp(id),r=chain(e,m),n=+v('c-amt');return attempt(()=>{S.rec[id+m]=n;log(`${e.name}: advance cut for ${mn(m)} ${rs(r.rec)} to ${rs(n)}`)})},
 leave(v,a){const e=emp(v('f-emp')),t=v('f-type'),f=v('f-from'),to=v('f-to');if(to<f)return'“To” date must be after “From” date.';
@@ -463,28 +469,70 @@ reason(v,a){const why=v('f-why');if(!why)return'Enter a reason.';return attempt(
   else{const t=S.tx.find(x=>x.id===a.id);if(t.kind!=='salary'&&laterApproved(t.emp,t.month))return'This amount is already in an approved salary. Reopen that salary first.';t.void=why;log(`${emp(t.emp).name}: ${KIND[t.kind]} ${rs(t.amt)} cancelled. Reason: ${why}`)}})}};
 
 /* ---------- PDF: the page is painted once and stored as a picture ---------- */
+const canShare=()=>{try{return!!navigator.canShare?.({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]})}catch{return false}};
+const slipName=k=>(k.startsWith('slip')?'salary-slip-'+emp(k.split(':')[1]).name.replace(/[^\w]+/g,'-'):k==='att'?'attendance-report':'payroll-register')+'-'+ui.m+'.pdf';
+function words(n){
+  const A='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),T=',,twenty,thirty,forty,fifty,sixty,seventy,eighty,ninety'.split(',');
+  const f=n=>n<20?A[n]:n<100?T[n/10|0]+(n%10?'-'+A[n%10]:''):[[1e7,'crore'],[1e5,'lakh'],[1e3,'thousand'],[100,'hundred']].filter(x=>n>=x[0]).slice(0,1).map(([d,w])=>f(Math.floor(n/d))+' '+w+(n%d?' '+f(n%d):''))[0];
+  const t=f(Math.round(n));return'Rupees '+t+' only'}
+/* The salary slip: one page for the employee, with every day, leave, bonus, advance and payment of the month. */
+function slip(cv,g,e,r,m){
+  const day=d=>dn(d)+', '+dt(d).toLocaleDateString('en-IN',{weekday:'long'}),att=S.att[e.id]||{},hourly=x=>x+(x===1?' hour':' hours');
+  const mine=f=>S.tx.filter(t=>!t.void&&t.emp===e.id&&f(t)).sort((a,b)=>-byDate(a,b)),inf=t=>[t.mode,t.ref,t.note].filter(Boolean).join(', ');
+  const cutName=r.type==='d'?'Not paid':'Salary cut',u=rule(e,m),off=Object.entries(att).filter(([d,v])=>d.startsWith(m)&&['A','UL','PL','H'].includes(v)).sort();
+  const effect=v=>v==='PL'?'No cut':v==='H'?(u.half==='none'?'No cut':'Half day '+(r.type==='d'?'not paid':'cut')):r.type==='m'&&u.cut==='none'?'No cut':cutName;
+  const add=mine(t=>ADJ.includes(t.kind)&&t.month===m),adv=mine(t=>t.kind==='advance'&&t.month===m),pay=mine(t=>t.kind==='salary'&&t.month===m);
+  const T=[['Leave and absent dates',off.map(([d,v])=>[day(d),ST[v]+(S.note[e.id+d]?', '+S.note[e.id+d]:''),effect(v)]),'No leave taken this month.'],
+    ...(add.length?[['Bonus and deduction dates',add.map(t=>[day(t.date),KIND[t.kind]+(t.note?', '+t.note:''),(t.kind==='deduction'?'−':'')+rs(t.amt)])]]:[]),
+    ['Advance dates',adv.map(t=>[day(t.date),inf(t),rs(t.amt)]),'No advance taken this month.'],
+    ['Salary payment dates',pay.map(t=>[day(t.date),inf(t),rs(t.amt)]),'Not paid yet.']];
+  const earn=[[r.type==='m'?'Base salary':`Daily pay, ${r.days??r.worked+r.c.PL} days × ${rs(r.pay)}`,r.basic],['Sales bonus',r.com],['Stock clearance commission',r.clr||0],['Other bonus',r.bonus],[`Overtime, ${hourly(r.hrs)}`,r.ot]].filter((x,i)=>i<3||x[1]||i===4&&r.hrs);
+  const less=[[r.lost?`Leave cut, ${dd(r.lost)}`:'Leave cut',r.cut],['Advance recovered',r.rec],['Other deductions',r.ded]].filter((x,i)=>i<2||x[1]);
+  if(r.type==='d')less.shift();
+  const rowsN=Math.max(earn.length,less.length),weeks=Math.ceil((dt(m).getDay()+dim(m))/7),calH=Math.max(weeks*62+40,420);
+  /* A long note goes on to the next lines, so nothing the owner wrote is lost. */
+  g.font='400 25px Figtree,sans-serif';for(const[,rows]of T)for(const q of rows){const o=[''];for(const w of q[1].match(/\S{1,30}/g)||[]){const t=(o.at(-1)+' '+w).trim();if(o.at(-1)&&g.measureText(t).width>510)o.push(w);else o[o.length-1]=t}q[1]=o}
+  const W=1240,X=70,R=W-70,mid=W/2;cv.width=W;cv.height=Math.max(1754,766+rowsN*46+calH+T.reduce((z,x)=>z+86+(x[1].length?x[1].reduce((n,q)=>n+10+q[1].length*32,0):42),0)+165);
+  const tx=(t,x,y,z=26,w=400,al='left',c='#101c2c',max)=>{g.font=`${w} ${z}px Figtree,sans-serif`;g.textAlign=al;g.fillStyle=c;t=String(t);if(max&&g.measureText(t).width>max){while(t.length>1&&g.measureText(t+'…').width>max)t=t.slice(0,-1);t+='…'}g.fillText(t,x,y)},box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},mut='#53606e',line='#dbe1e5';
+  const head=(t,y,x=X,to=R)=>{tx(t,x,y,27,700,'left','#137459');box(x,y+12,to-x,2,'#137459')};
+  box(0,0,W,cv.height,'#fff');box(0,0,W,160,'#101c2c');box(0,160,W,7,'#d5b66b');
+  tx('Sagar Garments',X,82,48,700,'left','#fff');tx('Belagavi',X,124,26,400,'left','#c4cfda');tx('Salary slip',R,82,44,700,'right','#fff');tx(mn(m),R,124,30,600,'right','#d5b66b');
+  tx(e.name,X,232,42,700,'left','#101c2c',640);tx([e.code,e.role].filter(Boolean).join(', '),X,272,26,400,'left',mut,640);
+  tx(`${rs(r.pay)} per ${r.type==='m'?'month':'day'}`,R,230,30,600,'right');tx('Joined '+dn(e.join),R,272,26,400,'right',mut);
+  box(X,300,R-X,118,'#16866a');tx('Net salary',X+26,348,30,600,'left','#fff');tx(words(r.net),X+26,392,25,400,'left','#fff',720);tx(rs(r.net),R-26,378,58,700,'right','#fff');
+  let y=472;const c2=mid+20,e1=mid-20;
+  head('Earnings',y,X,e1);head('Deductions',y,c2,R);y+=52;
+  const col=(l,x,to)=>l.forEach(([t,v],i)=>{tx(t,x,y+i*46,26,400,'left','#101c2c',to-x-150);tx(rs(v),to,y+i*46,27,600,'right')});
+  col(earn,X,e1);col(less,c2,R);y+=rowsN*46;
+  box(X,y-30,e1-X,46,'#e6f1ee');box(c2,y-30,R-c2,46,'#e6f1ee');
+  tx('Total earnings',X+10,y+2,26,700);tx(rs(r.net+less.reduce((z,x)=>z+x[1],0)),e1-10,y+2,27,700,'right');tx('Total deductions',c2+10,y+2,26,700);tx(rs(less.reduce((z,x)=>z+x[1],0)),R-10,y+2,27,700,'right');y+=58;
+  const q=(R-X)/3;[['Paid to you',r.paid],[r.pend<0?'Paid extra':'Still to be paid',Math.abs(r.pend)],['Advance balance left',r.left]].forEach(([t,v],i)=>{tx(t,X+i*q,y,24,400,'left',mut);tx(rs(v),X+i*q,y+38,34,700)});y+=100;
+  head('Every day of the month',y,X,X+630);head('Day count',y,X+680,R);y+=24;
+  const C={P:'#d9efe7',OT:'#a9dcc9',H:'#fbe6b4',A:'#f6c9c9',UL:'#f6c9c9',PL:'#cfe0f7',WO:'#e7ebee',HO:'#e7ebee'},cw=90;
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach((t,i)=>tx(t,X+i*cw+43,y+22,21,600,'center',mut));
+  for(let i=1;i<=dim(m);i++){const n=i-1+dt(m).getDay(),d=m+'-'+p2(i),v=att[d],cx=X+n%7*cw,cy=y+34+(n/7|0)*62;box(cx,cy,86,58,C[v]||'#fff');if(!C[v]){g.strokeStyle=line;g.strokeRect(cx+1,cy+1,84,56)}tx(i,cx+8,cy+37,24,700,'left',C[v]?'#101c2c':'#98a3ad');if(v)tx(v,cx+79,cy+37,v.length>1?19:22,600,'right')}
+  const l=leave(e,m),kx=X+680;let ky=y+38;
+  [['P','Worked full day',r.c.P],['OT','Worked with overtime',r.c.OT],['H','Half day',r.c.H],['PL','Paid leave',r.c.PL],[r.c.UL&&!r.c.A?'UL':'A','Absent or unpaid leave',r.c.A+r.c.UL],['WO','Week off',r.c.WO],['HO','Holiday',r.c.HO]].forEach(([k,t,v],i)=>{if(!v&&(i===1||i===6))return;box(kx,ky-25,46,34,C[k]);tx(k,kx+23,ky,20,700,'center');tx(t,kx+60,ky,25);tx(v,R,ky,27,700,'right');ky+=42});
+  box(kx,ky-22,R-kx,1,line);ky+=12;
+  for(const[t,v]of[['Paid leave you had',l.bal+r.c.PL],['Paid leave used',r.c.PL],['Paid leave left',l.bal],['Days cut from salary',r.lost]]){if(t.startsWith('Days')&&r.type==='d')continue;tx(t,kx,ky,25);tx(v,R,ky,27,700,'right');ky+=38}
+  y+=calH+48;
+  for(const[t,rows,none]of T){head(t,y);y+=50;for(const q of rows){tx(q[0],X,y,25);q[1].forEach((t,i)=>tx(t,X+370,y+i*32,25,400,'left',mut));tx(q[2],R,y,26,600,'right');y+=q[1].length*32+10;box(X,y-29,R-X,1,line)}if(!rows.length){tx(none,X,y,25,400,'left',mut);y+=42}y+=36}
+  const f=cv.height;tx(r.ap?'Approved on '+dn(r.ap):'DRAFT, not approved yet',X,f-92,26,700,'left',r.ap?'#137459':'#b3303a');box(R-300,f-122,300,2,'#101c2c');tx('Owner signature',R,f-90,24,400,'right');
+  tx(`Made on ${dn(today())}`,mid,f-34,22,400,'center',mut)}
 async function paint(k){
   const cv=$('cv');try{await Promise.all([400,600,700].map(w=>document.fonts.load(w+' 30px Figtree')))}catch{}
   if(!cv.isConnected)return;
-  const id=k.startsWith('slip:')&&k.slice(5),L=S.emp.filter(e=>inMonth(e,ui.m)).map(e=>[e,chain(e,ui.m)]),W=id?1240:1754,g=cv.getContext('2d');
-  cv.width=W;cv.height=id?1754:Math.max(1240,560+L.length*70);
+  const id=k.startsWith('slip:')&&k.split(':')[1],L=S.emp.filter(e=>inMonth(e,ui.m)).map(e=>[e,chain(e,ui.m)]),W=id?1240:1754,g=cv.getContext('2d');
+  if(id)return slip(cv,g,...L.find(x=>x[0].id===id),ui.m);
+  cv.width=W;cv.height=Math.max(1240,560+L.length*70);
   const X=80,R=W-80;let y;
   const tx=(t,x,y,z=28,w=400,al='left',c='#101c2c',max)=>{g.font=`${w} ${z}px Figtree,sans-serif`;g.textAlign=al;g.fillStyle=c;t=String(t);if(max)while(t.length>1&&g.measureText(t).width>max)t=t.slice(0,-1);g.fillText(t,x,y)};
   const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
   box(0,0,W,cv.height,'#fff');box(0,0,W,180,'#101c2c');box(0,180,W,8,'#d5b66b');
   tx('Sagar Garments',X,90,52,700,'left','#fff');tx('Belagavi',X,136,28,400,'left','#c4cfda');
-  tx(id?'Payslip':k==='att'?'Attendance report':'Payroll register',R,90,44,700,'right','#fff');tx(mn(ui.m),R,136,30,400,'right','#d5b66b');
-  if(id){const[e,r]=L.find(x=>x[0].id===id);
-    tx(e.name,X,275,46,700,'left','#101c2c',620);tx(`${e.code}, ${e.role}`,X,320,28,400,'left','#53606e',620);tx(`${rs(r.pay)} per ${r.type==='m'?'month':'day'}`,R,275,32,600,'right');tx('Joined '+dn(e.join),R,320,28,400,'right','#53606e');box(X,350,R-X,2,'#dbe1e5');
-    [['Present',r.c.P+r.c.OT],['Half days',r.c.H],['Paid leave',r.c.PL],['Unpaid days',r.c.A+r.c.UL],['Week off',r.c.WO],['Holiday',r.c.HO]].forEach(([t,v],i)=>{tx(v,X+i*184,420,42,700);tx(t,X+i*184,458,26,400,'left','#53606e')});box(X,490,R-X,2,'#dbe1e5');
-    y=560;for(const[t,v]of lines(r)){tx(t,X,y,32);tx(rs(v),R,y,34,600,'right');y+=60}
-    box(X,y-20,R-X,100,'#16866a');tx('Net payable',X+28,y+42,36,700,'left','#fff');tx(rs(r.net),R-28,y+44,48,700,'right','#fff');y+=140;
-    tx('Already paid',X,y,32);tx(rs(r.paid),R,y,34,600,'right');y+=54;tx(r.pend<0?'Overpaid':'Pending',X,y,32,700);tx(rs(Math.abs(r.pend)),R,y,34,700,'right');y+=54;
-    tx('Advance balance after this salary',X,y,32);tx(rs(r.left),R,y,34,600,'right');y+=70;
-    tx(r.ap?'Approved on '+dn(r.ap):'DRAFT, not approved yet',X,y,30,700,'left',r.ap?'#137459':'#b3303a');
-    box(X,1600,340,2,'#101c2c');box(R-340,1600,340,2,'#101c2c');tx('Employee signature',X,1640,26);tx('Owner signature',R,1640,26,400,'right')
-  }else{
-    const C=k==='att'?[['Present',r=>r.c.P],['Overtime',r=>r.c.OT],['Half day',r=>r.c.H],['Absent',r=>r.c.A],['Paid leave',r=>r.c.PL],['Unpaid leave',r=>r.c.UL],['Week off',r=>r.c.WO],['Holiday',r=>r.c.HO],['Not marked',r=>r.c.none]]:[['Base',r=>r.basic],['Additions',r=>r.com+r.bonus+r.ot],['Deductions',r=>r.cut+r.ded],['Advance',r=>r.rec],['Net payable',r=>r.net],['Paid',r=>r.paid],['Pending',r=>r.pend]],f=k==='att'?String:rs,cx=i=>R-(C.length-1-i)*(k==='att'?142:176);
+  tx(k==='att'?'Attendance report':'Payroll register',R,90,44,700,'right','#fff');tx(mn(ui.m),R,136,30,400,'right','#d5b66b');
+  {
+    const C=k==='att'?[['Present',r=>r.c.P],['Overtime',r=>r.c.OT],['Half day',r=>r.c.H],['Absent',r=>r.c.A],['Paid leave',r=>r.c.PL],['Unpaid leave',r=>r.c.UL],['Week off',r=>r.c.WO],['Holiday',r=>r.c.HO],['Not marked',r=>r.c.none]]:[['Base',r=>r.basic],['Additions',r=>r.com+(r.clr||0)+r.bonus+r.ot],['Deductions',r=>r.cut+r.ded],['Advance',r=>r.rec],['Net payable',r=>r.net],['Paid',r=>r.paid],['Pending',r=>r.pend]],f=k==='att'?String:rs,cx=i=>R-(C.length-1-i)*(k==='att'?142:176);
     y=260;tx('Employee',X,y,26,600);C.forEach((c,i)=>tx(c[0],cx(i),y,k==='att'?23:26,600,'right'));box(X,y+20,R-X,3,'#101c2c');y+=70;
     for(const[e,r]of L){tx(e.name,X,y,28,600,'left','#101c2c',k==='att'?300:360);C.forEach((c,i)=>tx(f(c[1](r)),cx(i),y,28,400,'right'));if(k==='payroll'&&!r.ap)tx('Draft',X,y+26,20,400,'left','#b3303a');box(X,y+34,R-X,1,'#dbe1e5');y+=70}
     tx('Total',X,y+10,30,700);C.forEach((c,i)=>tx(f(L.reduce((z,x)=>z+c[1](x[1]),0)),cx(i),y+10,28,700,'right'))}
@@ -512,7 +560,7 @@ askgo(d){const[p,x,id]=d.v.split('|');ui.emp=null;if(p==='att')ui.date=x;else if
 say(d){const a=answer(ui.ask[+d.v]);tts.speak([a.title,a.big,a.sub,...a.rows.slice(0,12).map(x=>x.join(', '))].filter(Boolean).join('. ').replace(/₹([\d,]+)/g,'$1 rupees').slice(0,1900),{language:'en'}).catch(()=>toast('Could not read it aloud'))},
 go(d){guard(()=>{if(rec)rec.abort();ui.p=d.v;ui.emp=null;draw()})},back(){ui.emp=null;draw()},close,
 month(d){ui.m=addM(ui.m,+d.v);draw(1)},day(d){guard(()=>{ui.date=addD(ui.date,+d.v);draw(1)})},
-openemp(d){ui.emp=d.v;draw()},opensal(d){ui.p='sal';ui.emp=d.v;draw()},
+openemp(d){ui.emp=d.v;draw()},openslip(d){ui.emp=d.v;open('pdf',{k:'slip:'+d.v})},opensal(d){ui.p='sal';ui.emp=d.v;draw()},
 editemp(d){open('emp',{id:d.v||null})},newpay(d){if(!S.emp.length)return open('emp');open('pay',{kind:d.v,emp:ui.p==='sal'?ui.emp:null})},newleave(){if(!S.emp.length)return open('emp');open('leave')},
 active(d){const e=emp(d.v),er=attempt(()=>{const o=e.off.find(x=>!x.to);if(o){o.to=today();log(`${e.name}: reactivated`)}else{e.off.push({from:S.att[e.id]?.[today()]?addD(today(),1):today(),to:null});log(`${e.name}: deactivated`)}});toast(er||'Saved');draw(1)},
 mark(d){const x=ui.draft??={},v=S.att[d.e]?.[ui.date];if(v===d.v&&d.v!=='OT')delete x[d.e];else x[d.e]={v:d.v,...(d.v==='OT'?{h:S.ot[d.e+ui.date]||2}:{})};if(!Object.keys(x).length)ui.draft=null;draw(1)},
@@ -530,7 +578,9 @@ saveall(){const er=saveAtt();if(!er)ui.draft=null;toast(er||'Attendance saved');
 savego(){const er=saveAtt();if(er){$('err').textContent=er;return}ui.draft=null;close();toast('Attendance saved');next?.()},discard(){ui.draft=null;close();next?.()},
 delleave(d){const[id,f,t]=d.v.split(','),e=emp(id),er=attempt(()=>{for(let q=f;q<=t;q=addD(q,1)){if(S.appr[id+q.slice(0,7)])return`${mn(q)} salary is approved. Reopen it first.`;delete S.att[id][q];delete S.note[id+q]}log(`${e.name}: leave removed, ${dn(f)}`)});toast(er||'Leave removed. Mark attendance for those days.');draw(1)},
 approve(){open('approve',{emp:ui.emp,m:ui.m})},reopen(){open('reason',{what:'reopen',emp:ui.emp,m:ui.m})},void(d){open('reason',{what:'void',id:d.v})},
-slip(){open('pdf',{k:'slip:'+ui.emp})},pdf(d){open('pdf',{k:d.v})},
+slip(){open('pdf',{k:'slip:'+ui.emp})},
+/* Opens the phone's own share list, where WhatsApp can be picked. Nothing is sent until the owner sends it. */
+async sharepdf(){const k=sheet.a.k,f=new File([pdf($('cv'))],slipName(k),{type:'application/pdf'});try{await navigator.share({files:[f]})}catch(x){if(x.name!=='AbortError'&&$('pm'))$('pm').textContent='Forwarding is not available here. Use Save PDF, then send it from WhatsApp.'}},pdf(d){open('pdf',{k:d.v})},
 async retry(){if(state!=='fail')return;if(sending||dirty)send()},
 backup(){const b=new Blob([JSON.stringify({app:'sagar-smart-3',made:new Date().toISOString(),doc:body()})],{type:'application/json'});file(b,`staff-backup-${today()}.json`);toast('Backup file saved in Downloads')},
 async copies(){if(sending||dirty)return show('Wait until everything is saved.');const q=await call('sg_payroll_copies');q.error?show('Could not open the copies. Check the internet.'):open('copies',{list:q.data})},
@@ -542,7 +592,7 @@ async useit(){const{doc,name}=sheet.a;close();sync('saving');
   try{await load()}catch{location.reload();return}ui={p:'dash',date:today(),m:firstMonth(),emp:null,who:null,draft:null,miss:{}};sync('saved');draw();show('The older copy is open now')},
 install(){if(inst){inst.prompt();inst=null}else show(matchMedia('(display-mode: standalone)').matches?'It is already installed on this phone.':/iphone|ipad/i.test(navigator.userAgent)?'In Safari, tap Share, then “Add to Home Screen”.':'In Chrome, tap the ⋮ menu, then “Install app” or “Add to Home screen”.',7000)},
 async logout(){if(sending||dirty)return show('Your last change is not saved yet. Save it before you log out.');await sb.auth.signOut();location.reload()},
-savepdf(){const k=sheet.a.k;file(pdf($('cv')),(k.startsWith('slip')?'payslip-'+emp(k.slice(5)).name.replace(/[^\w]+/g,'-'):k==='att'?'attendance-report':'payroll-register')+'-'+ui.m+'.pdf');$('pm').textContent='The PDF is in Downloads.'}};
+savepdf(){file(pdf($('cv')),slipName(sheet.a.k));$('pm').textContent='The PDF is in Downloads.'}};
 function file(b,name){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)DO[b.dataset.do](b.dataset)});
 dlg.addEventListener('close',()=>{if(!dlg.open)sheet=null});
@@ -564,7 +614,7 @@ const G=$('gate'),gd=(t,b)=>{G.hidden=false;G.innerHTML=`<div><h1>SAGAR SMART 3<
 const gate=(t='Use your Admin login.')=>gd(t,`<form data-g="login"><label for="g-mail">Email</label><input id="g-mail" type="email" autocomplete="username" required><label for="g-pass">Password</label><input id="g-pass" type="password" autocomplete="current-password" required><button class="go">Log in</button></form><a class="lk" href="admin.html">Forgot password? Open Admin</a>`);
 const code=()=>{gd('Type the 6-digit code from your Authenticator app.',`<form data-g="code"><label for="g-code">Code</label><input id="g-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required><button class="go">Open</button></form>${btn('logout2','Use another login','lk')}`);$('g-code').focus()};
 DO.logout2=async()=>{await sb.auth.signOut().catch(()=>{});gate()};DO.again=()=>boot();
-const first=()=>{const m=now(),p=addM(m,-1);gd('Two questions before you start.',`<form data-g="first">${sel('g-start','Keep records from',m,[[m,`1 ${mn(m)}`],[p,`1 ${mn(p)}`]])}${inp('g-ot','Overtime pay for one hour (₹)','','type="number" min="0" step="1" inputmode="numeric" required')}<p class="mut">If you do not pay overtime, enter 0. You can change this later in Settings.</p><button class="go">Start</button></form>`)};
+const first=()=>{const m=now(),p=addM(m,-1);gd('From which month do you want to keep records?',`<form data-g="first">${sel('g-start','Keep records from',m,[[m,`1 ${mn(m)}`],[p,`1 ${mn(p)}`]])}<button class="go">Start</button></form>`)};
 async function boot(){
   try{
     const{data}=await sb.auth.getSession();if(!data.session)return gate();
@@ -584,7 +634,7 @@ async function boot(){
     gd(e?.code==='PGRST202'?'The staff storage is not ready in the database yet.':'Could not open. Check the internet.',btn('again','Try again','go'))}}
 function open1(){G.hidden=true;ui.m=firstMonth();draw()}
 G.addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.go'),k=e.target.dataset.g;gerr('');
-  if(k==='first'){S=fresh($('g-start').value,+$('g-ot').value||0);log('Book started from '+mn(S.start));save();open1();return}
+  if(k==='first'){S=fresh($('g-start').value);log('Book started from '+mn(S.start));save();open1();return}
   b.disabled=true;let er;
   try{if(k==='login'){const q=await sb.auth.signInWithPassword({email:$('g-mail').value.trim(),password:$('g-pass').value});er=q.error&&(q.error.status===400?'Wrong email or password.':'Could not log in. Check the internet.')}
     else{const f=await sb.auth.mfa.listFactors(),t=f.data?.totp?.[0],q=t?await sb.auth.mfa.challengeAndVerify({factorId:t.id,code:$('g-code').value.replace(/\D/g,'')}):{error:1};er=q.error&&'Wrong code. Type the newest code from the app.'}}
