@@ -21,7 +21,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 main{padding:20px 18px calc(104px + var(--safe));max-width:760px;margin:auto}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.top p{color:var(--mut);font-size:15px;margin-top:5px}
 nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:1px solid var(--line);display:flex;padding-bottom:var(--safe)}
-nav .brand{display:none}nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 10px;font-size:13px;font-weight:600;color:var(--mut);position:relative}nav button.on{color:var(--green)}nav button.on svg{stroke-width:2.4}
+nav .brand{display:none}nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 10px;font-size:12.5px;font-weight:600;color:var(--mut);position:relative}nav button.on{color:var(--green)}nav button.on svg{stroke-width:2.4}
 nav i{position:absolute;top:4px;left:calc(50% + 6px);background:var(--red);color:#fff;font:700 12px/18px Figtree,sans-serif;min-width:18px;text-align:center;border-radius:9px;padding:0 4px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;font-weight:700;background:var(--soft);text-align:center}.btn.go{background:var(--green);color:#fff}.btn.white{background:#fff;color:var(--deep)}.btn.ghost{background:rgba(255,255,255,.13);color:#fff}.btn.bad{background:var(--redbg);color:var(--red)}.btn.sm{min-height:44px;padding:0 14px;font-size:15px}
 .next{background:var(--deep);color:#fff;border-radius:22px;padding:20px 18px 18px}.next .hd{display:flex;gap:12px;align-items:center}.next .hd b{font-size:20px;line-height:1.2;display:block}.next small{color:#b9d6cc}.next .want{font-size:17px;margin:14px 0 12px;line-height:1.4}
@@ -57,6 +57,9 @@ nav i{position:absolute;top:4px;left:calc(50% + 6px);background:var(--red);color
 dialog{border:0;padding:0;width:min(520px,100vw);max-width:none;max-height:92vh;margin:auto auto 0;border-radius:22px 22px 0 0;color:var(--ink);background:#fff}dialog::backdrop{background:rgba(10,25,20,.5)}dialog form{padding:22px 18px calc(18px + var(--safe))}dialog h2{margin:0 0 6px;font-size:21px}dialog p{color:var(--mut);white-space:pre-line}dialog .bar{margin-top:18px}
 #sent{position:fixed;inset:auto 12px calc(12px + var(--safe));z-index:15;background:var(--ink);color:#fff;border-radius:18px;padding:16px;box-shadow:0 8px 30px rgba(0,0,0,.25)}#sent b{display:block;margin-bottom:12px}
 #toast{position:fixed;left:50%;bottom:calc(98px + var(--safe));translate:-50% 0;background:var(--ink);color:#fff;padding:0 18px;min-height:46px;border-radius:14px;font-weight:600;font-size:15px;z-index:20;width:max-content;max-width:90vw;display:none;align-items:center;gap:16px}#toast.on{display:flex}#toast span{padding:11px 0}#toast button{font-weight:800;color:#8fe3c4;min-height:44px}
+.stock{width:100%;display:flex;align-items:center;gap:14px;background:var(--grnbg);border-radius:16px;padding:16px;margin-top:14px;color:var(--deep)}.stock b{display:block;font-size:17px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts label{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;font-weight:600;font-size:15px;cursor:pointer}.opts input{position:absolute;opacity:0;width:1px;height:1px}.opts label:has(:checked){border-color:var(--green);background:var(--grnbg);color:var(--green)}.opts label:has(:focus-visible){outline:3px solid var(--green);outline-offset:2px}
+.ck{display:flex;gap:12px;align-items:center;min-height:52px;margin-top:10px}.ck input{width:22px;height:22px;flex:none;accent-color:var(--green)}.bk{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;color:var(--mut);margin:-8px 0 8px}
 @media(min-width:900px){
 nav{inset:0 auto 0 0;width:220px;flex-direction:column;border:0;border-right:1px solid var(--line);padding:22px 12px;gap:4px}nav .brand{display:block;font-weight:800;font-size:19px;padding:0 12px 18px;line-height:1.2}nav .brand small{display:block}nav button{flex:none;flex-direction:row;gap:12px;padding:12px;font-size:16px;border-radius:12px}nav button:hover{background:var(--soft)}nav button.on{background:var(--grnbg)}nav i{position:static;margin-left:auto}
 body.in-app{padding-left:220px}main{padding:32px 32px 60px}body.v-Chats main{max-width:none;width:400px;margin:0;border-right:1px solid var(--line);min-height:100vh;padding:28px 20px}
@@ -96,6 +99,8 @@ body.in-app{padding-left:220px}main{padding:32px 32px 60px}body.v-Chats main{max
     <div class="meta"><span id="chatCount"></span><select id="chatDate" aria-label="When the customer last wrote"><option value="any">Any time</option><option value="today">Today</option><option value="yday">Yesterday</option><option value="week">Last 7 days</option><option value="month">Last 30 days</option><option value="older">Older</option></select></div>
     <div id="chatList"></div>
   </section>
+
+  <section id="vVip" class="hidden"><div id="vipBody"></div></section>
 
   <section id="vRestock" class="hidden">
     <div class="top"><div><h1>Restock</h1><p>What customers asked for but could not buy</p></div></div>
@@ -268,15 +273,16 @@ async function logout() { await sb.auth.signOut(); location.hash = ""; location.
 
 
 // ---------- pages ----------
-const VIEWS = { Today: loadToday, Chats: loadChats, Restock: loadRestock, Report: () => loadReport(repDays), Settings: loadSettings };
-const NAV = [["Today","Today",'<path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1.5 2.5h3L15 13h5"/>'],["Chats","Chats",'<path d="M20.5 11.7a8.3 8.3 0 0 1-12.2 7.3L4 20l1.1-4.1a8.3 8.3 0 1 1 15.4-4.2z"/>'],["Restock","Restock",'<path d="M20 8l-8-4.5L4 8v8l8 4.5 8-4.5zM4 8l8 4.5L20 8M12 12.5v8"/>'],["Report","Reports",'<path d="M5 20v-7M12 20V5M19 20v-10"/>'],["Settings","Settings",'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>']];
-let VIEW = "", WAITING = 0;
+const VIEWS = { Today: loadToday, Chats: loadChats, Vip: loadVip, Restock: loadRestock, Report: () => loadReport(repDays), Settings: loadSettings };
+const NAV = [["Today","Today",'<path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1.5 2.5h3L15 13h5"/>'],["Chats","Chats",'<path d="M20.5 11.7a8.3 8.3 0 0 1-12.2 7.3L4 20l1.1-4.1a8.3 8.3 0 1 1 15.4-4.2z"/>'],["Vip","VIP",'<path d="M12 4l2.5 5.1 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8z"/>'],["Restock","Restock",'<path d="M20 8l-8-4.5L4 8v8l8 4.5 8-4.5zM4 8l8 4.5L20 8M12 12.5v8"/>'],["Report","Reports",'<path d="M5 20v-7M12 20V5M19 20v-10"/>'],["Settings","Settings",'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>']];
+let VIEW = "", WAITING = 0, VIPS = [], PRODUCTS = [], vipPage = "list";
 const wide = () => matchMedia("(min-width:900px)").matches;
 function show(v) { for (const s of document.querySelectorAll("main > section")) s.classList.toggle("hidden", s.id !== "v" + v); }
 function drawNav() {
-  $("nav").innerHTML = '<div class="brand">WhatsApp Leads<small>Sagar Garments</small></div>' + NAV.map(([k, l, d]) => `<button data-go="${k}" class="${k === VIEW ? "on" : ""}" ${k === VIEW ? 'aria-current="page"' : ""}>${icon(d)}${l}${k === "Chats" && WAITING ? `<i aria-label="${WAITING} waiting">${WAITING > 99 ? "99+" : WAITING}</i>` : ""}</button>`).join("");
+  $("nav").innerHTML = '<div class="brand">WhatsApp Leads<small>Sagar Garments</small></div>' + NAV.map(([k, l, d]) => `<button data-go="${k}" class="${k === VIEW ? "on" : ""}" ${k === VIEW ? 'aria-current="page"' : ""}>${icon(d)}${l}${k === "Chats" && WAITING ? `<i aria-label="${WAITING} waiting">${WAITING > 99 ? "99+" : WAITING}</i>` : k === "Vip" && vipDue().length ? `<i aria-label="${vipDue().length} to message">${vipDue().length}</i>` : ""}</button>`).join("");
 }
 function go(v) {
+  if (v === "Vip" && VIEW === "Vip" && history.state) history.pushState(null, "");   // VIP tapped inside one VIP: back to the list
   show(v);
   // the first page takes the place of the empty address; every other tab is one Back step
   if (!VIEW) history.replaceState(null, "", "#" + v); else if (location.hash !== "#" + v) { VIEW = v; location.hash = v; }
@@ -289,6 +295,10 @@ window.addEventListener("popstate", () => {
   if ($("dlg").open) $("dlg").close();
   if (CHAT_OPEN && !(history.state && history.state.chat) && !wide()) { hideChat(); }
   else if (history.state && history.state.chat && !CHAT_OPEN) { history.back(); return; }   // step of a chat that is closed already
+  if (VIEW === "Vip" && location.hash === "#Vip") {   // Back from one VIP or from New stock: the list
+    const st = history.state || {}, page = st.chat ? vipPage : st.vip || "list";
+    if (page !== vipPage || (st.id && st.id !== vipId)) { vipPage = page; vipId = st.id || vipId; drawVip(); window.scrollTo(0, page === "list" ? VIP_Y : 0); }
+  }
   const v = location.hash.replace("#", "");
   if (VIEW && VIEWS[v] && v !== VIEW) go(v);
 });
@@ -334,7 +344,7 @@ async function loadToday(quiet) {
   const box = $("todayBody"), seq = ++todaySeq;
   $("todayDate").textContent = new Date().toLocaleDateString("en-GB", { timeZone: IST, weekday: "long", day: "numeric", month: "long" });
   if (quiet !== true && !box.innerHTML) box.innerHTML = `<p class="empty">Loading…</p>`;
-  const [{ error }] = await Promise.all([getToday(), getSettings()]);
+  const [{ error }] = await Promise.all([getToday(), getSettings(), getVip()]);
   if (seq !== todaySeq) return;
   $("botChip").textContent = !SETTINGS ? "Settings" : SETTINGS.bot_enabled ? "Bot on" : "Bot off";
   $("botChip").style.cssText = SETTINGS && SETTINGS.bot_enabled ? "background:var(--grnbg);color:var(--green)" : "";
@@ -347,7 +357,8 @@ async function loadToday(quiet) {
     (fresh.length > 1 ? `<h2>Reply next <small>${fresh.length - 1} waiting</small></h2>` + fresh.slice(1).map(chatRow).join("") : "") +
     (FOLLOW.length ? `<h2>Follow up <small>Asked, then went quiet</small></h2>` + FOLLOW.map((x) => `<div class="item"><button class="row" style="padding:0;border:0" data-open="${x.conversation_id}">${avatar(who(x), x.phone)}<span class="t"><span class="a"><b class="cut">${esc(who(x))}</b><small>${dayName(x.last_out)}</small></span><span class="b cut">${esc(x.wants ? "Asked for " + x.wants : x.summary || "Asked about a product")}</span></span></button><div class="bar"><button class="btn go sm grow" data-remind="${x.conversation_id}">Send reminder</button><button class="btn sm" data-lost="${x.conversation_id}">Not interested</button></div></div>`).join("") : "") +
     (old.length ? `<button class="fold" id="oldFold" aria-expanded="${open}"><span>Older than 2 days <small>&nbsp;${plural(old.length, "chat")}</small></span>${DOWN}</button>` + (open ? old.map(chatRow).join("") : "") : "") +
-    (RESTOCK.length ? `<h2>Back in stock</h2><button class="row" data-go="Restock"><span class="t"><span class="a"><b>${plural(RESTOCK.length, "customer")} to tell</b></span><span class="b cut">${esc([...new Set(RESTOCK.map((r) => r.now_available || r.asked_for))].join(", "))}</span></span></button>` : "");
+    (RESTOCK.length ? `<h2>Back in stock</h2><button class="row" data-go="Restock"><span class="t"><span class="a"><b>${plural(RESTOCK.length, "customer")} to tell</b></span><span class="b cut">${esc([...new Set(RESTOCK.map((r) => r.now_available || r.asked_for))].join(", "))}</span></span></button>` : "") +
+    (vipDue().length ? `<h2>VIP customers</h2><button class="row" data-go="Vip"><span class="t"><span class="a"><b>${plural(vipDue().length, "VIP")} to message</b></span><span class="b cut">${esc(vipDue().map((c) => c.who).join(", "))}</span></span></button>` : "");
 }
 
 // ---------- sending: WhatsApp opens with the text, then the page asks if it was sent ----------
@@ -366,7 +377,7 @@ function askSent() {
   $("sent").innerHTML = `<b>Did you send the message to ${esc(PENDING.who)}?</b><div class="bar"><button class="btn go grow" id="sentYes">Yes, sent</button><button class="btn ghost" id="sentNo">Not sent</button></div>`;
   $("sent").classList.remove("hidden");
   $("sentNo").onclick = forget;
-  $("sentYes").onclick = () => { const p = PENDING; forget(); if (p.unmet) markNotified(p.unmet); else markReplied(p.id, p.seen, p.followup); };
+  $("sentYes").onclick = () => { const p = PENDING; forget(); if (p.vip) markVip(p); else if (p.unmet) markNotified(p.unmet); else markReplied(p.id, p.seen, p.followup); };
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && VIEW) { askSent(); refresh(); } });
 async function markReplied(id, seen, followup) {
@@ -386,7 +397,7 @@ async function markNotified(id) {
 }
 // reload what is on screen without a "Loading" flash
 function refresh(force) {
-  if (VIEW === "Today") loadToday(true); else if (VIEW === "Chats") { loadChats(true); getToday(); } else if (VIEW === "Restock") loadRestock(true);
+  if (VIEW === "Today") loadToday(true); else if (VIEW === "Chats") { loadChats(true); getToday(); } else if (VIEW === "Restock") loadRestock(true); else if (VIEW === "Vip") loadVip(true);
   if (CHAT_OPEN) force ? openChat(CHAT_OPEN, true) : checkChat();
 }
 
@@ -491,12 +502,13 @@ function drawChat(typed) {
   $("chat").innerHTML = head + (side === "chat" ? `<div class="body"><div class="note any ${wait && (why(c) || c.bulk) ? "o" : ""}"><b>${esc(need(c))}</b>${esc(wait ? why(c) : replied ? "You replied " + full(c.last_out_at) : "")}</div>${bubbles || '<p class="empty">No messages</p>'}</div>
     <div class="comp">${wait && c.draft || typed != null ? `<label for="rep"><span>Suggested reply</span><small>Tap to change</small></label><textarea id="rep" rows="3">${esc(typed ?? c.draft)}</textarea>${c.buttons.length ? `<div class="chips">${c.buttons.map((x) => `<span>${esc(x)}</span>`).join("")}<small>Tap options reach the customer only when you send from Telegram.</small></div>` : ""}` : ""}<div class="bar"><button class="btn go grow" data-send="${c.id}">${wait && c.draft ? "Send in WhatsApp" : "Open in WhatsApp"}</button>${wait ? `<button class="btn" data-done>Replied</button>` : ""}</div></div>`
   : `<div class="body"><b>Sale progress</b><div class="stage">${STAGE.map(([k, l]) => `<button class="${c.status === k ? "on" : ""}" data-stage="${k}" aria-pressed="${c.status === k}">${l}</button>`).join("")}</div>
-    <small>${esc([c.raw.is_repeat || c.site ? "Returning customer" : "New customer", c.site ? plural(c.site, "website order") : "", c.raw.source === "ad" ? "Came from an ad" + (c.raw.ad_headline ? ": " + c.raw.ad_headline : "") : "", "First message " + dateOf(cu.first_seen)].filter(Boolean).join(" · "))}</small>
+    <small>${esc([cu.vip ? "VIP customer" : c.raw.is_repeat || c.site ? "Returning customer" : "New customer", c.site ? plural(c.site, "website order") : "", c.raw.source === "ad" ? "Came from an ad" + (c.raw.ad_headline ? ": " + c.raw.ad_headline : "") : "", "First message " + dateOf(cu.first_seen)].filter(Boolean).join(" · "))}</small>
     <h2>Asked for</h2>${c.inq.map((i) => `<div class="f"><div><b>${esc([i.product || i.category || "Product", i.size, i.colour].filter(Boolean).join(", "))}</b><small>${esc([i.quantity ? i.quantity + " pcs" : "", i.budget ? "Budget " + money(i.budget) : "", dayName(i.created_at)].filter(Boolean).join(" · "))}</small></div>${i.is_in_stock === true ? tag(["In stock", "g"]) : i.is_in_stock === false ? tag(["Out of stock", "r"]) : ""}</div>`).join("") || "<small>Nothing yet</small>"}
     <h2>Sales <button class="btn sm" data-act="sale">Record a sale</button></h2>${c.orders.map((o) => `<div class="f"><div><b>${o.amount == null ? "Amount not known" : money(o.amount)}</b><small>${esc([({ cod: "COD", upi: "UPI", online: "Online", cash: "Cash", card: "Card" })[o.payment_mode] || "", o.invoice_no ? "Bill " + o.invoice_no : "", o.utr ? "UTR " + o.utr : "", dateOf(o.created_at)].filter(Boolean).join(" · "))}</small></div>${o.status === "cancelled" ? tag(["Cancelled", "r"]) : ""}</div>`).join("") || "<small>No sales yet</small>"}
     <h2>Restock list <button class="btn sm" data-act="unmet">Add item</button></h2>${c.unmet.map((u) => `<div class="f"><div><b>${esc([u.product || u.category || "Product", u.size, u.colour].filter(Boolean).join(", "))}</b><small>${dateOf(u.asked_at)}</small></div>${tag(u.notified ? ["Told", "g"] : ["Waiting", ""])}</div>`).join("") || "<small>Nothing on the list</small>"}
     <h2>Customer</h2>
     <div class="f"><div><b>Name, city and notes</b><small>${esc([cu.name, cu.city, cu.notes].filter(Boolean).join(" · ") || "Not added yet")}</small></div><button class="btn sm" data-act="customer">Edit</button></div>
+    <div class="f"><div><b>VIP customer</b><small>Shows in VIP, with visits and products bought</small></div><button class="sw" role="switch" aria-checked="${!!cu.vip}" aria-label="VIP customer" data-act="vip"></button></div>
     <div class="f"><div><b>Bulk order</b><small>Keeps this chat at the top</small></div><button class="sw" role="switch" aria-checked="${!!c.bulk}" aria-label="Bulk order" data-act="bulk"></button></div>
     <div class="f"><div><b>Google review</b><small>${cu.review_sent_at ? "Asked " + dateOf(cu.review_sent_at) : "Not asked yet"}</small></div><button class="btn sm" data-act="review">${cu.review_sent_at ? "Ask again" : "Ask"}</button></div>
     <div class="f"><div><b>Not a customer</b><small>Family, supplier or staff</small></div><button class="btn bad sm" data-act="block">Block</button></div></div>`);
@@ -506,7 +518,7 @@ function drawChat(typed) {
 function closeChat() { if (history.state && history.state.chat) history.back(); else hideChat(); }
 function hideChat() {
   CHAT_OPEN = null; CHAT = null; chatLoad++; $("chat").classList.remove("on"); $("chat").innerHTML = "";
-  if (VIEW === "Chats") loadChats(true); else if (VIEW === "Today") loadToday(true);
+  if (VIEW === "Chats") loadChats(true); else if (VIEW === "Today") loadToday(true); else if (VIEW === "Vip") loadVip(true);
   window.scrollTo(0, CHAT_Y);
 }
 // open chat shows new messages and new suggested replies by itself (not while typing)
@@ -551,6 +563,10 @@ const ACT = {
     const { error } = await sb.from("wa_customers").update({ name: v.name.trim() || null, city: v.city.trim() || null, notes: v.notes.trim() || null }).eq("id", cu.id);
     if (error) return fail(error); toast("Saved"); refresh(true);
   },
+  async vip() {
+    const cu = CHAT.cu, { error } = await sb.from("wa_customers").update({ vip: !cu.vip }).eq("id", cu.id);
+    if (error) return fail(error); toast(cu.vip ? "Removed from VIP" : "Added to VIP"); await getVip(); refresh(true);
+  },
   async bulk() {
     const on = !CHAT.bulk, { error } = await sb.from("wa_conversations").update({ is_bulk: on }).eq("id", CHAT.id);
     if (error) return fail(error); toast(on ? "Marked as bulk order" : "Bulk mark removed"); refresh(true);
@@ -573,6 +589,150 @@ async function blockNumber(phone, name) {
   toast("Number blocked");
   if (v.forget) { if (wide()) hideChat(); else closeChat(); getToday(); } else if (VIEW === "Settings") loadIgnore();
 }
+
+// ---------- VIP: regular shop customers ----------
+// Messages are always sent by hand, one by one, in the WhatsApp app: no bulk sending from the shop number.
+const VIP_AWAY = 30, VIP_REST = 14, VIP_STOCK_REST = 7;   // days: not bought for / between two messages / before a new stock message
+const TYPES = ["Shirts","T-Shirts","Jeans","Pants","Track pants","Shorts","Jackets","Rainwear","Footwear","Other"];
+const LANG = { en: "English", kn: "ಕನ್ನಡ", mr: "मराठी" };
+const HI = { en: "Hello", kn: "ನಮಸ್ಕಾರ", mr: "नमस्कार" };
+const MISS = { en: "This is Sagar Garments. It has been some time since your last visit. New stock has come. Please visit us when you are free.", kn: "ಸಾಗರ್ ಗಾರ್ಮೆಂಟ್ಸ್‌ನಿಂದ. ನೀವು ಅಂಗಡಿಗೆ ಬಂದು ಸ್ವಲ್ಪ ದಿನ ಆಯಿತು. ಹೊಸ ಸ್ಟಾಕ್ ಬಂದಿದೆ. ಬಿಡುವಾದಾಗ ಬನ್ನಿ.", mr: "सागर गारमेंट्स मधून. तुम्ही दुकानात येऊन थोडे दिवस झाले. नवीन स्टॉक आला आहे. वेळ मिळेल तेव्हा नक्की या." };
+const NEWS = { en: "New stock at Sagar Garments:", kn: "ಸಾಗರ್ ಗಾರ್ಮೆಂಟ್ಸ್‌ನಲ್ಲಿ ಹೊಸ ಸ್ಟಾಕ್ ಬಂದಿದೆ:", mr: "सागर गारमेंट्स मध्ये नवीन स्टॉक आला आहे:" };
+const greet = (c, l) => `${HI[l]}${/^\+?\d/.test(c.who) ? "" : " " + c.who.split(" ")[0]} 🙏`;
+let vipSeq = 0, VIP_Y = 0, vipId = null, vipRest = false, STOCK_PICK = { id: "", type: "", brand: "", name: "", price: "" }, MSG = null;
+const vipOf = (id) => VIPS.find((c) => c.id === id);
+const since = (iso) => iso ? Math.max(0, daysAgo(iso)) : null;
+const agoText = (n) => n == null ? "Not yet" : n === 0 ? "Today" : n === 1 ? "Yesterday" : n + " days ago";
+const lastBuy = (c) => c.buys.length ? since(c.buys[0].at) : null;
+const avgBill = (c) => { const a = c.buys.filter((b) => b.amount != null); return a.length ? money(Math.round(a.reduce((t, b) => t + +b.amount, 0) / a.length)) : "—"; };
+const rested = (c, days) => !c.said_at || since(c.said_at) >= days;
+const vipDue = () => VIPS.filter((c) => c.ok && lastBuy(c) >= VIP_AWAY && rested(c, VIP_REST) && !(c.later && Date.parse(c.later) > Date.now())).sort((a, b) => lastBuy(b) - lastBuy(a));
+const same = (a, b) => a.replace(/\s/g, "").toLowerCase() === b.replace(/\s/g, "").toLowerCase();
+const times = (c, k, v) => v ? c.buys.filter((b) => b[k].some((x) => same(x, v))).length : 0;
+function tally(c, k) { const m = new Map(); for (const b of c.buys) for (const x of b[k]) { const key = [...m.keys()].find((y) => same(x, y)) || x; m.set(key, (m.get(key) || 0) + 1); } return [...m].sort((a, b) => b[1] - a[1]); }
+const allBrands = () => { const out = []; for (const b of [...PRODUCTS.map((p) => p.brand), ...VIPS.flatMap((c) => c.buys.flatMap((x) => x.brands)), "ZEEL", "Duckback", "Boss"]) if (b && !/jacket|shirt|pant/i.test(b) && !out.some((x) => same(x, b))) out.push(b); return out; };
+async function getVip() {
+  const r = await sb.rpc("wa_admin_vip");
+  if (!r.error) { VIPS = r.data.customers.map((c) => ({ ...c, who: who(c) })); PRODUCTS = r.data.products; drawNav(); }
+  return r;
+}
+async function loadVip(quiet) {
+  const seq = ++vipSeq;
+  if (quiet !== true) { const st = history.state || {}; vipPage = st.vip || "list"; vipId = st.id || null; vipRest = false; if (!VIPS.length) $("vipBody").innerHTML = `<p class="empty">Loading…</p>`; else drawVip(); }
+  const { error } = await getVip();
+  if (seq !== vipSeq) return;
+  if (error) { if (quiet === true) return fail(error); $("vipBody").innerHTML = errorBox(error, "loadVip()"); return; }
+  if (quiet === true && vipPage === "stock") drawStockList(); else drawVip();   // keep what is being typed
+}
+function vipGo(page, id) {
+  if (vipPage === "list") VIP_Y = window.scrollY;
+  history.pushState({ vip: page, id }, "");
+  vipPage = page; vipId = id || null; drawVip(); window.scrollTo(0, 0);
+}
+function drawVip() {
+  const box = $("vipBody"), back = `<button class="bk" data-vipback>${icon('<path d="M15 5l-7 7 7 7"/>')}VIP customers</button>`;
+  const c = vipPage === "one" ? vipOf(vipId) : null;
+  if (vipPage === "one" && !c) { vipPage = "list"; if (history.state && history.state.vip) { history.back(); } }
+  if (vipPage === "stock") {
+    const s = STOCK_PICK, opt = (v, l, on) => `<option value="${esc(v)}" ${on ? "selected" : ""}>${esc(l)}</option>`;
+    box.innerHTML = back + `<h1>New stock</h1><label class="fl" for="nsId">What came?</label><select class="in" id="nsId">${opt("", "Choose a product", !s.id)}${opt("other", "Not on the website", s.id === "other")}${PRODUCTS.map((p) => opt(p.id, `${p.name}, ${money(p.price)}`, s.id === p.id)).join("")}</select>
+      <div id="nsOther" class="${s.id === "other" ? "" : "hidden"}"><label class="fl" for="nsType">Type</label><select class="in" id="nsType">${opt("", "Choose", !s.type)}${TYPES.map((t) => opt(t, t, s.type === t)).join("")}</select>
+      <label class="fl" for="nsBrand">Brand (optional)</label><input class="in" id="nsBrand" list="brandList" value="${esc(s.brand)}" autocomplete="off"><datalist id="brandList">${allBrands().map((b) => `<option value="${esc(b)}">`).join("")}</datalist>
+      <label class="fl" for="nsName">Name for the message</label><input class="in" id="nsName" value="${esc(s.name)}" placeholder="Cotton formal shirts"><label class="fl" for="nsPrice">Price (optional)</label><input class="in" id="nsPrice" type="number" inputmode="numeric" min="0" value="${esc(s.price)}"></div><div id="nsList"></div>`;
+    for (const [id, k] of [["nsId","id"],["nsType","type"],["nsBrand","brand"],["nsName","name"],["nsPrice","price"]]) $(id).oninput = (e) => { STOCK_PICK[k] = e.target.value; if (k === "id") { vipRest = false; $("nsOther").classList.toggle("hidden", e.target.value !== "other"); } drawStockList(); };
+    return drawStockList();
+  }
+  if (c && vipPage === "one") {
+    const t = tally(c, "types"), b = tally(c, "brands"), n = lastBuy(c);
+    box.innerHTML = back + `<div class="bar" style="align-items:center;margin-bottom:16px">${avatar(c.who, c.phone)}<div class="grow"><h1 class="any" style="font-size:26px">${esc(c.who)}</h1><small>${fmtPhone(c.phone)}</small></div></div>
+      <div class="bar"><button class="btn go grow" data-vipvisit>Came today</button><button class="btn grow" data-vipmsg="${c.id}">Message</button></div>
+      <div class="kpi"><div><b>${n == null ? "—" : n < 2 ? agoText(n) : n + " days"}</b><span>${n >= 2 ? "Since last sale" : "Last sale"}</span></div><div><b>${avgBill(c)}</b><span>Average bill</span></div><div><b>${c.buys.length}</b><span>${c.buys.length === 1 ? "Sale" : "Sales"}</span></div></div>
+      <h2>Usually buys</h2>${t.length || b.length ? `<div class="bar" style="flex-wrap:wrap;gap:8px">${[...t, ...b].map(([k, x]) => `<span class="tag g" style="font-size:15px;padding:6px 10px">${esc(k)} <b>×${x}</b></span>`).join("")}</div>` : "<small>Nothing yet. Choose the products when you save a visit.</small>"}
+      <h2>Products bought</h2>${c.buys.map((x) => `<div class="f"><div><b>${esc(x.items || [...x.brands, ...x.types].join(", ") || "Products not written")}</b><small>${esc([x.amount == null ? "" : money(x.amount), dateOf(x.at), { shop: "Shop", chat: "WhatsApp", web: "Website" }[x.src], x.bill ? "Bill " + x.bill : ""].filter(Boolean).join(" · "))}</small></div>${x.src === "web" ? "" : `<button class="btn sm" data-vipbuy="${x.id}">Edit</button>`}</div>`).join("") || "<small>No sale saved yet</small>"}
+      <h2>Remember <button class="btn sm" data-vipedit>Edit</button></h2><p class="any" style="white-space:pre-line">${esc(c.notes || "Nothing saved yet")}</p>
+      <p style="margin-top:12px"><small>${c.ok ? (c.said_at ? "Last message: " + esc(agoText(since(c.said_at)).toLowerCase() + (c.said_what ? ", " + c.said_what : "")) + "." : "Said yes to messages. Not messaged yet.") : "Has not said yes to WhatsApp messages. Ask at the next visit, then tap Edit."}</small></p>
+      <div class="bar" style="margin-top:28px">${c.chat ? `<button class="btn grow" data-open="${c.chat}">Open chat</button>` : ""}<button class="btn grow" data-vipoff>Remove from VIP</button></div>`;
+    return;
+  }
+  const q = vipDue(), f = q[0];
+  box.innerHTML = `<div class="top"><div><h1>VIP customers</h1><p>${plural(VIPS.length, "regular customer")}</p></div><button class="btn sm" data-vipadd>Add VIP</button></div>` +
+    (f ? `<div class="next"><small>Message today</small><div class="hd" style="margin-top:10px">${avatar(f.who, f.phone)}<div class="grow"><b class="cut">${esc(f.who)}</b><small>Average bill ${avgBill(f)}</small></div></div><p class="want any">No sale for ${lastBuy(f)} days.${f.buys[0].items || f.buys[0].types.length ? " Last bought: " + esc(f.buys[0].items || f.buys[0].types.join(", ")) + "." : ""}</p><div class="bar"><button class="btn white grow" data-vipmsg="${f.id}">Send message</button><button class="btn ghost" data-viplater="${f.id}">Later</button></div>${q.length > 1 ? `<p style="margin-top:12px"><small>${q.length - 1} more after this</small></p>` : ""}</div>`
+      : `<div class="next"><p class="want" style="font-size:20px;font-weight:700;margin:2px 0">No one to message today</p><small>A customer shows here after ${VIP_AWAY} days without a sale.</small></div>`) +
+    `<button class="stock" data-vipstock>${icon('<path d="M20 8l-8-4.5L4 8v8l8 4.5 8-4.5zM4 8l8 4.5L20 8M12 12.5v8"/>')}<span class="grow"><b>Tell VIPs about new stock</b><small>See who bought that kind of product before</small></span></button><h2>All VIPs</h2>` +
+    ([...VIPS].sort((a, b) => (lastBuy(b) ?? -1) - (lastBuy(a) ?? -1) || a.who.localeCompare(b.who)).map((x) => { const n = lastBuy(x), t = tally(x, "types").slice(0, 3).map((y) => y[0]).join(", "); return `<button class="row" data-vipopen="${x.id}">${avatar(x.who, x.phone)}<span class="t"><b class="cut" style="display:block;font-size:17px">${esc(x.who)}</b><span class="b cut">${esc(t || (x.buys.length ? "Average bill " + avgBill(x) : "No sale saved yet"))}</span></span>${tag([n == null ? "New" : agoText(n), n == null ? "" : n >= VIP_AWAY ? "o" : "g"])}</button>`; }).join("") || `<p class="empty">Tap Add VIP to save your first regular customer</p>`);
+}
+function picked() {
+  const s = STOCK_PICK, p = PRODUCTS.find((x) => x.id === s.id);
+  return p ? { type: p.type, brand: p.brand || "", name: p.name, price: p.price, link: "https://sagargarments.in/p/" + p.id } : s.id === "other" ? { type: s.type, brand: s.brand.trim(), name: s.name.trim(), price: s.price, link: "" } : null;
+}
+function drawStockList() {
+  const p = picked(), box = $("nsList"); if (!box) return;
+  if (!p || !(p.type || p.brand)) { box.innerHTML = `<p class="empty">${p ? "Choose the type to see who bought it before" : "Choose a product to see who bought that kind before"}</p>`; return; }
+  const rows = VIPS.map((c) => ({ c, t: times(c, "types", p.type), b: times(c, "brands", p.brand) })).sort((x, y) => (!!y.t * 2 + !!y.b) - (!!x.t * 2 + !!x.b) || y.t + y.b - x.t - x.b || x.c.who.localeCompare(y.c.who));
+  const row = ({ c, t, b }) => { const n = since(c.said_at), w = !rested(c, VIP_STOCK_REST), x = (v, k) => `${v} ${plural(k, "time")}`;
+    return `<div class="row">${avatar(c.who, c.phone)}<button class="t" data-vipopen="${c.id}"><b class="cut" style="display:block;font-size:17px">${esc(c.who)}</b><small>${esc(t || b ? "Bought " + [t && x(p.type, t), b && x(p.brand, b)].filter(Boolean).join(", ") : "Has not bought this kind")}${c.ok && w ? "<br>Messaged " + agoText(n).toLowerCase() : ""}</small></button>${!c.ok ? tag(["Ask first", "o"]) : w ? tag(n === 0 ? ["Sent today", "g"] : ["Wait", "o"]) : `<button class="btn go sm" data-vipsend="${c.id}">Send</button>`}</div>`; };
+  const yes = rows.filter((x) => x.t || x.b), no = rows.filter((x) => !x.t && !x.b);
+  box.innerHTML = `<h2>Bought this kind before <small>${plural(yes.length, "VIP")}</small></h2>` + (yes.map(row).join("") || `<p style="color:var(--mut)">No VIP has bought this kind yet</p>`) +
+    (no.length ? `<button class="fold" data-viprest aria-expanded="${vipRest}"><span>Other VIPs <small>&nbsp;${no.length}</small></span>${DOWN}</button>` + (vipRest ? no.map(row).join("") : "") : "") +
+    `<p style="margin-top:14px"><small>Ask first: the customer has not said yes to messages. Wait: messaged in the last ${VIP_STOCK_REST} days.</small></p>`;
+}
+// ----- message: choose the language, change the words, WhatsApp opens, then the page asks if it was sent
+const msgText = (l) => MSG.p ? `${greet(MSG.c, l)} ${NEWS[l]}\n${MSG.p.name || MSG.p.type}${+MSG.p.price ? ", " + money(MSG.p.price) : ""}${MSG.p.link ? "\n" + MSG.p.link : ""}` : `${greet(MSG.c, l)} ${MISS[l]}`;
+async function messageVip(c, p) {
+  if (!c.ok) return toast("Ask the customer first, then tap Edit and tick the box");
+  MSG = { c, p, lang: LANG[c.lang] ? c.lang : "kn" };
+  const v = await ask({ title: "Message " + c.who, ok: "Open WhatsApp", html: `<div class="seg" id="msgLang" style="margin:12px 0">${Object.entries(LANG).map(([k, l]) => `<button type="button" data-lang="${k}" class="${k === MSG.lang ? "on" : ""}" aria-pressed="${k === MSG.lang}">${l}</button>`).join("")}</div><textarea class="in" id="msgText" name="t" rows="6" aria-label="Message" required>${esc(msgText(MSG.lang))}</textarea>` });
+  if (v && v.t.trim()) sendTo({ vip: c.id, who: c.who, phone: c.phone, lang: MSG.lang, what: p ? "new stock: " + (p.name || p.type) : "visit reminder" }, v.t.trim());
+}
+async function saveVip(c, patch, msg) {
+  const col = { ok: "vip_ok", lang: "vip_lang", said_at: "vip_said_at", said_what: "vip_said_what", later: "vip_later", notes: "notes", name: "name", vip: "vip" };
+  const to = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [col[k], v])), old = Object.fromEntries(Object.keys(patch).map((k) => [k, k === "vip" ? true : c[k] ?? null]));
+  const { error } = await sb.from("wa_customers").update(to(patch)).eq("id", c.id); if (error) { fail(error); return false; }
+  toast(msg, "name" in patch ? null : async () => { const u = await sb.from("wa_customers").update(to(old)).eq("id", c.id); if (u.error) return fail(u.error); toast("Undone"); refresh(); });
+  refresh(); return true;
+}
+function markVip(p) { const c = vipOf(p.vip); saveVip(c || { id: p.vip }, { said_at: new Date().toISOString(), said_what: p.what, lang: p.lang, later: null }, "Saved as sent"); }
+// ----- a visit or a sale: amount, date and what was bought
+const opts = (pre, list, on) => `<div class="opts">${list.map((x) => `<label><input type="checkbox" name="${pre}:${esc(x)}" ${on.some((y) => same(x, y)) ? "checked" : ""}>${esc(x)}</label>`).join("")}</div>`;
+async function buyForm(c, b) {
+  const shop = !b || b.src === "shop", today = dayKey(Date.now());
+  const v = await ask({ title: b ? "Edit sale" : c.who + " came today", ok: "Save", html:
+    (shop ? `<div class="bar"><div class="grow">${field("Bill amount (₹)", "amt", b && b.amount, 'type="number" inputmode="decimal" min="0" step="any" required')}</div><div class="grow">${field("Date", "day", b ? dayKey(b.at) : today, `type="date" max="${today}" required`)}</div></div>` : "") +
+    `<p class="fl">What did they buy?</p>${opts("t", TYPES, b ? b.types : [])}<p class="fl">Brand</p>${opts("b", allBrands(), b ? b.brands : [])}` + field("Other brand (optional)", "brand") + field("Products (optional)", "items", b && b.items, 'placeholder="S442 jacket L, 2 polo XL"') +
+    (b && shop ? `<label class="ck"><input type="checkbox" name="del"><span>Delete this visit</span></label>` : "") });
+  if (!v) return;
+  const pick = (k) => Object.keys(v).filter((x) => x.startsWith(k + ":") && v[x]).map((x) => x.slice(2));
+  const brands = pick("b"), extra = v.brand.trim(); if (extra && !brands.some((x) => same(x, extra))) brands.push(extra);
+  const row = { types: pick("t"), brands, items: v.items.trim() || null }; if (shop) Object.assign(row, { amount: parseFloat(v.amt), visited_on: v.day });
+  const t = sb.from(shop ? "wa_visits" : "wa_orders");
+  const { data, error } = await (v.del ? t.delete().eq("id", b.id) : b ? t.update(row).eq("id", b.id) : t.insert({ ...row, customer_id: c.id }).select("id").single());
+  if (error) return fail(error);
+  toast(v.del ? "Visit deleted" : "Saved", b ? null : async () => { const u = await sb.from("wa_visits").delete().eq("id", data.id); if (u.error) return fail(u.error); toast("Undone"); refresh(); });
+  refresh();
+}
+const okBox = (on) => `<label class="ck"><input type="checkbox" name="ok" ${on ? "checked" : ""}><span>Customer said yes to WhatsApp messages</span></label>`;
+const VIPACT = {
+  vipopen: (id) => vipGo("one", id), vipstock: () => vipGo("stock"), vipback: () => history.back(), viprest: () => { vipRest = !vipRest; drawStockList(); },
+  vipmsg: (id) => messageVip(vipOf(id)), vipsend: (id) => messageVip(vipOf(id), picked()),
+  lang: (l) => { MSG.lang = l; for (const b of $("msgLang").children) { b.classList.toggle("on", b.dataset.lang === l); b.setAttribute("aria-pressed", b.dataset.lang === l); } $("msgText").value = msgText(l); },
+  viplater: (id) => saveVip(vipOf(id), { later: new Date(Date.now() + 7 * 864e5).toISOString() }, "Will show again in 7 days"),
+  vipvisit: () => buyForm(vipOf(vipId)), vipbuy: (id) => { const c = vipOf(vipId); return buyForm(c, c.buys.find((b) => b.id === id)); },
+  vipoff: () => { const c = vipOf(vipId); return saveVip(c, { vip: false }, "Removed from VIP. Visits are kept."); },
+  async vipedit() {
+    const c = vipOf(vipId), v = await ask({ title: "Edit " + c.who, html: field("Name", "name", /^\+/.test(c.who) ? "" : c.who) + area("Remember", "notes", c.notes, 4) + okBox(c.ok) });
+    if (v) await saveVip(c, { name: v.name.trim() || null, notes: v.notes.trim() || null, ok: v.ok }, "Saved");
+  },
+  async vipadd() {
+    const v = await ask({ title: "Add VIP", ok: "Add", html: field("Phone number", "phone", "", 'inputmode="tel" autocomplete="off" required placeholder="98xxxxxxxx"') + field("Name", "name", "", 'required autocomplete="off"') + area("Remember (optional)", "notes", "", 2) + okBox(false) });
+    if (!v) return;
+    const d = v.phone.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, ""); if (!/^[6-9]\d{9}$/.test(d)) return toast("That phone number is not correct");
+    const phone = "91" + d, notes = v.notes.trim(), old = await sb.from("wa_customers").select("id,name,notes,vip,vip_ok").eq("phone", phone).maybeSingle(); if (old.error) return fail(old.error);
+    const o = old.data; if (o && o.vip) { toast("Already a VIP"); return vipGo("one", o.id); }
+    // a customer who already wrote on WhatsApp keeps their notes
+    const r = await (o ? sb.from("wa_customers").update({ vip: true, vip_ok: v.ok || o.vip_ok, name: v.name.trim() || o.name, notes: [o.notes, notes].filter(Boolean).join("\n") || null }).eq("id", o.id) : sb.from("wa_customers").insert({ phone, name: v.name.trim(), notes: notes || null, vip: true, vip_ok: v.ok })).select("id").single();
+    if (r.error) return fail(r.error); await getVip(); toast("VIP added"); vipGo("one", r.data.id);
+  },
+};
 
 // ---------- RESTOCK ----------
 async function loadRestock(quiet) {
@@ -722,6 +882,7 @@ const CLICK = {
   level: async (v) => { if (+v === SETTINGS.reply_level) return; if (+v === 2 && !await ask({ title: "Let the bot answer?", text: "The bot will send answers to simple questions without asking you. You can change this at any time.", ok: "Yes, turn on" })) return; patchSettings({ reply_level: +v }); },
   unblock: async (p) => { if (!await ask({ title: "Unblock this number?", text: fmtPhone(p) + "\nThe bot will save and answer messages from this number again.", ok: "Unblock" })) return; const { error } = await sb.from("wa_ignore").delete().eq("phone", p); if (error) return fail(error); toast("Unblocked"); loadIgnore(); },
 };
+Object.assign(CLICK, VIPACT);
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b || b.disabled) return;
   for (const k in b.dataset) if (CLICK[k]) {
