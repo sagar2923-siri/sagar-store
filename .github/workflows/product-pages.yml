@@ -1,12 +1,12 @@
 # Short product links for WhatsApp: https://sagargarments.in/p/<product id>
-# Every hour this makes one small page per product with its own name, price and photo,
+# Every 10 minutes this makes one small page per product with its own name, price and photo,
 # so WhatsApp shows the product preview and Google can list the product. It also rewrites sitemap.xml,
 # so new products are added for Google and deleted ones are taken out.
 # Reads only public product data; changes nothing in the shop.
 name: Product share pages
 on:
   schedule:
-    - cron: "7 * * * *"   # every hour
+    - cron: "*/10 * * * *"   # every 10 minutes (GitHub may start it a few minutes late)
   workflow_dispatch:
   push:
     branches: [main]
