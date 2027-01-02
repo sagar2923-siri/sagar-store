@@ -2537,6 +2537,36 @@ var qrcode = function() {
 
 </script>
 <style>
+  /* Product filter */
+  .flt-btn { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 42px; padding: 0 14px; border-radius: 999px; background: #1c1f24; color: #fff; font-size: 13px; font-weight: 700; }
+  .flt-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #e8c987; color: #1c1f24; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; }
+  .flt-n[hidden] { display: none; }
+  .flt-sec { padding: 14px 0; border-top: 1px solid #e8e1d5; }
+  .flt-sec:first-child { border-top: 0; padding-top: 0; }
+  .flt-sec h3 { font-size: 14px; font-weight: 800; margin-bottom: 9px; color: #1c1f24; }
+  .flt-sec h4 { font-size: 12px; font-weight: 600; margin: 10px 0 6px; color: #57534e; }
+  .flt-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .flt-o { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; min-width: 46px; justify-content: center; padding: 0 12px; border-radius: 10px; border: 1px solid #d6d0c4; background: #fff; color: #1c1f24; font-size: 13px; font-weight: 600; text-align: left; }
+  .flt-o small { font-size: 11px; font-weight: 500; color: #6b665e; }
+  .flt-o[aria-pressed=true] { background: #1c1f24; border-color: #1c1f24; color: #fff; }
+  .flt-o[aria-pressed=true] small { color: #e8c987; }
+  .flt-o:disabled { opacity: .4; }
+  .flt-dot { width: 17px; height: 17px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); flex-shrink: 0; }
+  .flt-o[aria-pressed=true] .flt-dot { border-color: #fff; }
+  #fltChips { display: flex; flex-wrap: wrap; gap: 8px; }
+  #fltChips:empty { display: none; }
+  .flt-chip { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #1c1f24; background: #fff; color: #1c1f24; font-size: 12px; font-weight: 700; }
+  .flt-clear { min-height: 36px; padding: 0 6px; font-size: 13px; font-weight: 700; color: #b5452f; text-decoration: underline; }
+  #fltSide { display: none; }
+  #fltSheet .flt-box { display: flex; flex-direction: column; max-height: 86vh; max-height: 86dvh; }
+  #fltSheetBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
+  @media (min-width: 1024px) {
+    #fltRow { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 24px; align-items: start; }
+    #fltRow.flt-none { display: block; }
+    #fltRow:not(.flt-none) #fltSide { display: block; position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow-y: auto; background: #fff; border: 1px solid #e8e1d5; border-radius: 16px; padding: 16px; }
+    #fltRow:not(.flt-none) #productsGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1200px) { #fltRow:not(.flt-none) #productsGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   /* Laptop / desktop layout */
   @media (min-width: 1024px) {
     #storeNav { display: none !important; }
@@ -2589,13 +2619,16 @@ var qrcode = function() {
     </div>
   </header>
   <div class="sticky top-0 z-30 bg-[#f7f4ef]/95 backdrop-blur px-3 pt-2 pb-3 border-b border-[#e8e1d5]">
-    <div class="lux-search max-w-6xl mx-auto flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-4 py-1.5">
+    <div class="max-w-6xl mx-auto flex items-center gap-2">
+    <div class="lux-search flex-1 min-w-0 flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-4 py-1.5">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#57534e" stroke-width="2" class="flex-shrink-0"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="searchInput" type="search" enterkeyhint="search" onkeydown="if(event.key==='Enter')this.blur()" oninput="showView('home');scheduleProductFilter()" data-i18n-ph="search" placeholder="Search products or brands..." class="flex-1 min-w-0 bg-transparent text-neutral-900 placeholder-neutral-500 py-1 text-sm focus:outline-none" />
       <div id="searchHint" aria-hidden="true" hidden>Search for <b></b></div>
       <button type="button" id="micBtn" onclick="voiceSearch()" aria-label="Voice search" class="hidden w-8 h-8 flex-shrink-0 flex items-center justify-center text-neutral-600">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.9V21h2v-3.1A7 7 0 0019 11z"/></svg>
       </button>
+    </div>
+    <button type="button" class="flt-btn" onclick="fltOpen()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Filter<span class="flt-n" data-fltn hidden></span></button>
     </div>
   </div>
 
@@ -2651,7 +2684,7 @@ var qrcode = function() {
       <section id="productsSection" class="space-y-4 scroll-mt-24">
         <div class="flex items-end justify-between gap-2">
           <h2 class="text-xl sm:text-2xl font-extrabold"><span id="collectionTitle">Collection</span> <span class="text-sm text-neutral-500">(<span id="shownProductsCount">0</span>)</span></h2>
-          <select id="sortSelect" onchange="applyFilters()" class="bg-white text-neutral-900 border border-neutral-300 rounded-lg px-2 py-1.5 text-xs font-semibold">
+          <select id="sortSelect" aria-label="Sort" onchange="applyFilters()" class="bg-white text-neutral-900 border border-neutral-300 rounded-lg px-2 py-1.5 text-xs font-semibold">
             <option value="default">Featured</option>
             <option value="price_asc">Price: Low to High</option>
             <option value="price_desc">Price: High to Low</option>
@@ -2659,7 +2692,11 @@ var qrcode = function() {
         </div>
         <!-- types inside the chosen brand (Shorts, T-Shirts…); filled by renderBrandTypes -->
         <div id="brandTypes" class="hidden flex items-start gap-2 overflow-x-auto no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0"></div>
-        <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-2.5 gap-y-4"></div>
+        <div id="fltChips"></div>
+        <div id="fltRow" class="flt-none">
+          <aside id="fltSide" aria-label="Filter products"></aside>
+          <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-2.5 gap-y-4"></div>
+        </div>
       </section>
 
       <!-- 5. ABOUT THE SHOP (heading and questions for Google and customers; keep the same words in ldStore above) -->
@@ -2917,6 +2954,20 @@ var qrcode = function() {
       <div id="askText" class="text-sm text-neutral-700 whitespace-pre-line"></div>
       <button type="button" id="askOk" class="w-full bg-neutral-950 text-white font-bold py-3 rounded-full text-sm"></button>
       <button type="button" id="askNo" class="w-full border border-neutral-300 text-neutral-800 font-bold py-2.5 rounded-full text-sm"></button>
+    </div>
+  </div>
+  <!-- FILTER SHEET (phone) -->
+  <div id="fltSheet" role="dialog" aria-modal="true" aria-label="Filter products" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this)fltClose()">
+    <div class="flt-box bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-neutral-200">
+        <b class="text-base">Filter</b>
+        <button type="button" onclick="fltClose()" aria-label="Close" class="w-10 h-10 text-xl">✕</button>
+      </div>
+      <div id="fltSheetBody"></div>
+      <div class="flex items-center gap-2 p-4 border-t border-neutral-200">
+        <button type="button" onclick="fltClear()" class="flex-1 border border-neutral-300 text-neutral-800 font-bold py-3 rounded-full text-sm">Clear all</button>
+        <button type="button" id="fltShow" onclick="fltClose()" class="flex-1 bg-neutral-950 text-white font-bold py-3 rounded-full text-sm"></button>
+      </div>
     </div>
   </div>
   <!-- RETURN / EXCHANGE SHEET -->
@@ -4298,7 +4349,7 @@ var qrcode = function() {
         const v = ["home", "cats", "offers", "me", "sub"].find(function(x) { return !document.getElementById(VIEW_IDS[x]).classList.contains("hidden"); }) || "home";
         if (v === "sub") return { v: v, s: ["profileOrdersSection", "profileWishlistSection", "profileAddressSection"].find(function(i) { return !document.getElementById(i).classList.contains("hidden"); }) || "" };
         if (v === "offers") return { v: v, f: offersFilter };
-        if (v === "home") return { v: v, c: activeCategoryFilter, b: activeBrandFilter || "", o: offersOnly, k: clearanceOnly, q: !!document.getElementById("searchInput").value.trim() };
+        if (v === "home") return { v: v, c: activeCategoryFilter, b: activeBrandFilter || "", o: offersOnly, k: clearanceOnly, q: !!document.getElementById("searchInput").value.trim(), f: fltAny() };
         return { v: v };
       },
       apply: function(x) {
@@ -4312,12 +4363,13 @@ var qrcode = function() {
         showView(x.v);
         if (x.v !== "home") return;
         activeCategoryFilter = x.c || "All"; activeBrandFilter = x.b || ""; offersOnly = !!x.o; clearanceOnly = !!x.k;
+        flt = (x.f && fltSaved[fltPage()]) || fltEmpty();
         if (!x.q) document.getElementById("searchInput").value = "";
         renderCategoryCards(); renderTopBrands(); applyFilters();
       },
       layers: [
         { id: "productModal", close: function() { closeProductModal(); } }, { id: "quickAddSheet", close: function() { hideLayers(); } },
-        { id: "cartModal", close: function() { hideLayers(); } },
+        { id: "cartModal", close: function() { hideLayers(); } }, { id: "fltSheet", close: function() { fltClose(); } },
         { id: "coPayPart", open: function() { return ["cartModal", "cartCheckoutPart", "coPayPart"].every(function(i) { return !document.getElementById(i).classList.contains("hidden"); }); }, close: function() { cartBack(); } },
         { id: "trackModal", close: function() { hideLayers(); } }, { id: "successModal", close: function() { hideLayers(); } },
         { id: "sizeChartSheet", close: function() { closeSizeChart(); } }, { id: "profileLoginModal", close: function() { closeProfileLogin(); } },
@@ -4325,7 +4377,7 @@ var qrcode = function() {
       ],
       watch: ["coPayPart", "cartCheckoutPart"]
     });
-    const LAYERS = ["productModal","cartModal","trackModal","successModal","quickAddSheet"];
+    const LAYERS = ["productModal","cartModal","trackModal","successModal","quickAddSheet","fltSheet"];
     function hideLayers() {
       const wasProduct = !document.getElementById("productModal").classList.contains("hidden");
       LAYERS.forEach(function(id) { document.getElementById(id).classList.add("hidden"); });
@@ -4699,6 +4751,7 @@ var qrcode = function() {
       const all = !val || val.toLowerCase() === "all";
       activeBrandFilter = linkType === "brand" && !all ? val : "";
       activeCategoryFilter = linkType === "brand" || all ? "All" : val;
+      flt = fltEmpty();
       applyFilters();
       // Nothing to sell there now: show the whole collection, never an empty page.
       if (!filteredProducts.length && allProducts.length) { resetHomeFilters(); }
@@ -4796,7 +4849,7 @@ var qrcode = function() {
     }
 
     function resetHomeFilters() {
-      offersOnly = false; clearanceOnly = false;
+      offersOnly = false; clearanceOnly = false; flt = fltEmpty();
       activeCategoryFilter = "All";
       activeBrandFilter = "";
       document.getElementById("searchInput").value = "";
@@ -4829,9 +4882,10 @@ var qrcode = function() {
       document.getElementById("activeFilterLabel").textContent = labelParts.length ? labelParts.join(" • ") : "";
 
       const words = normWords(q);
+      const pick = function(anyType) {
       const scores = new Map();
-      filteredProducts = allProducts.filter(function(p) {
-        const catOk = !activeCategoryFilter || activeCategoryFilter === "All" || (activeBrandFilter ? sameCategory(p, activeCategoryFilter) : inCategory(p, activeCategoryFilter));
+      let list = allProducts.filter(function(p) {
+        const catOk = anyType || !activeCategoryFilter || activeCategoryFilter === "All" || (activeBrandFilter ? sameCategory(p, activeCategoryFilter) : inCategory(p, activeCategoryFilter));
         const brandOk = !activeBrandFilter || ofBrand(p, activeBrandFilter);
         const offerOk = !offersOnly || discOf(p) > 0 || cardColours(p).some(function(c) { return c.off; });
         const clrOk = !clearanceOnly || isClearance(p);
@@ -4841,10 +4895,15 @@ var qrcode = function() {
         return scores.get(p) > 0;
       });
       // Search: products with every word; if there is none, the ones with the most words.
-      if (q && filteredProducts.length) {
-        const best = Math.max.apply(null, filteredProducts.map(function(p) { return scores.get(p); }));
-        filteredProducts = filteredProducts.filter(function(p) { return scores.get(p) === best; });
+      if (q && list.length) {
+        const best = Math.max.apply(null, list.map(function(p) { return scores.get(p); }));
+        list = list.filter(function(p) { return scores.get(p) === best; });
       }
+      return list;
+      };
+      filteredProducts = pick(false);
+      fltTypePool = activeBrandFilter ? pick(true) : filteredProducts;
+      if (fltAny()) fltSaved[fltPage()] = flt;
       const ct = document.getElementById("collectionTitle"); if (ct) ct.textContent = clearanceOnly ? "🔥 Clearance Sale" : (offersOnly ? "Offers" : (activeBrandFilter || "Collection"));
 
       if (sort === "price_asc") filteredProducts.sort(function(a, b) { return Number(a.price || 0) - Number(b.price || 0); });
@@ -4855,12 +4914,13 @@ var qrcode = function() {
       renderCategoryCards();
       renderTopBrands();
       renderBrandTypes();
+      renderFilter();
       renderProductsGrid();
     }
 
     function renderProductsGrid() {
       const grid = document.getElementById("productsGrid");
-      document.getElementById("shownProductsCount").textContent = byColour(filteredProducts).length;
+      document.getElementById("shownProductsCount").textContent = fltCards(filteredProducts).length;
 
       if (storeLoading && !allProducts.length) {
         grid.innerHTML = `<div class="col-span-full border border-neutral-200 p-8 text-center text-xs text-neutral-500">Loading latest products…</div>`;
@@ -4871,7 +4931,11 @@ var qrcode = function() {
         return;
       }
 
-      const cards = byColour(filteredProducts), sort = document.getElementById("sortSelect").value;
+      const cards = fltCards(filteredProducts), sort = document.getElementById("sortSelect").value;
+      if (!cards.length) {
+        grid.innerHTML = `<div class="col-span-full border border-neutral-200 p-10 text-center text-sm text-neutral-600">No products match these filters.<br><button type="button" onclick="fltClear()" class="mt-3 bg-neutral-950 text-white font-bold px-5 py-2.5 rounded-full text-sm">Clear filters</button></div>`;
+        return;
+      }
       if (sort === "price_asc") cards.sort(function(a, b) { return Number(a.price || 0) - Number(b.price || 0); });
       if (sort === "price_desc") cards.sort(function(a, b) { return Number(b.price || 0) - Number(a.price || 0); });
       grid.innerHTML = cards.map(productCardHtml).join("");
@@ -4886,6 +4950,149 @@ var qrcode = function() {
         sorted.forEach(function(x) { out.push(Object.assign({}, p, { _col: x.c, price: x.price, mrp: x.mrp, img: x.img || p.img, stock: x.stock > 0 ? x.stock : (cols.some(function(y) { return y.stock > 0; }) ? 0 : p.stock) })); });
       });
       return out;
+    }
+
+    // ===== Filter: type, size, price, colour, brand =====
+    // Works on the cards (one per colour). Choices come from the products by themselves; a group with only one choice is not shown.
+    // Inside a brand, "Type" is the same choice as the round photos (activeCategoryFilter).
+    function fltEmpty() { return { type: [], size: [], price: [], color: [], brand: [] }; }
+    let flt = fltEmpty(), fltTypePool = [];
+    const fltSaved = {}; // filters used on each page, for the Back button
+    const FLT_PRICES = [[0, 500, "Under ₹500"], [500, 750, "₹500 – ₹749"], [750, 1000, "₹750 – ₹999"], [1000, 1500, "₹1000 – ₹1499"], [1500, Infinity, "₹1500 & above"]];
+    // shop colour names -> simple colours. Beetle and Gulf Coast are Technosport's names for olive green and dark teal.
+    const FLT_COLOURS = [
+      ["Black", "#111", /\b(black|jet)\b/], ["Grey", "#8b8f94", /\b(gr[ae]y|ash|charcoal|silver|melange|graphite|anthra)\b/],
+      ["Blue", "#274b8f", /\b(blue|navy|teal|sky|aqua|turquoise|cyan|indigo|denim|airforce|gulf coast)\b/],
+      ["Green", "#5b6b3f", /\b(green|olive|beetle|mint|sage(?! gr[ae]y)|lime|bottle|gulf coast)\b/],
+      ["White & Cream", "#fbf7ea", /\b(white|cream|ivory)\b/], ["Beige & Khaki", "#cdb994", /\b(beige|khaki|sand|tan|camel|fawn|stone|skin)\b/],
+      ["Brown", "#7a4a2b", /\b(brown|rust|coffee|chocolate|mocha)\b/], ["Red & Maroon", "#9b2230", /\b(red|maroon|wine|burgundy)\b/],
+      ["Orange", "#ef6c1a", /\b(orange|peach|coral)\b/], ["Yellow", "#f2cf3b", /\b(yellow|mustard|gold|lemon)\b/],
+      ["Pink", "#e69ab0", /\b(pink|rose|magenta)\b/], ["Purple", "#6f4b93", /\b(purple|violet|lavender|lilac)\b/]
+    ];
+    function fltColours(name) {
+      let n = String(name || "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().trim();
+      if (!n) return [];
+      // stripes and checks: the cloth colour counts, not the lines ("Pink Stripe White" = white, "Cream Blue Check" = cream)
+      const after = n.match(/\b(?:stripe|line|check)[sd]?\s+(.+)$/), before = n.match(/^((?:off |light |dark )?\S+)\s.*\b(?:stripe|line|check)[sd]?$/);
+      if (after) n = after[1]; else if (before) n = before[1];
+      if (n === "black olive") return ["Black"];
+      const out = FLT_COLOURS.filter(function(c) { return c[2].test(n); }).map(function(c) { return c[0]; });
+      return out.length ? out : ["Other"];
+    }
+    function fltSize(x) { const u = String(x || "").trim().toUpperCase().replace(/\s+/g, ""); return ({ "2XL": "XXL", "XXXL": "3XL", "XXXXL": "4XL", "XXXXXL": "5XL" })[u] || u; }
+    function fltLow(x) { return String(x || "").trim().toLowerCase(); }
+    // what one card offers; only sizes in stock count
+    function fltInfo(card) {
+      const all = parseArr(card.variants_json, []).filter(Boolean), vs = card._col ? all.filter(function(v) { return v.color === card._col; }) : all;
+      const sizes = all.length ? vs.filter(function(v) { return Number(v.stock) > 0; }).map(function(v) { return v.size; }) : (inStock(card) ? String(card.sizes || "").split(",") : []);
+      const cols = card._col ? [card._col] : cardColours(card).map(function(x) { return x.c; });
+      const one = !card._col && cardColours(card)[0], price = Number((one && one.price) || card.price || 0);
+      return {
+        type: [fltLow(card.category)].filter(Boolean), brand: [fltLow(card.brand)].filter(Boolean),
+        size: Array.from(new Set(sizes.map(fltSize).filter(Boolean))),
+        price: FLT_PRICES.map(function(r, i) { return price >= r[0] && price < r[1] ? String(i) : ""; }).filter(Boolean),
+        color: Array.from(new Set([].concat.apply([], cols.map(fltColours))))
+      };
+    }
+    function fltOk(info, skip) {
+      return Object.keys(flt).every(function(k) { return k === skip || !flt[k].length || flt[k].some(function(v) { return info[k].indexOf(v) !== -1; }); });
+    }
+    function fltCards(list) { const c = byColour(list); return fltAny() ? c.filter(function(x) { return fltOk(fltInfo(x)); }) : c; }
+    function fltAny() { return Object.keys(flt).some(function(k) { return flt[k].length > 0; }); }
+    function fltPage() { return [activeCategoryFilter, activeBrandFilter, offersOnly, clearanceOnly].join("|"); }
+    function fltBrandType() { return activeBrandFilter && activeCategoryFilter !== "All" ? fltLow(activeCategoryFilter) : ""; }
+    function fltCount() { return Object.keys(flt).reduce(function(n, k) { return n + flt[k].length; }, 0) + (fltBrandType() ? 1 : 0); }
+    // size to open a product with: the one the customer is filtering by, if this colour has it
+    function fltSizeOf(sizes) { return modalVariants.length ? sizes.find(function(sz) { return flt.size.indexOf(fltSize(sz)) !== -1 && variantStockFor(selectedColor, sz) > 0; }) : sizes.find(function(sz) { return flt.size.indexOf(fltSize(sz)) !== -1; }); }
+
+    function fltGroups() {
+      const base = byColour(filteredProducts).map(function(c) { return { c: c, i: fltInfo(c) }; });
+      const pool = activeBrandFilter ? byColour(fltTypePool).map(function(c) { return { c: c, i: fltInfo(c) }; }) : base;
+      const group = function(k, label, name, order) {
+        const m = new Map();
+        (k === "type" ? pool : base).forEach(function(x) {
+          const ok = fltOk(x.i, k);
+          x.i[k].forEach(function(v) { const e = m.get(v) || { v: v, label: name(v, x.c), n: 0 }; if (ok) e.n++; m.set(v, e); });
+        });
+        flt[k].forEach(function(v) { if (!m.has(v)) m.set(v, { v: v, label: name(v, null), n: 0 }); });
+        const opts = Array.from(m.values());
+        opts.forEach(function(o) { o.on = k === "type" && activeBrandFilter ? o.v === fltBrandType() : flt[k].indexOf(o.v) !== -1; });
+        opts.sort(order);
+        return { k: k, label: label, opts: opts, show: opts.length > 1 || opts.some(function(o) { return o.on; }) };
+      };
+      const LET = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL", "6XL"];
+      const rank = function(v) { const i = LET.indexOf(v), n = parseFloat(v); return i !== -1 ? i : Number.isFinite(n) ? 100 + n : 50; };
+      const az = function(a, b) { return a.label.localeCompare(b.label); };
+      const cIdx = function(v) { const i = FLT_COLOURS.findIndex(function(c) { return c[0] === v; }); return i === -1 ? 99 : i; };
+      return [
+        group("type", "Type", function(v, c) { return c ? String(c.category).trim() : v; }, az),
+        group("size", "Size", function(v) { return v; }, function(a, b) { return rank(a.v) - rank(b.v); }),
+        group("price", "Price", function(v) { return FLT_PRICES[v][2]; }, function(a, b) { return a.v - b.v; }),
+        group("color", "Colour", function(v) { return v; }, function(a, b) { return cIdx(a.v) - cIdx(b.v); }),
+        group("brand", "Brand", function(v, c) { return c ? String(c.brand).trim() : v; }, az)
+      ];
+    }
+    function fltOptHtml(k, o) {
+      const dot = k === "color" ? `<span class="flt-dot" style="background:${(FLT_COLOURS.find(function(c) { return c[0] === o.v; }) || [0, "conic-gradient(#d33,#fc3,#3a3,#36c,#d33)"])[1]}"></span>` : "";
+      return `<button type="button" class="flt-o" data-k="${k}" data-v="${escHtml(o.v)}" aria-pressed="${o.on}" ${!o.n && !o.on ? "disabled" : ""} onclick="fltPick(this.dataset.k,this.dataset.v)">${dot}<span>${escHtml(o.label)}</span>${k === "size" ? "" : ` <small>${o.n}</small>`}</button>`;
+    }
+    function fltPanelHtml(groups) {
+      return groups.filter(function(g) { return g.show; }).map(function(g) {
+        let body = `<div class="flt-opts">${g.opts.map(function(o) { return fltOptHtml(g.k, o); }).join("")}</div>`;
+        if (g.k === "size") {
+          // shirts (M, L…), shoes (6–14) and waist (24 and up) are different things: never mix them in one row
+          const kind = function(o) { const n = Number(o.v); return !Number.isFinite(n) ? 0 : n < 20 ? 1 : 2; };
+          const parts = [0, 1, 2].map(function(i) { return g.opts.filter(function(o) { return kind(o) === i; }); });
+          body = parts.map(function(list, i) { return list.length ? (i ? `<h4>${i === 1 ? "Footwear (UK / India)" : "Waist (inch)"}</h4>` : "") + `<div class="flt-opts">${list.map(function(o) { return fltOptHtml("size", o); }).join("")}</div>` : ""; }).join("");
+        }
+        return `<section class="flt-sec"><h3>${g.label}</h3>${body}</section>`;
+      }).join("");
+    }
+    function renderFilter() {
+      const groups = fltGroups(), html = fltPanelHtml(groups), n = fltCount(), total = fltCards(filteredProducts).length;
+      const act = document.activeElement, box = act && act.closest ? act.closest("#fltSide,#fltSheetBody") : null, key = box && act.dataset.k ? [act.dataset.k, act.dataset.v] : null;
+      document.getElementById("fltSide").innerHTML = html;
+      document.getElementById("fltSheetBody").innerHTML = html || `<p class="text-sm text-neutral-600">Nothing to filter here.</p>`;
+      if (key) { const el = Array.from(box.querySelectorAll(".flt-o")).find(function(b) { return b.dataset.k === key[0] && b.dataset.v === key[1]; }); if (el) el.focus({ preventScroll: true }); }
+      document.getElementById("fltRow").classList.toggle("flt-none", !html);
+      document.querySelectorAll("[data-fltn]").forEach(function(b) { b.textContent = n; b.hidden = !n; });
+      document.getElementById("fltShow").textContent = "Show " + total + (total === 1 ? " item" : " items");
+      // what is chosen now, each with ✕
+      const chip = function(k, v, label) { return `<button type="button" class="flt-chip" data-k="${k}" data-v="${escHtml(v)}" aria-label="Remove ${escHtml(label)}" onclick="fltPick(this.dataset.k,this.dataset.v)">${escHtml(label)} <span aria-hidden="true">✕</span></button>`; };
+      const chips = [];
+      if (activeBrandFilter) chips.push(chip("pageBrand", "", activeBrandFilter));
+      if (activeCategoryFilter && activeCategoryFilter !== "All") chips.push(chip("pageType", "", activeCategoryFilter));
+      groups.forEach(function(g) { if (!(g.k === "type" && activeBrandFilter)) g.opts.forEach(function(o) { if (o.on) chips.push(chip(g.k, o.v, (g.k === "size" ? "Size " : "") + o.label)); }); });
+      document.getElementById("fltChips").innerHTML = chips.join("") + (n ? `<button type="button" class="flt-clear" onclick="fltClear()">Clear filters</button>` : "");
+    }
+    function fltPick(k, v) {
+      if (k === "pageBrand") { activeBrandFilter = ""; activeCategoryFilter = "All"; }
+      else if (k === "pageType") activeCategoryFilter = "All";
+      else if (k === "type" && activeBrandFilter) {
+        const p = fltTypePool.find(function(x) { return fltLow(x.category) === v; });
+        activeCategoryFilter = fltBrandType() === v || !p ? "All" : String(p.category).trim();
+      } else {
+        const next = Object.assign({}, flt); // a new object: the saved copy of the last page must not change
+        next[k] = flt[k].indexOf(v) === -1 ? flt[k].concat(v) : flt[k].filter(function(x) { return x !== v; });
+        flt = next;
+      }
+      fltApply();
+    }
+    function fltClear() { flt = fltEmpty(); if (activeBrandFilter) activeCategoryFilter = "All"; fltApply(); }
+    function fltApply() {
+      applyFilters();
+      // the list got shorter: keep its start on the screen
+      const s = document.getElementById("productsSection");
+      if (document.getElementById("fltSheet").classList.contains("hidden") && s.getBoundingClientRect().top < 0) s.scrollIntoView({ block: "start" });
+    }
+    function fltOpen() {
+      showView("home");
+      if (window.matchMedia("(min-width: 1024px)").matches) return document.getElementById("productsSection").scrollIntoView({ behavior: "smooth", block: "start" });
+      renderFilter(); openLayer("fltSheet"); document.getElementById("fltSheetBody").scrollTop = 0;
+    }
+    function fltClose() {
+      document.getElementById("fltSheet").classList.add("hidden");
+      if (fltCount()) setTimeout(function() { document.getElementById("productsSection").scrollIntoView({ block: "start" }); }, 30);
     }
 
     // ===== Clearance + Buy more, save more (same rule as the server checkout) =====
@@ -5113,7 +5320,7 @@ var qrcode = function() {
       const wanted = pendingModalColour; pendingModalColour = "";
       if (wanted && colors.indexOf(wanted) !== -1) selectedColor = wanted;
       else if (modalVariants.length) { const withStock = colors.find(function(c) { return sizes.some(function(sz) { return variantStockFor(c, sz) > 0; }); }); if (withStock) selectedColor = withStock; }
-      selectedSize = (modalVariants.length ? sizes.find(function(sz) { return variantStockFor(selectedColor, sz) > 0; }) : "") || sizes[0] || "";
+      selectedSize = fltSizeOf(sizes) || (modalVariants.length ? sizes.find(function(sz) { return variantStockFor(selectedColor, sz) > 0; }) : "") || sizes[0] || "";
 
       document.getElementById("mSizeSys").textContent = sizeSystem(p);
       renderModalColors(colors);
@@ -5396,7 +5603,7 @@ var qrcode = function() {
       if (withStock) selectedColor = withStock;
       const want = pendingModalColour; pendingModalColour = "";
       if (want && qaColors.indexOf(want) !== -1) selectedColor = want;
-      selectedSize = qaSizes.find(function(sz) { return variantStockFor(selectedColor, sz) > 0; }) || "";
+      selectedSize = fltSizeOf(qaSizes) || qaSizes.find(function(sz) { return variantStockFor(selectedColor, sz) > 0; }) || "";
       qaAdded = false;
       document.getElementById("qaName").textContent = p.name;
       document.getElementById("qaSizeSys").textContent = sizeSystem(p);
